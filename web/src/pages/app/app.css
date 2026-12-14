@@ -299,6 +299,12 @@ table.pools .name {
 .outcomes > div {
   padding: 18px;
   min-height: 190px;
+  display: flex;
+  flex-direction: column;
+}
+
+.outcomes p {
+  margin-top: auto !important;
 }
 
 .outcomes h3 {
@@ -310,14 +316,12 @@ table.pools .name {
   display: none;
 }
 
-.outcome-lines {
-  list-style: none;
-  margin: 18px 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  font-size: 17px;
-  font-weight: 500;
+/* Keeps the commit action in reach at the bottom of the pool page. */
+.commit-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 24px 0 16px;
+  background: linear-gradient(to bottom, rgba(241, 240, 237, 0), var(--paper) 30%);
 }
 
 .hatched {

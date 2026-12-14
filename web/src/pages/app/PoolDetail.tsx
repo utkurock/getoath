@@ -124,21 +124,39 @@ export function PoolDetail() {
           </div>
         </div>
 
-        <ul className="outcome-lines">
-          <li>
-            ✓ Finish {goalText(p.kind, p.goal)} → stake back + share
-          </li>
-          <li>✕ Miss 23:59 UTC → stake burns</li>
-        </ul>
+        <div className="outcomes">
+          <div className="dark">
+            <div className="mono">{goalText(p.kind, p.goal)}</div>
+            <h3 className="display">
+              Stake
+              <br />
+              back
+            </h3>
+            <p style={{ margin: 0 }}>Plus a share of missed stakes.</p>
+          </div>
+          <div className="hatched">
+            <div className="mono">Miss 23:59 UTC</div>
+            <h3 className="display">
+              Stake
+              <br />
+              burns
+            </h3>
+            <p style={{ margin: 0 }}>Split between everyone who finished.</p>
+          </div>
+        </div>
 
-        <p className="mono muted">Fee {p.feeBps / 100}%</p>
-        {action}
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
+        <p className="mono muted">Verified by your iPhone · fee {p.feeBps / 100}%</p>
+        <div className="commit-bar">
+          {action}
+          {error && (
+            <p className="notice error" role="alert">
+              {error}
+            </p>
+          )}
+          <p className="muted" style={{ textAlign: "center", fontSize: 14, margin: "10px 0 0" }}>
+            Locked until settlement. No way out once you commit.
           </p>
-        )}
-        <p style={{ textAlign: "center", fontSize: 14 }}>No way out once you commit.</p>
+        </div>
       </section>
     </div>
   );

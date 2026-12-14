@@ -145,59 +145,52 @@ struct PoolDetailView: View {
                             Spacer()
                             Mono("\(pool.kindLabel) · closes 23:59")
                         }
-                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 80, rise: true)
-                            .padding(.top, 12)
+                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 70, rise: true)
+                            .padding(.top, 8)
                         Mono("\(pool.committed) in · pot \(XLM.short(pool.pot)) XLM")
                     }
                     .foregroundStyle(.white)
                     .padding(24)
                     .padding(.top, 50)
-                    .padding(.bottom, 44)
+                    .padding(.bottom, 36)
                 }
                 .clipShape(SlantBottom(drop: 50))
 
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .bottom) {
-                        VStack(alignment: .leading) {
-                            Mono("Your stake")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Mono("Your stake", size: 11)
                             Display("\(XLM.short(pool.stake)) XLM", size: 54)
                         }
                         Spacer()
-                        VStack(alignment: .trailing) {
-                            Mono("Balance")
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Mono("Balance", size: 11)
                             Mono(model.balance.map { "\(XLM.format($0)) XLM" } ?? "—").bold()
                         }
                     }
-                    VStack(alignment: .leading, spacing: 8) {
-                        Outcome(icon: "checkmark", text: "Finish \(pool.goalText) → stake back + share")
-                        Outcome(icon: "flame", text: "Miss 23:59 → stake burns")
+                    HStack(spacing: 10) {
+                        OutcomeCard(
+                            label: pool.goalText,
+                            title: "Stake\nback",
+                            text: shareNow > 0 ? "Plus a share. Now +\(XLM.format(shareNow)) XLM." : "Plus a share of missed stakes.",
+                            dark: true
+                        )
+                        .rise(0.2)
+                        OutcomeCard(
+                            label: "Miss 23:59",
+                            title: "Stake\nburns",
+                            text: "Split between everyone who finished.",
+                            dark: false
+                        )
+                        .rise(0.3)
                     }
-                    .rise(0.25)
-                    Mono("Fee \(pool.feeBps / 100)%", size: 11).foregroundStyle(.secondary)
-
-                    if model.isIn(pool) {
-                        Label("You're in.", systemImage: "checkmark.seal.fill")
-                            .font(.inter(17, .semibold))
-                            .symbolEffect(.bounce, value: model.isIn(pool))
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                    } else if pool.status != .open {
-                        Text("Closed.").foregroundStyle(.secondary)
-                    } else if !model.linked {
-                        Text("Link this phone first.").foregroundStyle(.secondary)
-                    } else {
-                        Button(busy ? "Committing…" : "Commit \(XLM.short(pool.stake)) XLM") { commit() }
-                            .buttonStyle(SlantButtonStyle())
-                            .disabled(busy || !enough)
-                        if !enough { Text("Not enough XLM.").font(.inter(13)) }
-                    }
+                    Mono("Verified by this phone · fee \(pool.feeBps / 100)%", size: 10).foregroundStyle(.secondary)
                     if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
-                    Text("No way out once you commit.")
-                        .font(.inter(13))
-                        .frame(maxWidth: .infinity)
                 }
                 .padding(24)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { commitBar }
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { model.tabBarHidden = true }
@@ -205,6 +198,54 @@ struct PoolDetailView: View {
         .animation(.spring(duration: 0.5, bounce: 0.35), value: model.isIn(pool))
         .sensoryFeedback(.success, trigger: model.isIn(pool)) { was, now in !was && now }
         .background(Color.white)
+    }
+
+    /// Share of missed stakes you would get if the day ended now with you finished.
+    private var shareNow: Decimal {
+        let inPool = model.isIn(pool)
+        let finishers = pool.finished + 1
+        let missed = max(pool.committed + (inPool ? 0 : 1) - finishers, 0)
+        let burned = pool.stakeXLM * Decimal(missed)
+        let afterFee = burned - burned * Decimal(pool.feeBps) / 10_000
+        return (afterFee / Decimal(finishers)).rounded(2)
+    }
+
+    private var commitBar: some View {
+        VStack(spacing: 10) {
+            if model.isIn(pool) {
+                Label("You're in", systemImage: "checkmark.seal.fill")
+                    .font(.display(26))
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .foregroundStyle(Color.white)
+                    .background(Color.signal, in: Slant(inset: 16))
+                    .symbolEffect(.bounce, value: model.isIn(pool))
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+            } else if pool.status != .open {
+                Text("CLOSED").font(.display(26)).frame(maxWidth: .infinity, minHeight: 64)
+                    .background(Color.paper2, in: Slant(inset: 16))
+            } else if !model.linked {
+                Text("LINK THIS PHONE FIRST").font(.display(22)).frame(maxWidth: .infinity, minHeight: 64)
+                    .background(Color.paper2, in: Slant(inset: 16))
+            } else {
+                Button(busy ? "Committing…" : "Commit \(XLM.short(pool.stake)) XLM") { commit() }
+                    .buttonStyle(SlantButtonStyle())
+                    .disabled(busy || !enough)
+                    .opacity(enough ? 1 : 0.4)
+            }
+            Text(!enough && !model.isIn(pool) && pool.status == .open && model.linked
+                 ? "Not enough XLM."
+                 : "Locked until settlement. No way out once you commit.")
+                .font(.inter(13))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
+        .background(alignment: .top) {
+            LinearGradient(colors: [.white.opacity(0), .white], startPoint: .top, endPoint: .center)
+                .padding(.top, -24)
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     private func commit() {
@@ -217,13 +258,48 @@ struct PoolDetailView: View {
     }
 }
 
-private struct Outcome: View {
-    let icon: String
+/// One of the two ways the day ends. The burn side is hatched, like the reference.
+private struct OutcomeCard: View {
+    let label: String
+    let title: String
     let text: String
+    let dark: Bool
 
     var body: some View {
-        Label(text, systemImage: icon)
-            .font(.inter(16, .medium))
-            .labelStyle(.titleAndIcon)
+        VStack(alignment: .leading, spacing: 10) {
+            Mono(label, size: 10)
+            Display(title, size: 38)
+            Spacer(minLength: 0)
+            Text(text).font(.inter(14)).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
+        .foregroundStyle(dark ? Color.white : Color.ink)
+        .background {
+            if dark {
+                Color.ink
+            } else {
+                Hatch().background(Color.white)
+            }
+        }
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: dark ? 0 : 2))
+    }
+}
+
+/// Thin diagonal lines.
+private struct Hatch: View {
+    var body: some View {
+        Canvas { ctx, size in
+            var path = Path()
+            let step: CGFloat = 9
+            var x = -size.height
+            while x < size.width {
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + size.height * 0.7, y: 0))
+                x += step
+            }
+            ctx.stroke(path, with: .color(Color.ink.opacity(0.14)), lineWidth: 1)
+        }
+        .accessibilityHidden(true)
     }
 }
