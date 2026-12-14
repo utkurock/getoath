@@ -1,0 +1,26 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Rust
+target/
+*.wasm
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Env / local data
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcresult
+build/
