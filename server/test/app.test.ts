@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { test } from "node:test";
+import { Keypair } from "@stellar/stellar-sdk";
+import { createApp } from "../src/app.js";
+import { EntryState, Kind } from "../src/chain.js";
+import { now, openDb } from "../src/db.js";
+
+function setup() {
+  const db = openDb(":memory:");
+  const calls: string[] = [];
+  let entry: EntryState | undefined = EntryState.Committed;
+  const chain = {
+    read: async () => false,
+    entry: async () => entry,
+    pool: async () => {
+      throw new Error("unused");
+    },
+    invoke: async (_signer: Keypair, method: string) => {
+      calls.push(method);
+      return { hash: `tx-${calls.length}`, value: undefined };
+    },
+  };
+  const app = createApp({ db, chain: chain as never, verifier: Keypair.random(), webOrigins: [] });
+
+  const t = now();
+  const closesAt = t + 3600;
+  db.prepare(
+    `insert into pools values (1, '10K Daily', ?, 10000, '500000000', ?, ?, ?, 1000, 3, 0, 0)`,
+  ).run(Kind.RunWalk, t - 86_400, closesAt, closesAt + 1800);
+
+  const account = Keypair.random();
+  const device = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const devicePub = device.publicKey.export({ format: "der", type: "spki" }).toString("base64");
+
+  const call = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
+    app.request(path, {
+      method,
+      headers: { "Content-Type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const signed = (path: string, payload: object) => {
+    const raw = JSON.stringify({ address: account.publicKey(), ...payload });
+    return call("POST", path, { payload: raw, signature: sign("sha256", Buffer.from(raw), device.privateKey).toString("base64") });
+  };
+  const sep53 = (msg: string) =>
+    Buffer.from(account.sign(createHash("sha256").update(`Stellar Signed Message:\n${msg}`).digest())).toString("base64");
+
+  return { db, calls, call, signed, sep53, account, devicePub, closesAt, setEntry: (e?: EntryState) => (entry = e) };
+}
+
+async function link(s: ReturnType<typeof setup>) {
+  const timestamp = now();
+  const address = s.account.publicKey();
+  return s.call("POST", "/devices/link", {
+    address,
+    publicKey: s.devicePub,
+    timestamp,
+    signature: s.sep53(`oath:link:${address}:${s.devicePub}:${timestamp}`),
+  });
+}
+
+test("linking requires the account key and marks the account on-chain", async () => {
+  const s = setup();
+  const bad = await s.call("POST", "/devices/link", {
+    address: s.account.publicKey(),
+    publicKey: s.devicePub,
+    timestamp: now(),
+    signature: Buffer.from(Keypair.random().sign(Buffer.alloc(32))).toString("base64"),
+  });
+  assert.equal(bad.status, 401);
+  assert.equal((await link(s)).status, 200);
+  assert.deepEqual(s.calls, ["set_linked"]);
+});
+
+test("web pairing hands a session to the browser once", async () => {
+  const s = setup();
+  await link(s);
+  const { id, secret } = (await (await s.call("POST", "/pairings", { address: s.account.publicKey() })).json()) as {
+    id: string;
+    secret: string;
+  };
+  const poll = () => s.call("GET", `/pairings/${id}`, undefined, { Authorization: `Bearer ${secret}` });
+  assert.deepEqual(await (await poll()).json(), { status: "waiting" });
+  assert.equal((await s.signed("/pairings/confirm", { id, secret: "wrong", ts: now() })).status, 404);
+  assert.equal((await s.signed("/pairings/confirm", { id, secret, ts: now() })).status, 200);
+  assert.equal((await s.signed("/pairings/confirm", { id, secret, ts: now() })).status, 410);
+
+  const { session } = (await (await poll()).json()) as { session: string };
+  assert.ok(session);
+  assert.equal(((await (await poll()).json()) as { session: unknown }).session, null);
+
+  const live = `/accounts/${s.account.publicKey()}/live`;
+  assert.equal((await s.call("GET", live)).status, 401);
+  assert.equal((await s.call("GET", live, undefined, { Authorization: `Bearer ${session}` })).status, 200);
+});
+
+test("pairing refuses a phone holding a different wallet", async () => {
+  const s = setup();
+  await link(s);
+  const { id, secret } = (await (await s.call("POST", "/pairings", { address: Keypair.random().publicKey() })).json()) as {
+    id: string;
+    secret: string;
+  };
+  assert.equal((await s.signed("/pairings/confirm", { id, secret, ts: now() })).status, 409);
+});
+
+test("an accepted proof is attested once", async () => {
+  const s = setup();
+  await link(s);
+  const start = now() - 3600;
+  const proof = {
+    poolId: 1,
+    nonce: "n0000000000000001",
+    startedAt: start,
+    endedAt: start + 3500,
+    meters: 10_050,
+    steps: 9_500,
+    splits: Array.from({ length: 10 }, () => ({ meters: 1005, seconds: 340 })),
+    motion: { automotiveSeconds: 0, cyclingSeconds: 0 },
+  };
+  const first = await s.signed("/proofs", proof);
+  assert.deepEqual(await first.json(), { accepted: true, txHash: "tx-2" });
+  const again = await s.signed("/proofs", { ...proof, nonce: "n0000000000000002" });
+  assert.deepEqual(await again.json(), { accepted: true, txHash: "tx-2" });
+  assert.deepEqual(s.calls, ["set_linked", "attest"]);
+});
+
+test("proofs need a committed entry, a valid signature and a fresh nonce", async () => {
+  const s = setup();
+  await link(s);
+  const start = now() - 3600;
+  const short = {
+    poolId: 1,
+    nonce: "n0000000000000003",
+    startedAt: start,
+    endedAt: start + 1800,
+    meters: 5_000,
+    steps: 5_000,
+    splits: [{ meters: 5000, seconds: 1800 }],
+    motion: { automotiveSeconds: 0, cyclingSeconds: 0 },
+  };
+  assert.deepEqual(await (await s.signed("/proofs", short)).json(), { accepted: false, reason: "goal_not_met" });
+  assert.equal((await s.signed("/proofs", short)).status, 409);
+
+  const forged = await s.call("POST", "/proofs", {
+    payload: JSON.stringify({ address: s.account.publicKey(), ...short }),
+    signature: Buffer.alloc(64).toString("base64"),
+  });
+  assert.equal(forged.status, 401);
+
+  s.setEntry(undefined);
+  assert.equal((await s.signed("/proofs", { ...short, nonce: "n0000000000000004" })).status, 409);
+});
