@@ -35,13 +35,6 @@ export function goalBadge(kind: string, goal: number): string {
   return `${Math.round(goal / 1000)}K`;
 }
 
-export const KIND_LABEL: Record<string, string> = {
-  run: "Run",
-  walk: "Walk",
-  run_walk: "Run / walk",
-  steps: "Steps",
-};
-
 export function shortAddress(address: string): string {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;
 }

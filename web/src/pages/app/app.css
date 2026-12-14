@@ -200,28 +200,6 @@ table.pools .name {
   text-transform: uppercase;
 }
 
-.filters {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.filters button {
-  font-family: var(--display);
-  font-weight: 800;
-  font-style: italic;
-  font-size: 18px;
-  text-transform: uppercase;
-  padding: 6px 22px;
-  background: var(--paper-2);
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-
-.filters button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--white);
-}
-
 .split-screen {
   display: grid;
   grid-template-columns: 1fr 1fr;

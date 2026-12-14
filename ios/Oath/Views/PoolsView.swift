@@ -2,38 +2,14 @@ import SwiftUI
 
 struct PoolsView: View {
     @Environment(AppModel.self) private var model
-    @State private var filter = "all"
-    private let filters = ["all", "run", "walk", "steps"]
-
     private var pools: [Pool] {
-        model.pools.filter { $0.status == .open || $0.status == .upcoming }.filter {
-            switch filter {
-            case "run": return $0.kind == .run || $0.kind == .run_walk
-            case "walk": return $0.kind == .walk || $0.kind == .run_walk
-            case "steps": return $0.kind == .steps
-            default: return true
-            }
-        }
+        model.pools.filter { $0.status == .open || $0.status == .upcoming }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Display("Today's pools", size: 54)
-                HStack(spacing: 8) {
-                    ForEach(filters, id: \.self) { f in
-                        Button { filter = f } label: {
-                            Text(f.uppercased())
-                                .font(.display(18))
-                                .padding(.horizontal, 18)
-                                .padding(.vertical, 10)
-                                .foregroundStyle(filter == f ? Color.white : Color.ink)
-                                .liquidGlass(in: Slant(inset: 8), tint: filter == f ? .ink : nil, interactive: true)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .glassGroup()
                 if pools.isEmpty {
                     Text("No open pools.").foregroundStyle(.secondary)
                 }
@@ -46,7 +22,6 @@ struct PoolsView: View {
             .padding(20)
         }
         .background(Color.white)
-        .animation(.snappy, value: filter)
         .navigationDestination(for: Pool.self) { PoolDetailView(pool: $0) }
         .refreshable { await model.refresh() }
     }
@@ -67,7 +42,7 @@ private struct PoolCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Spacer()
                 Display(pool.badge, size: 56)
-                Mono(pool.kindLabel, size: 11)
+                Mono(pool.goalText, size: 11)
             }
             .foregroundStyle(.white)
             .padding(14)
@@ -143,7 +118,7 @@ struct PoolDetailView: View {
                             }
                                 .accessibilityLabel("Back")
                             Spacer()
-                            Mono("\(pool.kindLabel) · closes 23:59")
+                            Mono("Closes 23:59")
                         }
                         Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 70, rise: true)
                             .padding(.top, 8)
@@ -185,7 +160,7 @@ struct PoolDetailView: View {
                         .rise(0.3)
                     }
                     Mono("Verified by this phone · fee \(pool.feeBps / 100)%", size: 10).foregroundStyle(.secondary)
-                    if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
+                    if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
                 }
                 .padding(24)
             }
@@ -260,7 +235,7 @@ private struct OutcomeCard: View {
             Display(title, size: 38)
             Spacer(minLength: 0)
             Text(text)
-                .font(.inter(15, .semibold))
+                .font(.body(15, .semibold))
                 .lineSpacing(1)
                 .fixedSize(horizontal: false, vertical: true)
         }

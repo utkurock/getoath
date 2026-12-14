@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type Entry, type Live, type Pool, api } from "../../lib/api";
-import { KIND_LABEL, clock, goalText, xlmShort } from "../../lib/format";
+import { clock, goalText, xlmShort } from "../../lib/format";
 import { nextClose, useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
 
@@ -111,7 +111,7 @@ export function PoolsTable({
                   </td>
                   <td className="hide-sm">{dayLabel(pool.closesAt, now)}</td>
                   <td className="hide-sm">
-                    {KIND_LABEL[pool.kind]} · {goalText(pool.kind, pool.goal)}
+                    {goalText(pool.kind, pool.goal)}
                   </td>
                   <td className="num">{xlmShort(pool.stake)} XLM</td>
                   <td className="num">

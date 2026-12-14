@@ -22,14 +22,6 @@ struct Pool: Codable, Identifiable, Hashable {
     var isSteps: Bool { kind == .steps }
     var stakeXLM: Decimal { XLM.decimal(stake) }
 
-    var kindLabel: String {
-        switch kind {
-        case .run: return "Run"
-        case .walk: return "Walk"
-        case .run_walk: return "Run / walk"
-        case .steps: return "Steps"
-        }
-    }
 
     var badge: String { "\(goal / 1000)K" }
     var goalText: String { isSteps ? "\(goal.formatted()) steps" : String(format: "%.2f km", Double(goal) / 1000) }

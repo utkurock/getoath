@@ -173,7 +173,7 @@ export function CommitScreen() {
         }}
       >
         <Topo seed={2} />
-        <div style={{ ...mono, textAlign: "right", position: "relative" }}>Pool · Walk · closes 23:59</div>
+        <div style={{ ...mono, textAlign: "right", position: "relative" }}>Pool · closes 23:59</div>
         <div style={{ ...disp, fontSize: cq(22), marginTop: cq(5), position: "relative" }}>
           5K
           <br />
@@ -195,7 +195,7 @@ export function CommitScreen() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: cq(3) }}>
           <div style={{ background: "var(--ink)", color: "#fff", padding: cq(4) }}>
-            <div style={{ ...mono, fontSize: cq(2.6) }}>Walk 5.00 km</div>
+            <div style={{ ...mono, fontSize: cq(2.6) }}>5.00 km</div>
             <div style={{ ...disp, fontSize: cq(9), margin: `${cq(2)} 0` }}>Stake back</div>
             <div style={{ fontSize: cq(3.2) }}>Plus a share of missed stakes.</div>
           </div>

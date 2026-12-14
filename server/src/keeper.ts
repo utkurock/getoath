@@ -18,11 +18,11 @@ interface Template {
   weekdays?: number[];
 }
 
+// One kind of pool: cover the distance on foot, run or walk, before 23:59 UTC.
 export const TEMPLATES: Template[] = [
+  { key: "5k-daily", name: "5K Daily", kind: Kind.RunWalk, goal: 5_000, stakeXlm: 20n },
   { key: "10k-daily", name: "10K Daily", kind: Kind.RunWalk, goal: 10_000, stakeXlm: 50n },
-  { key: "5k-walk", name: "5K Walk", kind: Kind.Walk, goal: 5_000, stakeXlm: 20n },
-  { key: "half-sunday", name: "Half Sunday", kind: Kind.Run, goal: 21_100, stakeXlm: 200n, weekdays: [0] },
-  { key: "15k-steps", name: "15K Steps", kind: Kind.Steps, goal: 15_000, stakeXlm: 10n },
+  { key: "half-sunday", name: "Half Sunday", kind: Kind.RunWalk, goal: 21_100, stakeXlm: 200n, weekdays: [0] },
 ];
 
 function dayKey(dayStart: number): string {

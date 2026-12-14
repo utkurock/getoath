@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { Topo } from "../../components/Topo";
 import { api } from "../../lib/api";
 import { config } from "../../lib/config";
-import { KIND_LABEL, clock, goalBadge, goalText, xlm, xlmShort } from "../../lib/format";
+import { clock, goalBadge, goalText, xlm, xlmShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { commitToPool } from "../../lib/stellar";
 import { useWallet } from "../../lib/wallet";
@@ -98,7 +98,7 @@ export function PoolDetail() {
             ←
           </Link>
           <span>
-            {KIND_LABEL[p.kind]} · {open ? `${clock(p.closesAt - now)} left` : p.status}
+            {open ? `Closes 23:59 UTC · ${clock(p.closesAt - now)} left` : p.status}
           </span>
         </div>
         <h1 className="display">
