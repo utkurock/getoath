@@ -61,10 +61,7 @@ export function Wallet() {
         </section>
         <section className="panel">
           <div className="mono muted">One account, two screens</div>
-          <p>
-            The iPhone app and this browser must use the same Stellar account. Import the app's secret key into
-            Freighter, or import Freighter's key into the app (Wallet → Import key).
-          </p>
+          <p>Same account as your iPhone.</p>
           <button
             className="link"
             onClick={() => {

@@ -87,9 +87,6 @@ function Connect() {
             <br />
             No oath.
           </h1>
-          <p style={{ maxWidth: 380 }}>
-            Stakes lock in the pool contract and payouts land in your wallet. Use the same account as the iPhone app.
-          </p>
         </div>
       </section>
       <section className="right">
@@ -97,17 +94,16 @@ function Connect() {
           <li>
             <span className="mono">01</span>
             <span>
-              Install <a href="https://www.freighter.app" target="_blank" rel="noreferrer">Freighter</a> and switch it to
-              Testnet.
+              <a href="https://www.freighter.app" target="_blank" rel="noreferrer">Freighter</a> on Testnet.
             </span>
           </li>
           <li>
             <span className="mono">02</span>
-            <span>Import the account your iPhone app uses, or fund a new one from the Wallet page.</span>
+            <span>Same account as your iPhone.</span>
           </li>
           <li>
             <span className="mono">03</span>
-            <span>Connect, then link your phone to unlock every pool.</span>
+            <span>Connect, then link your phone.</span>
           </li>
         </ol>
         <button className="btn block" onClick={onConnect} disabled={busy}>

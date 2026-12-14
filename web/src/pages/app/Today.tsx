@@ -118,7 +118,6 @@ function NoOath() {
         <h2 className="display" style={{ fontSize: 64, margin: "12px 0" }}>
           Nothing on the line.
         </h2>
-        <p style={{ maxWidth: 420 }}>Pick a pool, stake XLM, and move before 23:59 UTC.</p>
         <Link className="btn light" to="/app/pools">
           See today's pools
         </Link>
@@ -132,9 +131,6 @@ function DataSource({ linked, live, paired }: { linked: boolean; live: Live | nu
     <section className="panel">
       <div className="mono muted">Data source</div>
       <h2 className="display">{linked ? "iPhone linked" : "No phone linked"}</h2>
-      <p style={{ margin: 0, fontSize: 14 }}>
-        This browser can't record activity. Your distance comes from the linked phone.
-      </p>
       {linked && paired ? (
         <dl className="kv">
           <div>
@@ -152,7 +148,7 @@ function DataSource({ linked, live, paired }: { linked: boolean; live: Live | nu
         </dl>
       ) : (
         <p className="notice" style={{ marginTop: 16 }}>
-          {linked ? "Pair this browser to follow your progress live." : "Link the iPhone app to enter pools."}
+          {linked ? "Pair this browser." : "Link your iPhone."}
         </p>
       )}
       <p style={{ marginTop: 18, marginBottom: 0 }}>

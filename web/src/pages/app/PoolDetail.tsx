@@ -20,7 +20,7 @@ export function PoolDetail() {
   const [txHash, setTxHash] = useState<string | null>(null);
 
   const p = pool.data;
-  if (pool.error && !p) return <p className="notice error">This pool does not exist.</p>;
+  if (pool.error && !p) return <p className="notice error">Pool not found.</p>;
   if (!p) return <p className="mono muted">Loading pool…</p>;
 
   const entry = account.data?.entries.find((e) => e.poolId === p.id);
@@ -46,7 +46,7 @@ export function PoolDetail() {
   if (entry || txHash) {
     action = (
       <p className="notice">
-        You're in. Move before 23:59 UTC; the iPhone app submits the proof.
+        You're in.
         {txHash && (
           <>
             {" "}
@@ -58,7 +58,7 @@ export function PoolDetail() {
       </p>
     );
   } else if (!open) {
-    action = <p className="notice">This pool is {p.status === "upcoming" ? "not open yet" : "closed for commits"}.</p>;
+    action = <p className="notice">{p.status === "upcoming" ? "Not open yet." : "Closed."}</p>;
   } else if (!address) {
     action = (
       <Link className="btn block" to="/app">
@@ -79,9 +79,9 @@ export function PoolDetail() {
         </button>
         {!enough && (
           <p className="notice">
-            Not enough XLM for this stake and fees.{" "}
+            Not enough XLM.{" "}
             <Link className="link" to="/app/wallet">
-              Fund your wallet
+              Fund
             </Link>
           </p>
         )}
@@ -134,7 +134,7 @@ export function PoolDetail() {
               <br />
               back
             </h3>
-            <p style={{ margin: 0 }}>Plus a share of missed stakes.</p>
+            <p style={{ margin: 0 }}>+ a share</p>
           </div>
           <div className="hatched">
             <div className="mono">Miss 23:59 UTC</div>
@@ -143,18 +143,18 @@ export function PoolDetail() {
               <br />
               burns
             </h3>
-            <p style={{ margin: 0 }}>Your {xlmShort(p.stake)} XLM is split between everyone who finished.</p>
+            <p style={{ margin: 0 }}>To the finishers</p>
           </div>
         </div>
 
-        <p className="mono muted">Verified by your iPhone · Protocol fee {p.feeBps / 100}% of missed stakes</p>
+        <p className="mono muted">Fee {p.feeBps / 100}%</p>
         {action}
         {error && (
           <p className="notice error" role="alert">
             {error}
           </p>
         )}
-        <p style={{ textAlign: "center", fontSize: 14 }}>Locked until settlement. No way out once you commit.</p>
+        <p style={{ textAlign: "center", fontSize: 14 }}>No way out once you commit.</p>
       </section>
     </div>
   );

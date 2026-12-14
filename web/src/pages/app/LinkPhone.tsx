@@ -44,7 +44,7 @@ export function LinkPhone() {
             <dd>{ago(live.data.device?.lastSeen)}</dd>
           </div>
         </dl>
-        <p style={{ fontSize: 14 }}>To unlink, open the app and go to Wallet → Unlink this phone.</p>
+        <p style={{ fontSize: 14 }}>Unlink from the app.</p>
         <button className="btn" onClick={() => setPairAgain(true)}>
           Pair again
         </button>
@@ -111,10 +111,6 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
             <br />
             No pool.
           </h1>
-          <p style={{ maxWidth: 380 }}>
-            The web app shows your oaths. It can't prove them. Link the iPhone app once and every pool opens up here
-            too.
-          </p>
         </div>
         <div className="mono" style={{ position: "relative" }}>
           <span className="dot" style={{ background: "#fff" }} /> Wallet connected · {shortAddress(address)}
@@ -137,15 +133,15 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
         <ol className="steps-list">
           <li>
             <span className="mono">01</span>
-            <span>Open OATH on your iPhone. The beta is on TestFlight.</span>
+            <span>Open OATH on your iPhone.</span>
           </li>
           <li>
             <span className="mono">02</span>
-            <span>Go to Wallet, then Link web app, and scan this code.</span>
+            <span>Wallet → Link web app.</span>
           </li>
           <li>
             <span className="mono">03</span>
-            <span>Allow Apple Health, Motion and Location on the phone.</span>
+            <span>Scan this code.</span>
           </li>
         </ol>
         <div className="notice mono">

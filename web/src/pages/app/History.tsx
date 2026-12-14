@@ -108,9 +108,9 @@ export function History() {
         </div>
       </section>
       <p className="mono muted" style={{ marginTop: 16 }}>
-        Every payout is on-chain.{" "}
+        
         <a className="link" href={`${config.explorer}/contract/${config.contractId}`} target="_blank" rel="noreferrer">
-          View the pool contract
+          Contract
         </a>
       </p>
     </>
