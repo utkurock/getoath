@@ -5,35 +5,6 @@ import { xlm, xlmShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { PageHead, useAccount } from "./shared";
 
-const DAYS = ["S", "M", "T", "W", "T", "F", "S"];
-
-function Week({ entries, now }: { entries: Entry[]; now: number }) {
-  const today = now - (now % 86_400);
-  const days = Array.from({ length: 7 }, (_, i) => today - (6 - i) * 86_400);
-  return (
-    <div className="week" aria-label="Last seven days">
-      {days.map((day) => {
-        const mine = entries.filter((e) => e.pool.closesAt >= day && e.pool.closesAt < day + 86_400);
-        const status = mine.some((e) => e.result === "burned")
-          ? "burned"
-          : mine.some((e) => e.result === "pending")
-            ? "pending"
-            : mine.length
-              ? "kept"
-              : "";
-        return (
-          <div key={day}>
-            <div className={`cell ${status}`} title={status || "no pool"} />
-            <div className="mono" style={{ marginTop: 6 }}>
-              {DAYS[new Date(day * 1000).getUTCDay()]}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export function History() {
   const now = useNow();
   const account = useAccount();
@@ -44,15 +15,9 @@ export function History() {
   return (
     <>
       <PageHead title="History" />
-      <section className="panel" style={{ marginBottom: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-          <span className="mono">This week</span>
-          <span className="mono">
-            {kept} kept · {burned} burned
-          </span>
-        </div>
-        <Week entries={entries} now={now} />
-      </section>
+      <p className="mono muted" style={{ margin: "0 0 16px" }}>
+        {kept} kept · {burned} burned
+      </p>
 
       <section className="table-panel">
         <header>

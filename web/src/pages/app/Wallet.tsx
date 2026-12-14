@@ -59,19 +59,16 @@ export function Wallet() {
           </div>
           {message && <p className="notice">{message}</p>}
         </section>
-        <section className="panel">
-          <div className="mono muted">One account, two screens</div>
-          <p>Same account as your iPhone.</p>
-          <button
-            className="link"
-            onClick={() => {
-              disconnect();
-              navigate("/app");
-            }}
-          >
-            Disconnect this browser
-          </button>
-        </section>
+        <button
+          className="link muted"
+          style={{ justifySelf: "start", fontSize: 14 }}
+          onClick={() => {
+            disconnect();
+            navigate("/app");
+          }}
+        >
+          Disconnect
+        </button>
       </div>
     </>
   );

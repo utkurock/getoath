@@ -124,28 +124,12 @@ export function PoolDetail() {
           </div>
         </div>
 
-        <div className="outcomes">
-          <div className="dark">
-            <div className="mono">
-              {KIND_LABEL[p.kind]} {goalText(p.kind, p.goal)}
-            </div>
-            <h3 className="display">
-              Stake
-              <br />
-              back
-            </h3>
-            <p style={{ margin: 0 }}>+ a share</p>
-          </div>
-          <div className="hatched">
-            <div className="mono">Miss 23:59 UTC</div>
-            <h3 className="display">
-              Stake
-              <br />
-              burns
-            </h3>
-            <p style={{ margin: 0 }}>To the finishers</p>
-          </div>
-        </div>
+        <ul className="outcome-lines">
+          <li>
+            ✓ Finish {goalText(p.kind, p.goal)} → stake back + share
+          </li>
+          <li>✕ Miss 23:59 UTC → stake burns</li>
+        </ul>
 
         <p className="mono muted">Fee {p.feeBps / 100}%</p>
         {action}

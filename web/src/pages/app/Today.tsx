@@ -26,7 +26,7 @@ export function Today() {
           <>
             <span className="chip mono">
               <span className="dot" />
-              {linked ? (synced ? `iPhone linked · synced ${ago(synced)}` : "iPhone linked") : "No phone linked"}
+              {linked ? (synced ? `iPhone · ${ago(synced)}` : "iPhone linked") : <Link to="/app/link">Link iPhone</Link>}
             </span>
             <Link className="btn" to="/app/pools">
               Commit to a pool
@@ -35,9 +35,8 @@ export function Today() {
         }
       />
 
-      <div className="today-grid">
+      <div style={{ marginBottom: 20 }}>
         {active ? <OathCard entry={active} live={live.data} now={now} /> : <NoOath />}
-        <DataSource linked={linked} live={live.data} paired={Boolean(live.data)} />
       </div>
 
       {lastSettled && <LastResult entry={lastSettled} />}
@@ -60,7 +59,7 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
     <section className="oath-card dark" aria-label="Your oath today">
       <div className="top">
         <span className="mono muted">
-          Your oath · {pool.name} · {xlmShort(pool.stake)} XLM staked
+          {pool.name}
         </span>
         <span className="mono signal">
           <span className="dot" /> {done ? "Oath kept" : progress ? "Live from iPhone" : "Waiting for iPhone"}
@@ -75,34 +74,15 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
             {steps ? "steps" : "km"} of {steps ? pool.goal.toLocaleString("en-US") : km(pool.goal)}
           </div>
         </Track>
-        <div className="route-note">
-          <Topo seed={5} opacity={0.25} />
-          <div style={{ position: "relative" }}>
-            <div className="mono muted">Route</div>
-            <div className="display" style={{ fontSize: 28 }}>
-              Stays on your phone
-            </div>
-          </div>
-        </div>
       </div>
       <div className="stats">
         <div>
           <div className="display">{clock(pool.closesAt - now)}</div>
-          <div className="mono muted">Left today</div>
+          <div className="mono muted">Left · {xlmShort(pool.stake)} XLM at risk</div>
         </div>
         <div>
           <div className="display">{steps ? toGo.toLocaleString("en-US") : `${km(toGo)} km`}</div>
           <div className="mono muted">To go</div>
-        </div>
-        <div>
-          <div className="display">
-            {pool.finished} / {pool.committed}
-          </div>
-          <div className="mono muted">Finished so far</div>
-        </div>
-        <div>
-          <div className="display">{xlmShort(pool.pot)} XLM</div>
-          <div className="mono muted">In the pot</div>
         </div>
       </div>
     </section>
@@ -122,40 +102,6 @@ function NoOath() {
           See today's pools
         </Link>
       </div>
-    </section>
-  );
-}
-
-function DataSource({ linked, live, paired }: { linked: boolean; live: Live | null; paired: boolean }) {
-  return (
-    <section className="panel">
-      <div className="mono muted">Data source</div>
-      <h2 className="display">{linked ? "iPhone linked" : "No phone linked"}</h2>
-      {linked && paired ? (
-        <dl className="kv">
-          <div>
-            <dt>Device</dt>
-            <dd>iPhone · iOS beta</dd>
-          </div>
-          <div>
-            <dt>Signals</dt>
-            <dd>Health · GPS · Motion</dd>
-          </div>
-          <div>
-            <dt>Last proof</dt>
-            <dd>{ago(live?.lastProofAt)}</dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="notice" style={{ marginTop: 16 }}>
-          {linked ? "Pair this browser." : "Link your iPhone."}
-        </p>
-      )}
-      <p style={{ marginTop: 18, marginBottom: 0 }}>
-        <Link className="link" to="/app/link">
-          {linked ? "Manage linked phone" : "Link a phone"}
-        </Link>
-      </p>
     </section>
   );
 }
