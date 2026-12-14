@@ -93,12 +93,12 @@ export function PoolDetail() {
     <div style={{ maxWidth: 760 }}>
       <section className="commit-hero dark">
         <Topo seed={2} />
-        <div className="mono" style={{ position: "relative", display: "flex", justifyContent: "space-between" }}>
+        <div className="mono" style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 16 }}>
           <Link to="/app/pools" style={{ textDecoration: "none" }} aria-label="Back to pools">
             ←
           </Link>
           <span>
-            Pool · {KIND_LABEL[p.kind]} · closes 23:59 UTC · {open ? `${clock(p.closesAt - now)} left` : p.status}
+            {KIND_LABEL[p.kind]} · {open ? `${clock(p.closesAt - now)} left` : p.status}
           </span>
         </div>
         <h1 className="display">

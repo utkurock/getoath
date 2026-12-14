@@ -65,8 +65,8 @@ export function History() {
               <tr>
                 <th>Pool</th>
                 <th>Date</th>
-                <th className="num">Stake</th>
-                <th className="num">Finished</th>
+                <th className="num hide-sm">Stake</th>
+                <th className="num hide-sm">Finished</th>
                 <th className="num">Result</th>
                 <th className="num">Paid</th>
               </tr>
@@ -87,8 +87,8 @@ export function History() {
                     </Link>
                   </td>
                   <td>{new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}</td>
-                  <td className="num">{xlmShort(e.pool.stake)} XLM</td>
-                  <td className="num">
+                  <td className="num hide-sm">{xlmShort(e.pool.stake)} XLM</td>
+                  <td className="num hide-sm">
                     {e.pool.finished} / {e.pool.committed}
                   </td>
                   <td className="num">

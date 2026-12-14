@@ -1,7 +1,7 @@
 .landing .wrap {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 clamp(20px, 5vw, 56px);
+  padding-inline: clamp(20px, 5vw, 56px);
 }
 
 .landing nav {
@@ -10,8 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 22px;
-  padding-bottom: 22px;
+  padding-block: 22px;
 }
 
 .landing nav ul {
@@ -41,7 +40,7 @@
   grid-template-columns: 1.3fr 1fr;
   gap: 40px;
   align-items: start;
-  padding-top: 40px;
+  padding-top: clamp(16px, 4vw, 48px);
 }
 
 .hero h1 {
@@ -184,16 +183,57 @@
   .proof-grid {
     grid-template-columns: 1fr;
   }
+  .proof-grid {
+    gap: 32px;
+  }
   .hero .phone-slot {
     display: none;
   }
+  /* Steps become a swipeable row of cards. */
   .steps-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78%, 320px);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .steps-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .step {
+    scroll-snap-align: start;
+  }
+  .step-art {
+    aspect-ratio: 4 / 5;
   }
   .split-stats {
     grid-template-columns: repeat(2, 1fr);
   }
+  .split {
+    --cols: 16;
+  }
   .landing nav ul li:not(:last-child) {
     display: none;
+  }
+  .steps,
+  .proof {
+    padding-block: 56px 72px;
+  }
+  .footer {
+    margin-top: 64px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero p {
+    font-size: 16px;
+  }
+  .actions .btn {
+    flex: 1 1 100%;
+  }
+  .step h3 {
+    font-size: 32px;
   }
 }

@@ -46,8 +46,15 @@
 }
 
 .main {
-  padding: 28px clamp(20px, 3vw, 32px) 64px;
+  --pad-x: clamp(16px, 3vw, 32px);
+  --pad-top: 28px;
+  padding: var(--pad-top) var(--pad-x) 64px;
   min-width: 0;
+}
+
+/* Full-bleed pages inside the main column. */
+.bleed {
+  margin: calc(-1 * var(--pad-top)) calc(-1 * var(--pad-x)) -64px;
 }
 
 .page-head {
@@ -322,6 +329,10 @@ table.pools .name {
   margin: 12px 0;
 }
 
+.show-sm {
+  display: none;
+}
+
 .hatched {
   border: 2px solid var(--ink);
   background: repeating-linear-gradient(-55deg, var(--white) 0 9px, #e3e3e3 9px 10px);
@@ -358,34 +369,98 @@ table.pools .name {
   .app {
     grid-template-columns: 1fr;
   }
+  /* The sidebar becomes a sticky top bar with a swipeable menu. */
   .side {
-    position: static;
+    position: sticky;
+    z-index: 10;
     height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr;
     align-items: center;
-    gap: 12px;
-    padding: 16px;
+    row-gap: 10px;
+    padding: 12px 0 10px;
   }
   .side .logo {
-    padding: 0 12px 0 0;
-  }
-  .side nav {
-    display: flex;
-    flex-wrap: wrap;
+    padding: 0 0 0 16px;
   }
   .side .account {
-    margin: 0 0 0 auto;
+    margin: 0;
+    padding: 0 16px;
+    text-align: right;
+  }
+  .side .account .display {
+    font-size: 22px !important;
+  }
+  .side nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .side nav::-webkit-scrollbar {
+    display: none;
+  }
+  .side nav a {
+    white-space: nowrap;
+    font-size: 17px;
+    padding: 6px 14px;
+  }
+  .side nav a.active {
+    margin-right: 0;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+  .main {
+    --pad-top: 20px;
+  }
+  .page-head h1 {
+    font-size: 40px;
   }
   .today-grid,
   .oath-card .body,
   .split-screen {
     grid-template-columns: 1fr;
   }
+  .route-note {
+    display: none;
+  }
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
+  .stats .display {
+    font-size: 28px;
+  }
+  .split-screen {
+    min-height: auto;
+  }
   .split-screen .left {
     clip-path: none;
+    min-height: 320px;
+  }
+  .split-screen .right {
+    max-width: none;
+  }
+  .outcomes h3 {
+    font-size: 32px;
+  }
+  .outcomes > div {
+    min-height: 0;
+  }
+  .hide-sm {
+    display: none;
+  }
+  .show-sm {
+    display: block;
+    font-size: 10px;
+  }
+  table.pools th,
+  table.pools td {
+    padding-inline: 12px;
+  }
+  .table-panel header {
+    flex-direction: column;
+    align-items: start;
   }
 }

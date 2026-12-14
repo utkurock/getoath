@@ -84,11 +84,11 @@ export function PoolsTable({
           <thead>
             <tr>
               <th>Pool</th>
-              <th>Day</th>
-              <th>Goal</th>
+              <th className="hide-sm">Day</th>
+              <th className="hide-sm">Goal</th>
               <th className="num">Stake</th>
-              <th className="num">Committed</th>
-              <th className="num">Pot</th>
+              <th className="num hide-sm">Committed</th>
+              <th className="num hide-sm">Pot</th>
               <th className="num">Status</th>
             </tr>
           </thead>
@@ -109,14 +109,15 @@ export function PoolsTable({
                     <Link to={`/app/pools/${pool.id}`} style={{ textDecoration: "none" }}>
                       {pool.name}
                     </Link>
+                    <div className="mono muted show-sm">{dayLabel(pool.closesAt, now)}</div>
                   </td>
-                  <td>{dayLabel(pool.closesAt, now)}</td>
-                  <td>
+                  <td className="hide-sm">{dayLabel(pool.closesAt, now)}</td>
+                  <td className="hide-sm">
                     {KIND_LABEL[pool.kind]} · {goalText(pool.kind, pool.goal)}
                   </td>
                   <td className="num">{xlmShort(pool.stake)} XLM</td>
-                  <td className="num">{pool.committed}</td>
-                  <td className="num">{xlmShort(pool.pot)} XLM</td>
+                  <td className="num hide-sm">{pool.committed}</td>
+                  <td className="num hide-sm">{xlmShort(pool.pot)} XLM</td>
                   <td className="num">
                     {entry ? (
                       <span className="tag">

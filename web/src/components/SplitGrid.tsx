@@ -17,7 +17,7 @@ export function SplitGrid({
     <div
       role="img"
       aria-label={`${finished} finished, ${burned} burned`}
-      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 4 }}
+      style={{ display: "grid", gridTemplateColumns: `repeat(var(--cols, ${columns}), 1fr)`, gap: 4 }}
     >
       {cells.map((done, i) => (
         <Cell key={i} solid={done} color={done ? color : burnColor} />
