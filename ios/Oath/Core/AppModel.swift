@@ -11,6 +11,8 @@ final class AppModel {
     private(set) var account: AccountInfo?
     var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
     var pendingPairURL: URL?
+    /// Pools committed from this phone that the server has not indexed yet.
+    private(set) var pendingCommits: Set<Int> = []
 
     let recorder = ActivityRecorder()
     @ObservationIgnored private let api = API()
@@ -34,6 +36,11 @@ final class AppModel {
     }
 
     func entry(for pool: Pool) -> Entry? { entries.first { $0.poolId == pool.id } }
+
+    func isIn(_ pool: Pool) -> Bool { entry(for: pool) != nil || pendingCommits.contains(pool.id) }
+
+    /// The freshest copy of a pool.
+    func current(_ pool: Pool) -> Pool { pools.first { $0.id == pool.id } ?? pool }
 
     // MARK: Loading
 
@@ -110,7 +117,16 @@ final class AppModel {
     func commit(to pool: Pool) async throws {
         guard let keyPair else { return }
         try await Stellar.commit(poolId: pool.id, with: keyPair)
+        pendingCommits.insert(pool.id)
         await refresh()
+        // The indexer sees the commit within a few seconds.
+        Task {
+            for _ in 0..<5 where entry(for: pool) == nil {
+                try? await Task.sleep(for: .seconds(3))
+                await refresh()
+            }
+            pendingCommits.remove(pool.id)
+        }
     }
 
     func postProgress(pool: Pool, meters: Double, steps: Int) async {

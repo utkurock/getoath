@@ -49,7 +49,7 @@ struct OnboardingView: View {
                     Spacer()
                     Display("Run it\nor\nburn it.", size: 92)
                     Text("Stake XLM on today's distance. Finish, and you split the stakes of everyone who didn't.")
-                        .font(.system(size: 18))
+                        .font(.inter(18))
                         .padding(.bottom, 64)
                 }
                 .foregroundStyle(.white)
@@ -67,10 +67,10 @@ struct OnboardingView: View {
                 .buttonStyle(SlantButtonStyle())
                 .disabled(busy)
                 Button("Import secret key") { importing = true }
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.inter(16, .semibold))
                     .underline()
                     .foregroundStyle(Color.ink)
-                if let error { Text(error).font(.footnote).foregroundStyle(Color.signal) }
+                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
         }
@@ -89,7 +89,7 @@ struct OnboardingView: View {
                 }
                 Display("No data.\nNo pool.", size: 72)
                 Text("Pools pay out on proof. Your distance is read from this phone and verified before any stake moves. The web app can show it, never replace it.")
-                    .font(.system(size: 17))
+                    .font(.inter(17))
 
                 VStack(spacing: 0) {
                     PermissionRow(icon: "heart", title: "Apple Health", detail: "Steps, distance, workouts")
@@ -102,7 +102,7 @@ struct OnboardingView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Rectangle().fill(Color.signal).frame(width: 5, height: 44).rotationEffect(.degrees(12))
                     (Text("On-chain: ").bold() + Text("distance, time window, pass or fail. Your route never leaves this phone."))
-                        .font(.system(size: 15))
+                        .font(.inter(15))
                 }
 
                 StepBar(step: 2)
@@ -117,11 +117,11 @@ struct OnboardingView: View {
                 .buttonStyle(SlantButtonStyle())
                 .disabled(busy)
                 Button("Not now, just browse pools") { model.onboarded = true }
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.inter(16, .semibold))
                     .underline()
                     .frame(maxWidth: .infinity)
                     .foregroundStyle(Color.ink)
-                if let error { Text(error).font(.footnote).foregroundStyle(Color.signal) }
+                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
         }
@@ -156,8 +156,8 @@ private struct PermissionRow: View {
                 .frame(width: 44, height: 44)
                 .background(Color.ink, in: Slant(inset: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 17, weight: .semibold))
-                Text(detail).font(.system(size: 15)).foregroundStyle(.secondary)
+                Text(title).font(.inter(17, .semibold))
+                Text(detail).font(.inter(15)).foregroundStyle(.secondary)
             }
             Spacer()
             Mono("Required", size: 11).bold()

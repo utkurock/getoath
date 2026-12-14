@@ -2,7 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
-    @Binding var tab: Tab
+    @Binding var tab: AppTab
 
     var body: some View {
         ScrollView {
@@ -12,9 +12,9 @@ struct TodayView: View {
                     Spacer()
                     Mono(model.balance.map { "\(XLM.format($0)) XLM" } ?? "—", size: 14)
                         .bold()
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .liquidGlass(in: Capsule(), interactive: true)
                 }
 
                 if let entry = model.activeEntry {
@@ -31,7 +31,7 @@ struct TodayView: View {
 
                 if let entry = model.activeEntry {
                     Text("\(entry.pool.finished) of \(entry.pool.committed) have finished. Miss 23:59 UTC and your \(XLM.short(entry.pool.stake)) XLM is split between them.")
-                        .font(.system(size: 16))
+                        .font(.inter(16))
                 }
             }
             .padding(20)
@@ -56,7 +56,7 @@ private struct Countdown: View {
 private struct OathCard: View {
     @Environment(AppModel.self) private var model
     let entry: Entry
-    @Binding var tab: Tab
+    @Binding var tab: AppTab
     @State private var steps = 0
     @State private var busy = false
     @State private var message: String?
@@ -113,7 +113,7 @@ private struct OathCard: View {
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
                 }
             }
-            if let message { Text(message).font(.footnote) }
+            if let message { Text(message).font(.inter(13)) }
         }
         .foregroundStyle(.white)
         .padding(20)
@@ -143,7 +143,7 @@ private struct OathCard: View {
 }
 
 private struct EmptyOath: View {
-    @Binding var tab: Tab
+    @Binding var tab: AppTab
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.ink

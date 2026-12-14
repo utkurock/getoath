@@ -4,6 +4,7 @@ import SwiftUI
 
 struct RunView: View {
     @Environment(AppModel.self) private var model
+    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var result: ProofResult?
     @State private var busy = false
     @State private var error: String?
@@ -39,17 +40,7 @@ struct RunView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    HStack(spacing: 6) {
-                        Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
-                        Mono("\(pool.name) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
-                    }
-                    Spacer()
-                    Mono(rec.gpsLocked ? "GPS locked" : "Finding GPS").foregroundStyle(Color.mutedDark)
-                }
-                .padding(.horizontal, 20)
-
-                Map {
+                Map(position: $camera) {
                     if rec.route.count > 1 {
                         MapPolyline(coordinates: rec.route).stroke(.white, lineWidth: 4)
                     }
@@ -62,8 +53,27 @@ struct RunView: View {
                 }
                 .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
                 .environment(\.colorScheme, .dark)
-                .frame(height: 230)
+                .frame(height: 300)
                 .allowsHitTesting(false)
+                .overlay(alignment: .top) {
+                    HStack {
+                        HStack(spacing: 6) {
+                            Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
+                            Mono("\(pool.name) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .liquidGlass(in: Capsule(), tint: .ink.opacity(0.35))
+                        Spacer()
+                        Mono(rec.gpsLocked ? "GPS locked" : "Finding GPS")
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .liquidGlass(in: Capsule(), tint: .ink.opacity(0.35))
+                    }
+                    .glassGroup()
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                }
 
                 HStack(alignment: .lastTextBaseline) {
                     Display(String(format: "%.2f", rec.meters / 1000), size: 110).monospacedDigit()
@@ -104,26 +114,14 @@ struct RunView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
 
-                HStack(spacing: 12) {
-                    if rec.state == .recording {
-                        Button("Pause") { rec.pause() }.buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
-                    } else {
-                        Button(rec.startedAt == nil ? "Start" : "Resume") { rec.start() }
-                            .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
-                    }
-                    Button(busy ? "Sending…" : "Finish") { finish(pool) }
-                        .buttonStyle(SlantButtonStyle(background: Color(white: 0.17), foreground: .white))
-                        .disabled(rec.startedAt == nil || busy)
-                }
-                .padding(.horizontal, 20)
-
                 if rec.authorizationDenied {
-                    Text("Location is off for OATH. Turn it on in Settings to record.").font(.footnote).padding(.horizontal, 20)
+                    Text("Location is off for OATH. Turn it on in Settings to record.").font(.inter(13)).padding(.horizontal, 20)
                 }
-                if let error { Text(error).font(.footnote).foregroundStyle(Color.signal).padding(.horizontal, 20) }
+                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
             }
             .padding(.vertical, 20)
         }
+        .safeAreaInset(edge: .bottom) { controls(pool) }
         .foregroundStyle(.white)
         .background(Color.ink)
         .task(id: pool.id) {
@@ -141,6 +139,26 @@ struct RunView: View {
             Text("You need \(String(format: "%.2f", max(goal - rec.meters, 0) / 1000)) km more before 23:59 UTC.")
         }
         .sheet(item: $result) { ProofSheet(result: $0) }
+    }
+
+    /// Pause/Resume and Finish float over the screen as Liquid Glass.
+    private func controls(_ pool: Pool) -> some View {
+        let rec = model.recorder
+        return HStack(spacing: 12) {
+            if rec.state == .recording {
+                Button { rec.pause() } label: { ControlLabel("Pause") }
+                    .glassButton(fallback: SlantButtonStyle(background: .white, foreground: .ink))
+            } else {
+                Button { rec.start() } label: { ControlLabel(rec.startedAt == nil ? "Start" : "Resume") }
+                    .glassButton(fallback: SlantButtonStyle(background: .white, foreground: .ink))
+            }
+            Button { finish(pool) } label: { ControlLabel(busy ? "Sending…" : "Finish") }
+                .glassButton(prominent: true, tint: .signal, fallback: SlantButtonStyle(background: Color(white: 0.17), foreground: .white))
+                .disabled(rec.startedAt == nil || busy)
+        }
+        .glassGroup()
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private func finish(_ pool: Pool) {
@@ -201,4 +219,15 @@ func clock(_ seconds: Double, hours: Bool) -> String {
     return hours || s >= 3600
         ? String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
         : String(format: "%d:%02d", s / 60, s % 60)
+}
+
+private struct ControlLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased())
+            .font(.display(26))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+    }
 }

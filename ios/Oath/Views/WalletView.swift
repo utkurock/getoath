@@ -19,14 +19,17 @@ struct WalletView: View {
                 HStack(spacing: 12) {
                     Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded with testnet XLM." } }
                         .buttonStyle(SlantButtonStyle(height: 52))
-                    Button("Copy") { UIPasteboard.general.string = model.address }
-                        .buttonStyle(SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
+                    Button { UIPasteboard.general.string = model.address } label: {
+                        Text("COPY").font(.display(22)).frame(maxWidth: .infinity)
+                    }
+                    .glassButton(fallback: SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
                 }
 
                 section("This phone") {
                     if model.linked {
                         Text("Linked. This phone records and proves your oaths.")
                         Button("Unlink this phone", role: .destructive) { run { try await model.unlinkDevice() } }
+                            .foregroundStyle(Color.signal)
                     } else {
                         Text("Not linked yet. Pools open once this phone shares its data.")
                         Button("Link this phone") {
@@ -54,9 +57,10 @@ struct WalletView: View {
                     }
                 }
 
-                if let message { Text(message).font(.footnote) }
+                if let message { Text(message).font(.inter(13)) }
 
                 Button("Remove wallet from this phone", role: .destructive) { confirmSignOut = true }
+                    .foregroundStyle(Color.signal)
                     .padding(.top, 12)
             }
             .padding(20)
@@ -107,7 +111,7 @@ struct PairConfirmView: View {
         VStack(alignment: .leading, spacing: 16) {
             Display("Link\nweb app?", size: 64)
             Text("The browser that shows this code will follow your progress live. It can't record activity.")
-            if let state { Text(state).font(.footnote) }
+            if let state { Text(state).font(.inter(13)) }
             Spacer()
             Button(busy ? "Linking…" : "Link") {
                 busy = true

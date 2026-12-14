@@ -11,13 +11,24 @@ extension Color {
 }
 
 extension Font {
-    /// Heavy, condensed italic display type.
+    /// Barlow Condensed ExtraBold Italic, the display face of the brand.
     static func display(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .black).width(.condensed).italic()
+        .custom("BarlowCondensed-ExtraBoldItalic", fixedSize: size)
     }
 
-    static func mono(_ size: CGFloat = 12) -> Font {
-        .system(size: size, weight: .regular, design: .monospaced)
+    /// Inter, for body copy.
+    static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let name = switch weight {
+        case .semibold, .bold, .heavy, .black: "Inter-SemiBold"
+        case .medium: "Inter-Medium"
+        default: "Inter-Regular"
+        }
+        return .custom(name, size: size, relativeTo: .body)
+    }
+
+    /// IBM Plex Mono, for labels and numbers.
+    static func mono(_ size: CGFloat = 12, _ weight: Font.Weight = .regular) -> Font {
+        .custom(weight == .regular ? "IBMPlexMono-Regular" : "IBMPlexMono-Medium", size: size, relativeTo: .caption)
     }
 }
 
@@ -30,11 +41,12 @@ struct Display: View {
     }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.display(size))
-            .modifier(Oblique())
-            .lineSpacing(-size * 0.2)
-            .minimumScaleFactor(0.5)
+        // One Text per line keeps the tight leading of the reference.
+        VStack(alignment: .leading, spacing: -size * 0.16) {
+            ForEach(Array(text.uppercased().split(separator: "\n").enumerated()), id: \.offset) { _, line in
+                Text(line).font(.display(size)).minimumScaleFactor(0.5).lineLimit(1)
+            }
+        }
     }
 }
 
@@ -86,8 +98,7 @@ struct SlantButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.display(24))
-            .modifier(Oblique())
+            .font(.display(26))
             .textCase(.uppercase)
             .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(foreground)
@@ -149,10 +160,49 @@ struct TrackProgress: View {
     }
 }
 
-/// The system's condensed black face has no italic, so display type is sheared instead.
-struct Oblique: GeometryEffect {
-    var amount: CGFloat = 0.16
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(a: 1, b: 0, c: -amount, d: 1, tx: amount * size.height, ty: 0))
+// MARK: Liquid Glass
+
+extension View {
+    /// Liquid Glass on iOS 26 and later, a thin material before it.
+    @ViewBuilder
+    func liquidGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(Glass.regular.tint(tint).interactive(interactive), in: shape)
+        } else {
+            background(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.ultraThinMaterial), in: shape)
+        }
+    }
+
+    /// Glass button on iOS 26 and later; the slanted brand button before it.
+    @ViewBuilder
+    func glassButton(prominent: Bool = false, tint: Color = .ink, fallback: SlantButtonStyle = SlantButtonStyle()) -> some View {
+        if #available(iOS 26.0, *) {
+            if prominent {
+                buttonStyle(.glassProminent).tint(tint).controlSize(.extraLarge)
+            } else {
+                buttonStyle(.glass).controlSize(.extraLarge)
+            }
+        } else {
+            buttonStyle(fallback)
+        }
+    }
+
+    /// Groups nearby glass shapes so they blend and morph together on iOS 26 and later.
+    @ViewBuilder
+    func glassGroup(spacing: CGFloat = 12) -> some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { self }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func minimizingTabBar() -> some View {
+        if #available(iOS 26.0, *) {
+            tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            self
+        }
     }
 }

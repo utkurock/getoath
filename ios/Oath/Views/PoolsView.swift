@@ -26,19 +26,20 @@ struct PoolsView: View {
                         Button { filter = f } label: {
                             Text(f.uppercased())
                                 .font(.display(18))
-                                .modifier(Oblique())
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 10)
                                 .foregroundStyle(filter == f ? Color.white : Color.ink)
-                                .background(filter == f ? Color.ink : Color.paper2, in: Slant(inset: 8))
+                                .liquidGlass(in: Capsule(), tint: filter == f ? .ink : nil, interactive: true)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
+                .glassGroup()
                 if pools.isEmpty {
                     Text("No open pools right now. New pools open every day.").foregroundStyle(.secondary)
                 }
                 ForEach(pools) { pool in
-                    NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool)) }
+                    NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool), committed: model.isIn(pool)) }
                         .buttonStyle(.plain)
                 }
             }
@@ -53,6 +54,12 @@ struct PoolsView: View {
 private struct PoolCard: View {
     let pool: Pool
     let entry: Entry?
+    let committed: Bool
+
+    private var day: String {
+        let now = Int(Date().timeIntervalSince1970)
+        return pool.closesAt / 86_400 > now / 86_400 ? "Tomorrow" : "Today"
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -65,7 +72,7 @@ private struct PoolCard: View {
             .padding(14)
             .frame(width: 140, alignment: .leading)
             .frame(maxHeight: .infinity)
-            .background(entry != nil ? Color.signal : Color.ink)
+            .background(committed ? Color.signal : Color.ink)
             .clipShape(SlantRight())
 
             VStack(alignment: .leading, spacing: 8) {
@@ -74,9 +81,9 @@ private struct PoolCard: View {
                     Spacer()
                     Mono("\(XLM.short(pool.stake)) XLM", size: 13).bold()
                 }
-                Mono("\(pool.committed) in · pot \(XLM.short(pool.pot)) XLM", size: 11).foregroundStyle(.secondary)
-                if let entry {
-                    Mono(entry.state == .committed ? "You're in" : "Finished", size: 11)
+                Mono("\(day) · \(pool.committed) in · pot \(XLM.short(pool.pot)) XLM", size: 11).foregroundStyle(.secondary)
+                if committed {
+                    Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 11)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -108,7 +115,11 @@ private struct SlantRight: Shape {
 struct PoolDetailView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    let pool: Pool
+    let initial: Pool
+
+    init(pool: Pool) { initial = pool }
+
+    private var pool: Pool { model.current(initial) }
     @State private var busy = false
     @State private var error: String?
 
@@ -123,7 +134,12 @@ struct PoolDetailView: View {
                     Topo(seed: 2)
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Button { dismiss() } label: { Image(systemName: "chevron.left").font(.title2) }
+                            Button { dismiss() } label: {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 18, weight: .semibold))
+                                    .frame(width: 44, height: 44)
+                                    .liquidGlass(in: Circle(), interactive: true)
+                            }
                                 .accessibilityLabel("Back")
                             Spacer()
                             Mono("Pool · \(pool.kindLabel) · closes 23:59")
@@ -157,8 +173,8 @@ struct PoolDetailView: View {
                     }
                     Mono("Verified by this phone · Protocol fee \(pool.feeBps / 100)%", size: 11)
 
-                    if entry != nil {
-                        Text("You're in. Move before 23:59 UTC.").font(.headline)
+                    if model.isIn(pool) {
+                        Text("You're in. Move before 23:59 UTC.").font(.inter(17, .semibold))
                     } else if pool.status != .open {
                         Text("This pool is not open for commits.").foregroundStyle(.secondary)
                     } else if !model.linked {
@@ -167,11 +183,11 @@ struct PoolDetailView: View {
                         Button(busy ? "Committing…" : "Commit \(XLM.short(pool.stake)) XLM") { commit() }
                             .buttonStyle(SlantButtonStyle())
                             .disabled(busy || !enough)
-                        if !enough { Text("Not enough XLM for this stake and fees.").font(.footnote) }
+                        if !enough { Text("Not enough XLM for this stake and fees.").font(.inter(13)) }
                     }
-                    if let error { Text(error).font(.footnote).foregroundStyle(Color.signal) }
+                    if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
                     Text("Locked until settlement. No way out once you commit.")
-                        .font(.footnote)
+                        .font(.inter(13))
                         .frame(maxWidth: .infinity)
                 }
                 .padding(24)
@@ -202,7 +218,7 @@ private struct Outcome: View {
         VStack(alignment: .leading, spacing: 10) {
             Mono(label, size: 10)
             Display(title, size: 36)
-            Text(text).font(.system(size: 14))
+            Text(text).font(.inter(14))
             Spacer(minLength: 0)
         }
         .padding(14)
