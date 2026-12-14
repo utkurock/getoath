@@ -22,7 +22,7 @@ struct RunView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Spacer()
                     Display("No run\non the line.", size: 64)
-                    Text("Commit to a run or walk pool first. Step pools are proven from Apple Health on the Today screen.")
+                    Text("Commit to a run pool first.")
                     Spacer()
                 }
                 .padding(24)
@@ -115,7 +115,7 @@ struct RunView: View {
                 .padding(.top, 8)
 
                 if rec.authorizationDenied {
-                    Text("Location is off for OATH. Turn it on in Settings to record.").font(.inter(13)).padding(.horizontal, 20)
+                    Text("Location is off.").font(.inter(13)).padding(.horizontal, 20)
                 }
                 if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
             }
@@ -136,7 +136,7 @@ struct RunView: View {
         .alert("Not there yet", isPresented: $shortAlert) {
             Button("Keep going", role: .cancel) { rec.start() }
         } message: {
-            Text("You need \(String(format: "%.2f", max(goal - rec.meters, 0) / 1000)) km more before 23:59 UTC.")
+            Text("\(String(format: "%.2f", max(goal - rec.meters, 0) / 1000)) km to go.")
         }
         .sheet(item: $result) { ProofSheet(result: $0) }
     }
@@ -189,7 +189,7 @@ private struct ProofSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Display(result.accepted ? "Proof\naccepted." : "Proof\nrejected.", size: 64)
             Text(result.accepted
-                 ? "Your finish is on-chain. The pool settles after 23:59 UTC and pays your stake plus your share."
+                 ? "Payout after 23:59 UTC."
                  : ServerMessages.text(for: result.reason ?? ""))
             if let tx = result.txHash, let url = URL(string: "\(Config.explorerURL)/tx/\(tx)") {
                 Link("View on explorer", destination: url).font(.mono(13)).underline()

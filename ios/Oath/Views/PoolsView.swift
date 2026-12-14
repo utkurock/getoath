@@ -36,7 +36,7 @@ struct PoolsView: View {
                 }
                 .glassGroup()
                 if pools.isEmpty {
-                    Text("No open pools right now. New pools open every day.").foregroundStyle(.secondary)
+                    Text("No open pools.").foregroundStyle(.secondary)
                 }
                 ForEach(pools) { pool in
                     NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool), committed: model.isIn(pool)) }
@@ -168,25 +168,25 @@ struct PoolDetailView: View {
                         }
                     }
                     HStack(spacing: 12) {
-                        Outcome(label: "\(pool.kindLabel) \(pool.goalText)", title: "Stake\nback", text: "Plus a share of missed stakes.", dark: true)
-                        Outcome(label: "Miss 23:59 UTC", title: "Stake\nburns", text: "Your \(XLM.short(pool.stake)) XLM is split between everyone who finished.", dark: false)
+                        Outcome(label: pool.goalText, title: "Stake\nback", text: "+ a share", dark: true)
+                        Outcome(label: "Miss 23:59", title: "Stake\nburns", text: "To the finishers", dark: false)
                     }
-                    Mono("Verified by this phone · Protocol fee \(pool.feeBps / 100)%", size: 11)
+                    Mono("Fee \(pool.feeBps / 100)%", size: 11)
 
                     if model.isIn(pool) {
-                        Text("You're in. Move before 23:59 UTC.").font(.inter(17, .semibold))
+                        Text("You're in.").font(.inter(17, .semibold))
                     } else if pool.status != .open {
-                        Text("This pool is not open for commits.").foregroundStyle(.secondary)
+                        Text("Closed.").foregroundStyle(.secondary)
                     } else if !model.linked {
-                        Text("Link this phone first: Wallet → Link this phone.").foregroundStyle(.secondary)
+                        Text("Link this phone first.").foregroundStyle(.secondary)
                     } else {
                         Button(busy ? "Committing…" : "Commit \(XLM.short(pool.stake)) XLM") { commit() }
                             .buttonStyle(SlantButtonStyle())
                             .disabled(busy || !enough)
-                        if !enough { Text("Not enough XLM for this stake and fees.").font(.inter(13)) }
+                        if !enough { Text("Not enough XLM.").font(.inter(13)) }
                     }
                     if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
-                    Text("Locked until settlement. No way out once you commit.")
+                    Text("No way out once you commit.")
                         .font(.inter(13))
                         .frame(maxWidth: .infinity)
                 }

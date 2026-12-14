@@ -22,7 +22,7 @@ struct OnboardingView: View {
             Button("Import") { run { try await model.importWallet(seed: seed); step = 2 } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Use the same account as the OATH web app. Testnet only.")
+            Text("Testnet only.")
         }
     }
 
@@ -48,7 +48,7 @@ struct OnboardingView: View {
                     }
                     Spacer()
                     Display("Run it\nor\nburn it.", size: 92)
-                    Text("Stake XLM on today's distance. Finish, and you split the stakes of everyone who didn't.")
+                    Text("Stake XLM. Finish or lose it.")
                         .font(.inter(18))
                         .padding(.bottom, 64)
                 }
@@ -88,8 +88,6 @@ struct OnboardingView: View {
                     Mono("Step 02 / 03")
                 }
                 Display("No data.\nNo pool.", size: 72)
-                Text("Pools pay out on proof. Your distance is read from this phone and verified before any stake moves. The web app can show it, never replace it.")
-                    .font(.inter(17))
 
                 VStack(spacing: 0) {
                     PermissionRow(icon: "heart", title: "Apple Health", detail: "Steps, distance, workouts")
@@ -101,7 +99,7 @@ struct OnboardingView: View {
 
                 HStack(alignment: .top, spacing: 12) {
                     Rectangle().fill(Color.signal).frame(width: 5, height: 44).rotationEffect(.degrees(12))
-                    (Text("On-chain: ").bold() + Text("distance, time window, pass or fail. Your route never leaves this phone."))
+                    Text("Your route never leaves this phone.")
                         .font(.inter(15))
                 }
 

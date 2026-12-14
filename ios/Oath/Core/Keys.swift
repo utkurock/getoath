@@ -48,7 +48,7 @@ enum OathError: LocalizedError {
         case .keychain: return "Could not access the Keychain."
         case .badSecret: return "That is not a valid Stellar secret key."
         case .server(let code): return ServerMessages.text(for: code)
-        case .network: return "Could not reach OATH. Check your connection."
+        case .network: return "No connection."
         case .invalidPairingCode: return "That is not an OATH pairing code."
         }
     }
@@ -57,19 +57,19 @@ enum OathError: LocalizedError {
 enum ServerMessages {
     static func text(for code: String) -> String {
         switch code {
-        case "wallet_mismatch": return "The web app is connected to a different wallet than this phone."
-        case "expired": return "That code expired. Scan the new one."
+        case "wallet_mismatch": return "Different wallet on the web."
+        case "expired": return "Code expired."
         case "not_committed": return "You are not in this pool."
         case "device_not_linked": return "This phone is not linked yet."
-        case "goal_not_met": return "Not there yet. Keep going."
-        case "pace", "vehicle_motion", "cadence", "stride": return "This activity doesn't look like a run or walk."
-        case "outside_pool_day": return "The activity has to happen on the pool's day."
-        case "before_commit": return "Only activity after you committed counts."
-        case "commit_pending": return "Your commit is still confirming. Try again in a moment."
+        case "goal_not_met": return "Not there yet."
+        case "pace", "vehicle_motion", "cadence", "stride": return "Activity rejected."
+        case "outside_pool_day": return "Outside the pool day."
+        case "before_commit": return "Started before your commit."
+        case "commit_pending": return "Commit still confirming."
         case "proof_window_closed": return "This pool has settled."
-        case "attestation_required": return "This copy of OATH can't be verified. Install it from TestFlight."
-        case "attestation_invalid", "bad_challenge": return "This iPhone couldn't be verified. Try linking again."
-        case "assertion_invalid": return "Link this phone again from the Wallet screen."
+        case "attestation_required": return "Install OATH from TestFlight."
+        case "attestation_invalid", "bad_challenge": return "Couldn't verify this iPhone."
+        case "assertion_invalid": return "Link this phone again."
         default: return "Something went wrong (\(code))."
         }
     }

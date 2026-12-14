@@ -27,11 +27,11 @@ struct WalletView: View {
 
                 section("This phone") {
                     if model.linked {
-                        Text("Linked. This phone records and proves your oaths.")
+                        Text("Linked.")
                         Button("Unlink this phone", role: .destructive) { run { try await model.unlinkDevice() } }
                             .foregroundStyle(Color.signal)
                     } else {
-                        Text("Not linked yet. Pools open once this phone shares its data.")
+                        Text("Not linked.")
                         Button("Link this phone") {
                             run {
                                 try await Health.shared.requestAccess()
@@ -44,12 +44,11 @@ struct WalletView: View {
                 }
 
                 section("Web app") {
-                    Text("Open getoath.run/app on a computer, connect the same wallet, and scan the code it shows.")
                     Button("Link web app") { scanning = true }.buttonStyle(SlantButtonStyle(height: 52))
                 }
 
                 section("Secret key") {
-                    Text("Import this key into Freighter to use the same account on the web. Anyone with it controls the wallet.")
+                    Text("Keep it private.")
                     if showSecret, let seed = model.keyPair?.secretSeed {
                         Text(seed).font(.mono(12)).textSelection(.enabled)
                     } else {
@@ -76,7 +75,7 @@ struct WalletView: View {
         .confirmationDialog("Remove wallet?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Remove", role: .destructive) { model.signOut() }
         } message: {
-            Text("The secret key is deleted from this phone. Without a copy you lose this account.")
+            Text("Without a copy of the key, the account is lost.")
         }
     }
 
@@ -110,7 +109,6 @@ struct PairConfirmView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Display("Link\nweb app?", size: 64)
-            Text("The browser that shows this code will follow your progress live. It can't record activity.")
             if let state { Text(state).font(.inter(13)) }
             Spacer()
             Button(busy ? "Linking…" : "Link") {

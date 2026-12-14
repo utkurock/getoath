@@ -29,10 +29,6 @@ struct TodayView: View {
 
                 WeekStrip(entries: model.entries)
 
-                if let entry = model.activeEntry {
-                    Text("\(entry.pool.finished) of \(entry.pool.committed) have finished. Miss 23:59 UTC and your \(XLM.short(entry.pool.stake)) XLM is split between them.")
-                        .font(.inter(16))
-                }
             }
             .padding(20)
         }
@@ -133,7 +129,7 @@ private struct OathCard: View {
         Task {
             do {
                 let result = try await model.submitSteps(for: pool)
-                message = result.accepted ? "Oath kept. Settles after 23:59 UTC." : ServerMessages.text(for: result.reason ?? "")
+                message = result.accepted ? "Oath kept." : ServerMessages.text(for: result.reason ?? "")
             } catch {
                 message = error.localizedDescription
             }
@@ -151,7 +147,6 @@ private struct EmptyOath: View {
             VStack(alignment: .leading, spacing: 14) {
                 Mono("Today's oath").foregroundStyle(Color.mutedDark)
                 Display("Nothing on\nthe line.", size: 56)
-                Text("Pick a pool, stake XLM, and move before 23:59 UTC.")
                 Button("See today's pools") { tab = .pools }
                     .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
             }
