@@ -42,7 +42,7 @@ struct Display: View {
 
     var body: some View {
         // One Text per line keeps the tight leading of the reference.
-        VStack(alignment: .leading, spacing: -size * 0.16) {
+        VStack(alignment: .leading, spacing: -size * 0.3) {
             ForEach(Array(text.uppercased().split(separator: "\n").enumerated()), id: \.offset) { _, line in
                 Text(line).font(.display(size)).minimumScaleFactor(0.5).lineLimit(1)
             }
@@ -134,27 +134,43 @@ struct Topo: View {
     }
 }
 
-/// Running-track progress: white laps done, grey to go, orange runner.
+/// A running-track lane whose path starts at the left end of the top straight and runs clockwise.
+struct Stadium: Shape {
+    var inset: CGFloat = 0
+    func path(in rect: CGRect) -> Path {
+        let r = rect.insetBy(dx: inset, dy: inset)
+        let radius = r.height / 2
+        return Path { p in
+            p.move(to: CGPoint(x: r.minX + radius, y: r.minY))
+            p.addLine(to: CGPoint(x: r.maxX - radius, y: r.minY))
+            p.addArc(center: CGPoint(x: r.maxX - radius, y: r.midY), radius: radius,
+                     startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+            p.addLine(to: CGPoint(x: r.minX + radius, y: r.maxY))
+            p.addArc(center: CGPoint(x: r.minX + radius, y: r.midY), radius: radius,
+                     startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+        }
+    }
+}
+
+/// Running-track progress: white laps done, grey to go, orange mark at the start line.
 struct TrackProgress: View {
     let progress: Double
+    private let lanes: [CGFloat] = [0, 9, 18]
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-            ZStack {
-                ForEach([0.0, 9, 18], id: \.self) { inset in
-                    let shape = Capsule().inset(by: inset)
-                    shape.stroke(Color(white: 0.23), lineWidth: 4)
-                    shape.trim(from: 0, to: min(max(progress, 0), 1))
-                        .stroke(Color.white, lineWidth: 4)
+            let p = min(max(progress, 0), 1)
+            ZStack(alignment: .topLeading) {
+                ForEach(lanes, id: \.self) { inset in
+                    Stadium(inset: inset).stroke(Color(white: 0.23), lineWidth: 4)
+                    Stadium(inset: inset).trim(from: 0, to: p).stroke(Color.white, lineWidth: 4)
                 }
+                Rectangle()
+                    .fill(Color.signal)
+                    .frame(width: 5, height: 30)
+                    .offset(x: geo.size.height / 2 - 2.5, y: -6)
             }
-            .rotationEffect(.degrees(0))
-            .overlay(alignment: .topLeading) {
-                Rectangle().fill(Color.signal).frame(width: 5, height: 30).offset(x: h / 2 - 2, y: -4)
-            }
-            .frame(width: w, height: h)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .accessibilityLabel("\(Int(progress * 100)) percent of goal")
     }

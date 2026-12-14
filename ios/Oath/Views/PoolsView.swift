@@ -81,7 +81,10 @@ private struct PoolCard: View {
                     Spacer()
                     Mono("\(XLM.short(pool.stake)) XLM", size: 13).bold()
                 }
-                Mono("\(day) · \(pool.committed) in · pot \(XLM.short(pool.pot)) XLM", size: 11).foregroundStyle(.secondary)
+                Mono("\(day) · \(pool.committed) in · \(XLM.short(pool.pot)) XLM", size: 11)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if committed {
                     Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 11)
                         .foregroundStyle(.white)
@@ -142,16 +145,16 @@ struct PoolDetailView: View {
                             }
                                 .accessibilityLabel("Back")
                             Spacer()
-                            Mono("Pool · \(pool.kindLabel) · closes 23:59")
+                            Mono("\(pool.kindLabel) · closes 23:59")
                         }
-                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 92)
-                            .padding(.top, 24)
+                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 80)
+                            .padding(.top, 12)
                         Mono("\(pool.committed) in · pot \(XLM.short(pool.pot)) XLM")
                     }
                     .foregroundStyle(.white)
                     .padding(24)
                     .padding(.top, 50)
-                    .padding(.bottom, 50)
+                    .padding(.bottom, 44)
                 }
                 .clipShape(SlantBottom(drop: 50))
 
@@ -195,6 +198,7 @@ struct PoolDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .background(Color.white)
     }
 
@@ -222,7 +226,7 @@ private struct Outcome: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 210, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         .foregroundStyle(dark ? Color.white : Color.ink)
         .background(dark ? Color.ink : Color.white)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: dark ? 0 : 2))

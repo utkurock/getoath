@@ -73,7 +73,7 @@ private struct OathCard: View {
                 Spacer()
                 HStack(spacing: 6) {
                     Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
-                    Mono(done ? "Kept" : "Live")
+                    Mono(done ? "Kept" : model.recorder.state == .recording ? "Live" : "Ready")
                 }
                 .foregroundStyle(Color.signal)
             }
