@@ -95,6 +95,7 @@ async function main() {
   const { sequence } = await server.getLatestLedger();
 
   const next = {
+    WEB_ORIGINS: "https://getoath.run,http://localhost:5173",
     ...env,
     STELLAR_RPC_URL: RPC_URL,
     STELLAR_NETWORK_PASSPHRASE: PASSPHRASE,

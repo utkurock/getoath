@@ -19,7 +19,7 @@ export interface Config {
 export function loadConfig(): Config {
   return {
     port: Number(process.env.PORT ?? 8787),
-    webOrigins: (process.env.WEB_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    webOrigins: (process.env.WEB_ORIGINS ?? "https://getoath.run").split(",").map((s) => s.trim()).filter(Boolean),
     dbPath: process.env.DB_PATH ?? "./oath.db",
     rpcUrl: process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org",
     networkPassphrase: process.env.STELLAR_NETWORK_PASSPHRASE ?? "Test SDF Network ; September 2015",
