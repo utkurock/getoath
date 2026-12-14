@@ -11,59 +11,41 @@ struct WalletView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Mono("Balance · testnet")
+                HStack {
+                    Mono("Balance · testnet")
+                    Spacer()
+                    menu
+                }
                 Display(model.balance.map { "\(XLM.format($0)) XLM" } ?? "Not funded", size: 56)
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: model.balance)
                 if let address = model.address {
-                    Text(address).font(.mono(13)).textSelection(.enabled)
+                    Text(address).font(.mono(13)).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 HStack(spacing: 12) {
-                    Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded with testnet XLM." } }
+                    Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
                         .buttonStyle(SlantButtonStyle(height: 52))
                     Button { UIPasteboard.general.string = model.address } label: {
                         Text("COPY").font(.display(22)).frame(maxWidth: .infinity)
                     }
                     .glassButton(fallback: SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
                 }
-
-                section("This phone") {
-                    if model.linked {
-                        Text("Linked.")
-                        Button("Unlink this phone", role: .destructive) { run { try await model.unlinkDevice() } }
-                            .foregroundStyle(Color.signal)
-                    } else {
-                        Text("Not linked.")
-                        Button("Link this phone") {
-                            run {
-                                try await Health.shared.requestAccess()
-                                model.recorder.requestPermission()
-                                try await model.linkDevice()
-                            }
-                        }
-                        .buttonStyle(SlantButtonStyle(height: 52))
-                    }
+                if !model.linked {
+                    Button("Link this phone") { linkPhone() }
+                        .buttonStyle(SlantButtonStyle(background: .signal, height: 52))
                 }
-
-                section("Web app") {
-                    Button("Link web app") { scanning = true }.buttonStyle(SlantButtonStyle(height: 52))
-                }
-
-                section("Secret key") {
-                    Text("Keep it private.")
-                    if showSecret, let seed = model.keyPair?.secretSeed {
+                if showSecret, let seed = model.keyPair?.secretSeed {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Mono("Secret key · keep it private", size: 11).foregroundStyle(Color.signal)
                         Text(seed).font(.mono(12)).textSelection(.enabled)
-                    } else {
-                        Button("Reveal secret key") { showSecret = true }.underline()
                     }
+                    .transition(.opacity)
                 }
-
                 if let message { Text(message).font(.inter(13)) }
-
-                Button("Remove wallet from this phone", role: .destructive) { confirmSignOut = true }
-                    .foregroundStyle(Color.signal)
-                    .padding(.top, 12)
             }
             .padding(20)
             .foregroundStyle(Color.ink)
+            .animation(.snappy, value: showSecret)
         }
         .background(Color.white)
         .sheet(isPresented: $scanning) {
@@ -79,14 +61,32 @@ struct WalletView: View {
         }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Mono(title).foregroundStyle(.secondary)
-            content()
+    private var menu: some View {
+        Menu {
+            Button("Link web app", systemImage: "qrcode.viewfinder") { scanning = true }
+            if model.linked {
+                Button("Unlink this phone", systemImage: "iphone.slash", role: .destructive) {
+                    run { try await model.unlinkDevice() }
+                }
+            }
+            Button(showSecret ? "Hide secret key" : "Show secret key", systemImage: "key") { showSecret.toggle() }
+            Divider()
+            Button("Remove wallet", systemImage: "trash", role: .destructive) { confirmSignOut = true }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 40, height: 40)
+                .liquidGlass(in: Circle(), interactive: true)
         }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Rectangle().fill(Color.ink).frame(height: 2) }
+        .accessibilityLabel("Wallet options")
+    }
+
+    private func linkPhone() {
+        run {
+            try await Health.shared.requestAccess()
+            model.recorder.requestPermission()
+            try await model.linkDevice()
+        }
     }
 
     private func run(_ action: @escaping () async throws -> Void) {

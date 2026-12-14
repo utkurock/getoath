@@ -36,7 +36,6 @@ struct RunView: View {
     private func recording(_ pool: Pool) -> some View {
         let rec = model.recorder
         let goal = Double(pool.goal)
-        let avgPace = rec.meters > 50 ? rec.movingSeconds / rec.meters * 1000 : 0
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -86,7 +85,7 @@ struct RunView: View {
                 }
                 .padding(.horizontal, 20)
 
-                if rec.paces.count > 1 {
+                if !rec.splits.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack { Mono("Pace per km"); Spacer(); Mono("min / km") }.foregroundStyle(Color.mutedDark)
                         Chart(Array(rec.paces.enumerated()), id: \.offset) { i, pace in
@@ -103,7 +102,6 @@ struct RunView: View {
 
                 HStack {
                     Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
-                    Stat(value: avgPace > 0 ? clock(avgPace, hours: false) : "--:--", label: "Avg pace")
                     Stat(value: String(format: "%.2f", max(goal - rec.meters, 0) / 1000), label: "Km to go")
                 }
                 .padding(.horizontal, 20)

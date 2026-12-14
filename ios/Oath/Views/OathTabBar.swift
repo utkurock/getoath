@@ -4,7 +4,7 @@ import SwiftUI
 /// that slides between tabs, mono labels, and a lighter look over dark screens.
 struct OathTabBar: View {
     /// Space content keeps free under the bar.
-    static let reservedHeight: CGFloat = 74
+    static let reservedHeight: CGFloat = 70
 
     @Binding var tab: AppTab
     /// The screen behind is dark (the run screen), so labels turn white.
@@ -25,13 +25,16 @@ struct OathTabBar: View {
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, value: selected)
                             .frame(height: 22)
-                        Text(item.rawValue.uppercased())
-                            .font(.mono(10, .medium))
-                            .tracking(1.4)
+                        if selected {
+                            Text(item.rawValue.uppercased())
+                                .font(.mono(10, .medium))
+                                .tracking(1.4)
+                                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                        }
                     }
                     .foregroundStyle(selected || overDark ? Color.white : Color.ink)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 58)
+                    .frame(height: 54)
                     .background {
                         if selected {
                             Slant(inset: 10)

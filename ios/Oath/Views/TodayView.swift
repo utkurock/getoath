@@ -29,7 +29,11 @@ struct TodayView: View {
                     ResultSummary(entry: settled)
                 }
 
-                WeekStrip(entries: model.entries)
+                let kept = model.entries.filter { $0.result == .kept }.count
+                let burned = model.entries.filter { $0.result == .burned }.count
+                if kept + burned > 0 {
+                    Mono("\(kept) kept · \(burned) burned").foregroundStyle(.secondary)
+                }
 
             }
             .padding(20)
@@ -73,7 +77,7 @@ private struct OathCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Mono("Today's oath · \(pool.name)").foregroundStyle(Color.mutedDark)
+                Mono(pool.name).foregroundStyle(Color.mutedDark)
                 Spacer()
                 HStack(spacing: 6) {
                     Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
@@ -94,16 +98,10 @@ private struct OathCard: View {
             }
             .frame(height: 190)
 
-            HStack(alignment: .top) {
-                VStack(alignment: .leading) {
-                    Countdown(until: pool.closesAt)
-                    Mono("Left today").foregroundStyle(Color.mutedDark)
-                }
-                Spacer()
-                VStack(alignment: .leading) {
-                    Display("\(XLM.short(pool.stake)) XLM", size: 40)
-                    Mono(done ? "Coming back" : "At risk").foregroundStyle(Color.mutedDark)
-                }
+            VStack(alignment: .leading, spacing: 2) {
+                Countdown(until: pool.closesAt)
+                Mono(done ? "Left · stake coming back" : "Left · \(XLM.short(pool.stake)) XLM at risk")
+                    .foregroundStyle(Color.mutedDark)
             }
 
             if !done {
@@ -170,52 +168,5 @@ private struct EmptyOath: View {
             .padding(.bottom, 24)
         }
         .clipShape(SlantBottom(drop: 24))
-    }
-}
-
-struct WeekStrip: View {
-    let entries: [Entry]
-    private let labels = ["S", "M", "T", "W", "T", "F", "S"]
-
-    var body: some View {
-        let now = Int(Date().timeIntervalSince1970)
-        let today = now - now % 86_400
-        let days = (0..<7).map { today - (6 - $0) * 86_400 }
-        let mine = { (day: Int) in entries.filter { $0.pool.closesAt >= day && $0.pool.closesAt < day + 86_400 } }
-        let kept = entries.filter { $0.result == .kept }.count
-        let burned = entries.filter { $0.result == .burned }.count
-
-        VStack(spacing: 10) {
-            HStack {
-                Mono("This week")
-                Spacer()
-                Mono("\(kept) kept · \(burned) burned")
-            }
-            HStack(spacing: 6) {
-                ForEach(Array(days.enumerated()), id: \.element) { index, day in
-                    let list = mine(day)
-                    VStack(spacing: 6) {
-                        cell(list)
-                            .frame(height: 48)
-                            .rise(0.25 + Double(index) * 0.05)
-                        Mono(labels[Calendar(identifier: .gregorian).component(.weekday, from: Date(timeIntervalSince1970: TimeInterval(day))) - 1], size: 11)
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func cell(_ list: [Entry]) -> some View {
-        if list.contains(where: { $0.result == .burned }) {
-            Slant(inset: 8).stroke(Color.ink, lineWidth: 2)
-                .background(Slant(inset: 8).fill(Color.white))
-                .overlay(Image(systemName: "xmark").foregroundStyle(Color.ink))
-        } else if list.contains(where: { $0.result == .pending }) {
-            Slant(inset: 8).fill(Color.signal).overlay(Slant(inset: 8).stroke(Color.ink, lineWidth: 2))
-        } else if !list.isEmpty {
-            Slant(inset: 8).fill(Color.ink)
-        } else {
-            Slant(inset: 8).stroke(Color.line, lineWidth: 2)
-        }
     }
 }

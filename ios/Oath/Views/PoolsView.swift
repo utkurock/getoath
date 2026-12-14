@@ -83,23 +83,20 @@ private struct PoolCard: View {
                     Spacer()
                     Mono("\(XLM.short(pool.stake)) XLM", size: 13).bold()
                 }
-                Mono("\(day) · \(pool.committed) in · \(XLM.short(pool.pot)) XLM", size: 11)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                if day == "Tomorrow" {
+                    Mono(day, size: 11).foregroundStyle(.secondary)
+                }
                 if committed {
                     Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 11)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Color.ink, in: Slant(inset: 6))
-                } else {
-                    Mono("Commit →", size: 12).bold()
                 }
             }
             .padding(14)
         }
-        .frame(height: 130)
+        .frame(height: 112)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
     }
 }
@@ -172,13 +169,12 @@ struct PoolDetailView: View {
                             Mono(model.balance.map { "\(XLM.format($0)) XLM" } ?? "—").bold()
                         }
                     }
-                    HStack(spacing: 12) {
-                        Outcome(label: pool.goalText, title: "Stake\nback", text: "+ a share", dark: true)
-                            .rise(0.25)
-                        Outcome(label: "Miss 23:59", title: "Stake\nburns", text: "To the finishers", dark: false)
-                            .rise(0.35)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Outcome(icon: "checkmark", text: "Finish \(pool.goalText) → stake back + share")
+                        Outcome(icon: "flame", text: "Miss 23:59 → stake burns")
                     }
-                    Mono("Fee \(pool.feeBps / 100)%", size: 11)
+                    .rise(0.25)
+                    Mono("Fee \(pool.feeBps / 100)%", size: 11).foregroundStyle(.secondary)
 
                     if model.isIn(pool) {
                         Label("You're in.", systemImage: "checkmark.seal.fill")
@@ -223,22 +219,12 @@ struct PoolDetailView: View {
 }
 
 private struct Outcome: View {
-    let label: String
-    let title: String
+    let icon: String
     let text: String
-    let dark: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Mono(label, size: 10)
-            Display(title, size: 36)
-            Text(text).font(.inter(14))
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-        .foregroundStyle(dark ? Color.white : Color.ink)
-        .background(dark ? Color.ink : Color.white)
-        .overlay(Rectangle().stroke(Color.ink, lineWidth: dark ? 0 : 2))
+        Label(text, systemImage: icon)
+            .font(.inter(16, .medium))
+            .labelStyle(.titleAndIcon)
     }
 }
