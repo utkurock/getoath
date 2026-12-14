@@ -60,3 +60,13 @@ Open `ios/Oath.xcodeproj`, set your team for signing, and run on a device with A
 | ------------------- | -------------------------------------------- |
 | `getoath.run`       | `web/dist` (static, SPA fallback to `index.html`) |
 | `api.getoath.run`   | `server` (`npm run build && npm start`), with a persistent `DB_PATH` |
+
+### App Attest
+
+Phones prove they run the genuine OATH app with Apple's App Attest. When a phone links, it
+attests a key; every request it signs afterwards carries an assertion from that key.
+
+- Enable **App Attest** for the `run.getoath.app` App ID in the Apple Developer portal.
+- On the API set `APP_ATTEST=required`, `APPLE_TEAM_ID` and `APP_ATTEST_ENV`
+  (`production` for TestFlight and App Store builds, `development` for builds run from Xcode).
+- The simulator has no App Attest. For local work run the API with `APP_ATTEST=optional`.
