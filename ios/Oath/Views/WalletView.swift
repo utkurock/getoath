@@ -11,12 +11,12 @@ struct WalletView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    Mono("Balance · testnet")
+                HStack(alignment: .center) {
+                    Display("Balance", size: 54)
                     Spacer()
                     menu
                 }
-                Display(model.balance.map { "\(XLM.format($0)) XLM" } ?? "Not funded", size: 56)
+                Display(model.balance.map { "\(XLM.format($0)) XLM" } ?? "Not funded", size: 44)
                     .contentTransition(.numericText())
                     .animation(.snappy, value: model.balance)
                 if let address = model.address {
@@ -25,10 +25,8 @@ struct WalletView: View {
                 HStack(spacing: 12) {
                     Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
                         .buttonStyle(SlantButtonStyle(height: 52))
-                    Button { UIPasteboard.general.string = model.address } label: {
-                        Text("COPY").font(.display(22)).frame(maxWidth: .infinity)
-                    }
-                    .glassButton(fallback: SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
+                    Button("Copy") { UIPasteboard.general.string = model.address }
+                        .buttonStyle(SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
                 }
                 if !model.linked {
                     Button("Link this phone") { linkPhone() }

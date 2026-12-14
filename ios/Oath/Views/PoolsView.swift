@@ -19,7 +19,6 @@ struct PoolsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Mono("All close at 23:59 UTC")
                 Display("Today's pools", size: 54)
                 HStack(spacing: 8) {
                     ForEach(filters, id: \.self) { f in

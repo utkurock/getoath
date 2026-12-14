@@ -37,7 +37,8 @@ struct RunView: View {
         let rec = model.recorder
         let goal = Double(pool.goal)
 
-        return ScrollView {
+        return GeometryReader { geo in
+        ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Map(position: $camera) {
                     if rec.route.count > 1 {
@@ -52,7 +53,8 @@ struct RunView: View {
                 }
                 .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
                 .environment(\.colorScheme, .dark)
-                .frame(height: 300)
+                .frame(height: 300 + geo.safeAreaInsets.top)
+                .clipShape(SlantBottom(drop: 28))
                 .allowsHitTesting(false)
                 .overlay(alignment: .top) {
                     HStack {
@@ -72,7 +74,7 @@ struct RunView: View {
                     }
                     .glassGroup()
                     .padding(.horizontal, 16)
-                    .padding(.top, 12)
+                    .padding(.top, geo.safeAreaInsets.top + 8)
                 }
 
                 HStack(alignment: .lastTextBaseline) {
@@ -121,7 +123,7 @@ struct RunView: View {
                 }
                 if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
             }
-            .padding(.vertical, 20)
+            .padding(.bottom, 20)
         }
         .safeAreaInset(edge: .bottom) { controls(pool) }
         .animation(.spring(duration: 0.4, bounce: 0.3), value: rec.state)
@@ -137,6 +139,9 @@ struct RunView: View {
                 try? await Task.sleep(for: .seconds(30))
             }
         }
+        .ignoresSafeArea(edges: .top)
+        }
+        .background(Color.ink)
         .alert("Not there yet", isPresented: $shortAlert) {
             Button("Keep going", role: .cancel) { rec.start() }
         } message: {
@@ -151,16 +156,16 @@ struct RunView: View {
         return HStack(spacing: 12) {
             if rec.state == .recording {
                 Button { rec.pause() } label: { ControlLabel("Pause") }
-                    .glassButton(fallback: SlantButtonStyle(background: .white, foreground: .ink))
+                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
             } else {
                 Button { rec.start() } label: { ControlLabel(rec.startedAt == nil ? "Start" : "Resume") }
-                    .glassButton(fallback: SlantButtonStyle(background: .white, foreground: .ink))
+                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
             }
             Button { finish(pool) } label: { ControlLabel(busy ? "Sending…" : "Finish") }
-                .glassButton(prominent: true, tint: .signal, fallback: SlantButtonStyle(background: Color(white: 0.17), foreground: .white))
+                .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
                 .disabled(rec.startedAt == nil || busy)
+                .opacity(rec.startedAt == nil ? 0.4 : 1)
         }
-        .glassGroup()
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
