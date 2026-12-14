@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { test } from "node:test";
+import { after, before, mock, test } from "node:test";
 import { Keypair } from "@stellar/stellar-sdk";
 import { createApp } from "../src/app.js";
 import { EntryState, Kind } from "../src/chain.js";
 import { now, openDb } from "../src/db.js";
 import type { AppAttestConfig } from "../src/config.js";
 import { makeAssertion, makeAttestation, testRoot } from "./attest-fixture.js";
+
+// Pools close at 23:59 UTC; pin the clock to tomorrow's midday so fixtures never straddle
+// midnight and the freshly minted test certificates are already valid.
+const DAY_MS = 86_400_000;
+before(() => mock.timers.enable({ apis: ["Date"], now: Date.now() - (Date.now() % DAY_MS) + DAY_MS + DAY_MS / 2 }));
+after(() => mock.timers.reset());
 
 function setup(appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" }) {
   const db = openDb(":memory:");
