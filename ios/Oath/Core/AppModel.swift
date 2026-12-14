@@ -1,0 +1,163 @@
+import Foundation
+import Observation
+import stellarsdk
+
+@MainActor
+@Observable
+final class AppModel {
+    private(set) var keyPair: KeyPair?
+    private(set) var balance: Decimal?
+    private(set) var pools: [Pool] = []
+    private(set) var account: AccountInfo?
+    var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
+    var pendingPairURL: URL?
+
+    let recorder = ActivityRecorder()
+    @ObservationIgnored private let api = API()
+
+    init() {
+        keyPair = AccountKey.load()
+        onboarded = UserDefaults.standard.bool(forKey: "onboarded") && AccountKey.load() != nil
+    }
+
+    var address: String? { keyPair?.accountId }
+    var linked: Bool { account?.linked ?? false }
+    var entries: [Entry] { account?.entries ?? [] }
+
+    /// Today's oath: an entry whose pool is still open or being proven.
+    var activeEntry: Entry? {
+        entries.first { $0.pool.status == .open || $0.pool.status == .proving }
+    }
+
+    var lastSettled: Entry? {
+        entries.first { $0.pool.status == .settled }
+    }
+
+    func entry(for pool: Pool) -> Entry? { entries.first { $0.poolId == pool.id } }
+
+    // MARK: Loading
+
+    func refresh() async {
+        async let pools = try? api.pools()
+        if let address {
+            async let account = try? api.account(address)
+            async let balance = try? Stellar.balance(of: address)
+            if let a = await account { self.account = a }
+            // nil: request failed, keep the last value. .some(nil): account not funded yet.
+            if case .some(let b) = await balance { self.balance = b }
+        }
+        if let p = await pools { self.pools = p }
+    }
+
+    // MARK: Wallet
+
+    func createWallet() async throws {
+        let pair = try AccountKey.create()
+        keyPair = pair
+        try await Stellar.fundWithFriendbot(pair.accountId)
+        await refresh()
+    }
+
+    func importWallet(seed: String) async throws {
+        keyPair = try AccountKey.importSeed(seed)
+        await refresh()
+    }
+
+    func fund() async throws {
+        guard let address else { return }
+        try await Stellar.fundWithFriendbot(address)
+        await refresh()
+    }
+
+    func signOut() {
+        recorder.reset()
+        AccountKey.remove()
+        DeviceKey.reset()
+        keyPair = nil
+        account = nil
+        balance = nil
+        onboarded = false
+    }
+
+    // MARK: Device
+
+    func linkDevice() async throws {
+        guard let keyPair else { return }
+        try await api.linkDevice(address: keyPair.accountId) { AccountKey.signMessage($0, with: keyPair) }
+        await refresh()
+    }
+
+    func unlinkDevice() async throws {
+        guard let keyPair else { return }
+        try await api.unlinkDevice(address: keyPair.accountId) { AccountKey.signMessage($0, with: keyPair) }
+        await refresh()
+    }
+
+    /// Confirms a web pairing from a scanned `oath://pair?id=…&secret=…` code.
+    func pair(with url: URL) async throws {
+        guard let address,
+              url.scheme == "oath", url.host == "pair",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let id = items.first(where: { $0.name == "id" })?.value,
+              let secret = items.first(where: { $0.name == "secret" })?.value
+        else { throw OathError.invalidPairingCode }
+        if !linked { try await linkDevice() }
+        try await api.confirmPairing(address: address, id: id, secret: secret)
+    }
+
+    // MARK: Pools
+
+    func commit(to pool: Pool) async throws {
+        guard let keyPair else { return }
+        try await Stellar.commit(poolId: pool.id, with: keyPair)
+        await refresh()
+    }
+
+    func postProgress(pool: Pool, meters: Double, steps: Int) async {
+        guard let address else { return }
+        try? await api.progress(address: address, poolId: pool.id, meters: meters, steps: steps)
+    }
+
+    /// Proves a recorded run or walk.
+    func submitRecording(for pool: Pool) async throws -> ProofResult {
+        guard let address, let startedAt = recorder.startedAt else { throw OathError.server("no_activity") }
+        let vehicle = await Health.shared.vehicleSeconds(since: startedAt)
+        let proof = ActivityProof(
+            address: address,
+            poolId: pool.id,
+            startedAt: startedAt,
+            endedAt: Date(),
+            meters: recorder.meters,
+            steps: recorder.steps,
+            splits: recorder.allSplits,
+            automotiveSeconds: vehicle.automotive,
+            cyclingSeconds: vehicle.cycling
+        )
+        let result = try await api.submitProof(proof)
+        if result.accepted { recorder.reset() }
+        await refresh()
+        return result
+    }
+
+    /// Proves a step pool from today's Apple Health totals.
+    func submitSteps(for pool: Pool) async throws -> ProofResult {
+        guard let address else { throw OathError.server("no_activity") }
+        let dayStart = Date(timeIntervalSince1970: TimeInterval(pool.closesAt - pool.closesAt % 86_400))
+        let health = Health.shared
+        let vehicle = await health.vehicleSeconds(since: dayStart)
+        let proof = ActivityProof(
+            address: address,
+            poolId: pool.id,
+            startedAt: dayStart,
+            endedAt: Date(),
+            meters: await health.meters(since: dayStart),
+            steps: await health.steps(since: dayStart),
+            splits: [],
+            automotiveSeconds: vehicle.automotive,
+            cyclingSeconds: vehicle.cycling
+        )
+        let result = try await api.submitProof(proof)
+        await refresh()
+        return result
+    }
+}
