@@ -33,6 +33,6 @@ every("keeper", 60_000, async () => {
   pruneExpired(db);
 });
 
-serve({ fetch: createApp({ db, chain, verifier, webOrigins: cfg.webOrigins }).fetch, port: cfg.port }, (info) =>
+serve({ fetch: createApp({ db, chain, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
 );

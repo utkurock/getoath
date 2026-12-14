@@ -5,8 +5,10 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { createApp } from "../src/app.js";
 import { EntryState, Kind } from "../src/chain.js";
 import { now, openDb } from "../src/db.js";
+import type { AppAttestConfig } from "../src/config.js";
+import { makeAssertion, makeAttestation, testRoot } from "./attest-fixture.js";
 
-function setup() {
+function setup(appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" }) {
   const db = openDb(":memory:");
   const calls: string[] = [];
   let entry: EntryState | undefined = EntryState.Committed;
@@ -21,7 +23,7 @@ function setup() {
       return { hash: `tx-${calls.length}`, value: undefined };
     },
   };
-  const app = createApp({ db, chain: chain as never, verifier: Keypair.random(), webOrigins: [] });
+  const app = createApp({ db, chain: chain as never, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot });
 
   const t = now();
   const closesAt = t + 3600;
@@ -44,9 +46,13 @@ function setup() {
       headers: { "Content-Type": "application/json", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  const signed = (path: string, payload: object) => {
+  const signed = (path: string, payload: object, assertion?: (raw: string) => string) => {
     const raw = JSON.stringify({ address: account.publicKey(), ...payload });
-    return call("POST", path, { payload: raw, signature: sign("sha256", Buffer.from(raw), device.privateKey).toString("base64") });
+    return call("POST", path, {
+      payload: raw,
+      signature: sign("sha256", Buffer.from(raw), device.privateKey).toString("base64"),
+      assertion: assertion?.(raw),
+    });
   };
   const sep53 = (msg: string) =>
     Buffer.from(account.sign(createHash("sha256").update(`Stellar Signed Message:\n${msg}`).digest())).toString("base64");
@@ -175,4 +181,40 @@ test("proofs wait until the commit is indexed", async () => {
   });
   assert.equal(res.status, 409);
   assert.deepEqual(await res.json(), { error: "commit_pending" });
+});
+
+test("with App Attest required, phones attest once and assert every request", async () => {
+  const appId = "TEAM123456.run.getoath.app";
+  const s = setup({ mode: "required", appId, environment: "development" });
+  const address = s.account.publicKey();
+  const linkBody = (extra: object = {}) => {
+    const timestamp = now();
+    return {
+      address,
+      publicKey: s.devicePub,
+      timestamp,
+      signature: s.sep53(`oath:link:${address}:${s.devicePub}:${timestamp}`),
+      ...extra,
+    };
+  };
+
+  assert.deepEqual(await (await s.call("POST", "/devices/link", linkBody())).json(), { error: "attestation_required" });
+
+  const { challenge } = (await (await s.call("POST", "/devices/challenge")).json()) as { challenge: string };
+  const key = makeAttestation(`oath:attest:${address}:${s.devicePub}:${challenge}`, appId);
+  const attestation = { keyId: key.keyId, object: key.object, challenge };
+  assert.equal((await s.call("POST", "/devices/link", linkBody({ attestation }))).status, 200);
+  // A challenge works once.
+  assert.deepEqual(await (await s.call("POST", "/devices/link", linkBody({ attestation }))).json(), { error: "bad_challenge" });
+
+  const progress = { poolId: 1, meters: 1000, steps: 1200, ts: now() };
+  // The failed relink above left the attested key in place, so requests need an assertion.
+  assert.equal((await s.signed("/progress", progress)).status, 401);
+  let counter = 0;
+  const assert1 = (raw: string) => makeAssertion(key, raw, appId, ++counter);
+  assert.equal((await s.signed("/progress", progress, assert1)).status, 200);
+
+  const res = await s.signed("/progress", { ...progress, ts: now() }, (raw) => makeAssertion(key, raw, appId, counter));
+  assert.equal(res.status, 401, "a reused counter is rejected");
+  assert.equal((await s.signed("/progress", { ...progress, meters: 2000 }, assert1)).status, 200);
 });

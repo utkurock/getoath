@@ -101,4 +101,5 @@ export async function settlePools(db: Db, chain: Chain, payer: Keypair, t = now(
 export function pruneExpired(db: Db, t = now()): void {
   db.prepare("delete from pairings where expires_at < ?").run(t - 3600);
   db.prepare("delete from sessions where expires_at < ?").run(t);
+  db.prepare("delete from challenges where expires_at < ?").run(t);
 }

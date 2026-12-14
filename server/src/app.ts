@@ -3,7 +3,9 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
+import { AttestError, type AttestSettings, verifyAssertion, verifyAttestation } from "./appattest.js";
 import { type Chain, ContractError, EntryState, arg } from "./chain.js";
+import type { AppAttestConfig } from "./config.js";
 import {
   hashToken,
   isAccount,
@@ -22,6 +24,9 @@ export interface AppDeps {
   chain: Pick<Chain, "invoke" | "read" | "entry" | "pool">;
   verifier: Keypair;
   webOrigins: string[];
+  appAttest: AppAttestConfig;
+  /** Overrides Apple's root certificate in tests. */
+  attestRoot?: string;
 }
 
 interface DeviceRow {
@@ -29,10 +34,13 @@ interface DeviceRow {
   public_key: string;
   linked_at: number;
   last_seen: number | null;
+  attest_public_key: string | null;
+  attest_counter: number;
 }
 
 const FRESH = 300;
 const PAIRING_TTL = 120;
+const CHALLENGE_TTL = 300;
 const SESSION_TTL = 30 * 86_400;
 
 const fail = (status: 400 | 401 | 403 | 404 | 409 | 410, code: string): never => {
@@ -49,7 +57,7 @@ async function readJson(c: Context): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
-export function createApp({ db, chain, verifier, webOrigins }: AppDeps) {
+export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRoot }: AppDeps) {
   const app = new Hono();
 
   app.use("*", cors({ origin: webOrigins, allowMethods: ["GET", "POST"], allowHeaders: ["Content-Type", "Authorization"] }));
@@ -79,8 +87,60 @@ export function createApp({ db, chain, verifier, webOrigins }: AppDeps) {
       | undefined;
     if (!device) return fail(403, "device_not_linked");
     if (!verifyDevice(device.public_key, raw, body.signature as string)) fail(401, "bad_signature");
+    checkAssertion(device, raw, body.assertion);
     db.prepare("update devices set last_seen = ? where address = ?").run(now(), device.address);
     return { payload, address: device.address };
+  }
+
+  /** Verifies the attestation sent with a device link, binding it to the account and device key. */
+  function attestDevice(address: string, publicKey: string, attestation: unknown) {
+    if (attestation === undefined || attestation === null) {
+      if (appAttest.mode === "required") fail(403, "attestation_required");
+      return null;
+    }
+    const a = attestation as Record<string, unknown>;
+    if (typeof a.keyId !== "string" || typeof a.object !== "string" || typeof a.challenge !== "string") {
+      return fail(400, "bad_request");
+    }
+    if (!appAttest.appId) {
+      // Nothing to verify against; treat the phone as unattested.
+      if (appAttest.mode === "required") fail(403, "attestation_required");
+      return null;
+    }
+    const used = db.prepare("delete from challenges where challenge = ? and expires_at >= ?").run(a.challenge, now());
+    if (used.changes !== 1) fail(400, "bad_challenge");
+    const settings: AttestSettings = { appId: appAttest.appId, environment: appAttest.environment, root: attestRoot };
+    try {
+      return verifyAttestation(a.keyId, a.object, Buffer.from(`oath:attest:${address}:${publicKey}:${a.challenge}`), settings);
+    } catch (err) {
+      if (err instanceof AttestError) return fail(401, "attestation_invalid");
+      throw err;
+    }
+  }
+
+  /** A phone that passed App Attest must prove every request with an assertion. */
+  function checkAssertion(device: DeviceRow, raw: string, assertion: unknown) {
+    if (!device.attest_public_key) {
+      if (appAttest.mode === "required") fail(403, "attestation_required");
+      return;
+    }
+    if (typeof assertion !== "string" || !appAttest.appId) return fail(401, "assertion_invalid");
+    let counter: number;
+    try {
+      counter = verifyAssertion(
+        assertion,
+        Buffer.from(raw, "utf8"),
+        { publicKey: device.attest_public_key, counter: device.attest_counter },
+        appAttest.appId,
+      );
+    } catch (err) {
+      if (err instanceof AttestError) return fail(401, "assertion_invalid");
+      throw err;
+    }
+    const moved = db
+      .prepare("update devices set attest_counter = ? where address = ? and attest_counter < ?")
+      .run(counter, device.address, counter);
+    if (moved.changes !== 1) fail(401, "assertion_invalid");
   }
 
   function sessionFor(c: Context, address: string) {
@@ -165,18 +225,28 @@ export function createApp({ db, chain, verifier, webOrigins }: AppDeps) {
   // ---- device linking ----------------------------------------------------
 
   /** The phone proves it holds the account key and registers its Secure Enclave key. */
+  /** One-time challenge for an App Attest attestation. */
+  app.post("/devices/challenge", (c) => {
+    const challenge = randomToken(24);
+    db.prepare("insert into challenges (challenge, expires_at) values (?, ?)").run(challenge, now() + CHALLENGE_TTL);
+    return c.json({ challenge });
+  });
+
   app.post("/devices/link", async (c) => {
-    const { address, publicKey, timestamp, signature } = await readJson(c);
+    const { address, publicKey, timestamp, signature, attestation } = await readJson(c);
     if (!isAccount(address) || !isDeviceKey(publicKey) || !isFresh(timestamp) || typeof signature !== "string") {
       return fail(400, "bad_request");
     }
     if (!verifyAccountMessage(address, `oath:link:${address}:${publicKey}:${timestamp}`, signature)) {
       fail(401, "bad_signature");
     }
+    const attested = attestDevice(address as string, publicKey as string, attestation);
     db.prepare(
-      `insert into devices (address, public_key, linked_at) values (?, ?, ?)
-       on conflict (address) do update set public_key = excluded.public_key, linked_at = excluded.linked_at`,
-    ).run(address, publicKey, now());
+      `insert into devices (address, public_key, linked_at, attest_key_id, attest_public_key, attest_counter)
+       values (?, ?, ?, ?, ?, 0)
+       on conflict (address) do update set public_key = excluded.public_key, linked_at = excluded.linked_at,
+         attest_key_id = excluded.attest_key_id, attest_public_key = excluded.attest_public_key, attest_counter = 0`,
+    ).run(address as string, publicKey as string, now(), attested?.keyId ?? null, attested?.publicKey ?? null);
     if (!(await chain.read<boolean>("is_linked", arg.address(address)))) {
       await chain.invoke(verifier, "set_linked", arg.address(address), arg.bool(true));
     }

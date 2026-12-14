@@ -1,3 +1,5 @@
+import type { AttestEnvironment } from "./appattest.js";
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing env ${name}`);
@@ -14,6 +16,28 @@ export interface Config {
   startLedger: number;
   adminSecret: string;
   verifierSecret: string;
+  appAttest: AppAttestConfig;
+}
+
+export interface AppAttestConfig {
+  /** "required": every phone must pass App Attest. "optional": attested phones are held to it, others are let in. */
+  mode: "required" | "optional";
+  /** `<TEAM_ID>.<bundle id>`, or null when no team is configured. */
+  appId: string | null;
+  environment: AttestEnvironment;
+}
+
+function appAttestConfig(): AppAttestConfig {
+  const mode = process.env.APP_ATTEST ?? "required";
+  if (mode !== "required" && mode !== "optional") throw new Error("APP_ATTEST must be required or optional");
+  const environment = process.env.APP_ATTEST_ENV ?? "production";
+  if (environment !== "production" && environment !== "development") {
+    throw new Error("APP_ATTEST_ENV must be production or development");
+  }
+  const team = process.env.APPLE_TEAM_ID;
+  if (mode === "required" && !team) throw new Error("APP_ATTEST=required needs APPLE_TEAM_ID");
+  const bundle = process.env.APP_BUNDLE_ID ?? "run.getoath.app";
+  return { mode, appId: team ? `${team}.${bundle}` : null, environment };
 }
 
 export function loadConfig(): Config {
@@ -27,5 +51,6 @@ export function loadConfig(): Config {
     startLedger: Number(required("POOL_START_LEDGER")),
     adminSecret: required("ADMIN_SECRET"),
     verifierSecret: required("VERIFIER_SECRET"),
+    appAttest: appAttestConfig(),
   };
 }

@@ -38,7 +38,14 @@ create table if not exists devices (
   address text primary key,
   public_key text not null,
   linked_at integer not null,
-  last_seen integer
+  last_seen integer,
+  attest_key_id text,
+  attest_public_key text,
+  attest_counter integer not null default 0
+);
+create table if not exists challenges (
+  challenge text primary key,
+  expires_at integer not null
 );
 create table if not exists pairings (
   id text primary key,
@@ -84,7 +91,16 @@ export function openDb(path: string): Db {
   const db = new DatabaseSync(path);
   db.exec("pragma journal_mode = wal; pragma foreign_keys = on;");
   db.exec(SCHEMA);
+  // Databases created before App Attest support.
+  addColumn(db, "devices", "attest_key_id", "text");
+  addColumn(db, "devices", "attest_public_key", "text");
+  addColumn(db, "devices", "attest_counter", "integer not null default 0");
   return db;
+}
+
+function addColumn(db: Db, table: string, column: string, type: string) {
+  const columns = db.prepare(`pragma table_info(${table})`).all() as { name: string }[];
+  if (!columns.some((c) => c.name === column)) db.exec(`alter table ${table} add column ${column} ${type}`);
 }
 
 export function getMeta(db: Db, key: string): string | undefined {
