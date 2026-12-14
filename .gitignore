@@ -6,6 +6,7 @@
 # Rust
 target/
 *.wasm
+test_snapshots/
 
 # Node
 node_modules/
