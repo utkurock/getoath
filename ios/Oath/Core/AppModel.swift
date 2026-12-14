@@ -80,6 +80,7 @@ final class AppModel {
         recorder.reset()
         AccountKey.remove()
         DeviceKey.reset()
+        AppAttest.reset()
         keyPair = nil
         account = nil
         balance = nil

@@ -67,6 +67,9 @@ enum ServerMessages {
         case "before_commit": return "Only activity after you committed counts."
         case "commit_pending": return "Your commit is still confirming. Try again in a moment."
         case "proof_window_closed": return "This pool has settled."
+        case "attestation_required": return "This copy of OATH can't be verified. Install it from TestFlight."
+        case "attestation_invalid", "bad_challenge": return "This iPhone couldn't be verified. Try linking again."
+        case "assertion_invalid": return "Link this phone again from the Wallet screen."
         default: return "Something went wrong (\(code))."
         }
     }

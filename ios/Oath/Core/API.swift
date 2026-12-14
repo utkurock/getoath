@@ -123,10 +123,12 @@ struct API {
         try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
     }
 
-    /// Wraps a payload as `{ payload: "<json>", signature: "<device signature>" }`.
-    private func signed(_ payload: [String: Any]) throws -> Data {
+    /// Wraps a payload as `{ payload: "<json>", signature: "<device signature>", assertion: "<App Attest>" }`.
+    private func signed(_ payload: [String: Any]) async throws -> Data {
         let raw = String(decoding: try json(payload), as: UTF8.self)
-        return try json(["payload": raw, "signature": try DeviceKey.sign(raw)])
+        var body: [String: Any] = ["payload": raw, "signature": try DeviceKey.sign(raw)]
+        if let assertion = try await AppAttest.assertion(for: raw) { body["assertion"] = assertion }
+        return try json(body)
     }
 
     private static var now: Int { Int(Date().timeIntervalSince1970) }
@@ -143,12 +145,24 @@ struct API {
 
     func linkDevice(address: String, sign: (String) -> String) async throws {
         struct Body: Decodable { let linked: Bool }
+        struct Challenge: Decodable { let challenge: String }
         let publicKey = try DeviceKey.publicKeyBase64()
+        var body: [String: Any] = [:]
+        var attestedKey: String?
+        if AppAttest.isSupported {
+            let challenge: Challenge = try await send("devices/challenge", method: "POST")
+            if let a = try await AppAttest.attest("oath:attest:\(address):\(publicKey):\(challenge.challenge)") {
+                body["attestation"] = ["keyId": a.keyId, "object": a.object, "challenge": challenge.challenge]
+                attestedKey = a.keyId
+            }
+        }
         let ts = Self.now
-        let signature = sign("oath:link:\(address):\(publicKey):\(ts)")
-        let _: Body = try await send("devices/link", method: "POST", body: try json([
-            "address": address, "publicKey": publicKey, "timestamp": ts, "signature": signature,
-        ]))
+        body.merge([
+            "address": address, "publicKey": publicKey, "timestamp": ts,
+            "signature": sign("oath:link:\(address):\(publicKey):\(ts)"),
+        ]) { _, new in new }
+        let _: Body = try await send("devices/link", method: "POST", body: try json(body))
+        AppAttest.save(keyId: attestedKey)
     }
 
     func unlinkDevice(address: String, sign: (String) -> String) async throws {
@@ -161,20 +175,20 @@ struct API {
 
     func confirmPairing(address: String, id: String, secret: String) async throws {
         struct Body: Decodable { let paired: Bool }
-        let _: Body = try await send("pairings/confirm", method: "POST", body: try signed([
+        let _: Body = try await send("pairings/confirm", method: "POST", body: try await signed([
             "address": address, "id": id, "secret": secret, "ts": Self.now,
         ]))
     }
 
     func progress(address: String, poolId: Int, meters: Double, steps: Int) async throws {
         struct Body: Decodable { let ok: Bool }
-        let _: Body = try await send("progress", method: "POST", body: try signed([
+        let _: Body = try await send("progress", method: "POST", body: try await signed([
             "address": address, "poolId": poolId, "meters": meters.rounded(), "steps": steps, "ts": Self.now,
         ]))
     }
 
     func submitProof(_ proof: ActivityProof) async throws -> ProofResult {
-        try await send("proofs", method: "POST", body: try signed(proof.payload))
+        try await send("proofs", method: "POST", body: try await signed(proof.payload))
     }
 }
 
