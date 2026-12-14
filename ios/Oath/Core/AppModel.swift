@@ -9,6 +9,7 @@ final class AppModel {
     private(set) var balance: Decimal?
     private(set) var pools: [Pool] = []
     private(set) var account: AccountInfo?
+    private(set) var transfers: [WalletActivity] = []
     var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
     var pendingPairURL: URL?
     /// Full-screen flows (the pool screen) hide the tab bar.
@@ -35,6 +36,30 @@ final class AppModel {
         entries.first { $0.pool.status == .open || $0.pool.status == .proving }
     }
 
+    /// Stakes, payouts and burns from pools, merged with plain transfers, newest first.
+    var activity: [WalletActivity] {
+        var items = transfers
+        for e in entries {
+            let pool = e.pool
+            let staked = Date(timeIntervalSince1970: TimeInterval(e.committedAt ?? pool.opensAt))
+            items.append(WalletActivity(id: "stake-\(pool.id)", kind: .staked, title: "Staked", date: staked, amount: -pool.stakeXLM, detail: pool.name))
+            let settled = Date(timeIntervalSince1970: TimeInterval(pool.settlesAt))
+            if let paid = e.paid {
+                items.append(WalletActivity(id: "paid-\(pool.id)", kind: .payout, title: "Payout", date: settled, amount: XLM.decimal(paid), detail: pool.name))
+            } else if e.result == .burned {
+                items.append(WalletActivity(id: "burn-\(pool.id)", kind: .burned, title: "Burned", date: settled, amount: 0, detail: pool.name))
+            }
+        }
+        return items.sorted { $0.date > $1.date }
+    }
+
+    /// Totals for the wallet summary, in XLM.
+    var inPlay: Decimal { entries.filter { $0.result == .pending }.reduce(0) { $0 + $1.pool.stakeXLM } }
+    var won: Decimal {
+        entries.compactMap { e in e.paid.map { XLM.decimal($0) - e.pool.stakeXLM } }.reduce(0, +)
+    }
+    var burned: Decimal { entries.filter { $0.result == .burned }.reduce(0) { $0 + $1.pool.stakeXLM } }
+
     var lastSettled: Entry? {
         entries.first { $0.pool.status == .settled }
     }
@@ -53,9 +78,11 @@ final class AppModel {
         if let address {
             async let account = try? api.account(address)
             async let balance = try? Stellar.balance(of: address)
+            async let transfers = try? Stellar.transfers(of: address)
             if let a = await account { self.account = a }
             // nil: request failed, keep the last value. .some(nil): account not funded yet.
             if case .some(let b) = await balance { self.balance = b }
+            if let t = await transfers { self.transfers = t }
         }
         if let p = await pools { self.pools = p }
     }

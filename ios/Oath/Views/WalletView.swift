@@ -10,42 +10,43 @@ struct WalletView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .center) {
-                    Display("Balance", size: 54)
+                    Display("Wallet", size: 54)
                     Spacer()
                     menu
                 }
-                Display(model.balance.map { "\(XLM.format($0)) XLM" } ?? "Not funded", size: 44)
-                    .contentTransition(.numericText())
-                    .animation(.snappy, value: model.balance)
-                if let address = model.address {
-                    Text(address).font(.mono(13)).foregroundStyle(.secondary).textSelection(.enabled)
-                }
-                HStack(spacing: 12) {
-                    Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
-                        .buttonStyle(SlantButtonStyle(height: 52))
-                    Button("Copy") { UIPasteboard.general.string = model.address }
-                        .buttonStyle(SlantButtonStyle(background: .paper2, foreground: .ink, height: 52))
-                }
+
+                balanceCard.rise(0.05)
+
                 if !model.linked {
                     Button("Link this phone") { linkPhone() }
                         .buttonStyle(SlantButtonStyle(background: .signal, height: 52))
                 }
+
+                summary.rise(0.15)
+
                 if showSecret, let seed = model.keyPair?.secretSeed {
                     VStack(alignment: .leading, spacing: 6) {
-                        Mono("Secret key · keep it private", size: 11).foregroundStyle(Color.signal)
+                        Mono("Secret key · keep it private", size: 10).foregroundStyle(Color.signal)
                         Text(seed).font(.mono(12)).textSelection(.enabled)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(Rectangle().stroke(Color.signal, lineWidth: 1.5))
                     .transition(.opacity)
                 }
+
+                activity.rise(0.25)
+
                 if let message { Text(message).font(.body(13)) }
             }
             .padding(20)
             .foregroundStyle(Color.ink)
             .animation(.snappy, value: showSecret)
         }
-        .background(Color.white)
+        .background(Color.paper)
+        .refreshable { await model.refresh() }
         .sheet(isPresented: $scanning) {
             ScannerView { code in
                 scanning = false
@@ -59,9 +60,90 @@ struct WalletView: View {
         }
     }
 
+    /// Balance, address and the two everyday actions, on the brand's dark card.
+    private var balanceCard: some View {
+        ZStack(alignment: .topLeading) {
+            Color.ink
+            Topo(seed: 7, opacity: 0.1)
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Mono("Balance", size: 11).foregroundStyle(Color.mutedDark)
+                    Spacer()
+                    Mono("Testnet", size: 10)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.signal, in: Slant(inset: 4))
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Display(model.balance.map { XLM.format($0) } ?? "—", size: 56)
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: model.balance)
+                    Mono("XLM", size: 12).foregroundStyle(Color.mutedDark)
+                }
+                if let address = model.address {
+                    Button {
+                        UIPasteboard.general.string = address
+                        message = "Address copied."
+                    } label: {
+                        HStack(spacing: 8) {
+                            Mono("\(address.prefix(6))…\(address.suffix(6))", size: 13)
+                            Image(systemName: "doc.on.doc").font(.system(size: 12, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                    }
+                    .accessibilityLabel("Copy address")
+                }
+                HStack(spacing: 10) {
+                    Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
+                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink, height: 48))
+                    Button("Link web") { scanning = true }
+                        .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(20)
+            .padding(.bottom, 14)
+        }
+        .clipShape(SlantBottom(drop: 18))
+    }
+
+    /// What is riding, won and lost across pools.
+    private var summary: some View {
+        HStack(spacing: 0) {
+            stat("In play", model.inPlay, color: .ink)
+            Divider().frame(height: 40)
+            stat("Won", model.won, color: .signal, sign: "+")
+            Divider().frame(height: 40)
+            stat("Burned", model.burned, color: .ink, sign: model.burned > 0 ? "−" : "")
+        }
+        .padding(.vertical, 14)
+        .background(Color.white)
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+    }
+
+    private func stat(_ label: String, _ value: Decimal, color: Color, sign: String = "") -> some View {
+        VStack(spacing: 4) {
+            Display("\(sign)\(XLM.format(value, decimals: value == value.rounded(0) ? 0 : 2))", size: 26)
+                .foregroundStyle(color)
+            Mono(label, size: 10).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var activity: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Display("Activity", size: 30).padding(.bottom, 8)
+            if model.activity.isEmpty {
+                Text("No activity yet.").font(.body(14)).foregroundStyle(.secondary).padding(.vertical, 12)
+            }
+            ForEach(model.activity.prefix(25)) { item in
+                ActivityRow(item: item)
+            }
+        }
+    }
+
     private var menu: some View {
         Menu {
-            Button("Link web app", systemImage: "qrcode.viewfinder") { scanning = true }
             if model.linked {
                 Button("Unlink this phone", systemImage: "iphone.slash", role: .destructive) {
                     run { try await model.unlinkDevice() }
@@ -127,5 +209,56 @@ struct PairConfirmView: View {
         }
         .padding(24)
         .presentationDetents([.medium])
+    }
+}
+
+private struct ActivityRow: View {
+    let item: WalletActivity
+
+    private var icon: String {
+        switch item.kind {
+        case .funded: return "drop.fill"
+        case .received: return "arrow.down.left"
+        case .sent: return "arrow.up.right"
+        case .staked: return "lock.fill"
+        case .payout: return "checkmark"
+        case .burned: return "flame.fill"
+        }
+    }
+
+    private var tint: Color {
+        switch item.kind {
+        case .payout: return .signal
+        case .burned: return .signal
+        default: return .ink
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(item.kind == .payout ? Color.white : tint)
+                .frame(width: 40, height: 36)
+                .background(item.kind == .payout ? Color.signal : Color.paper2, in: Slant(inset: 7))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.title).font(.body(15, .semibold))
+                Mono([item.detail, item.date.formatted(.dateTime.month(.abbreviated).day().hour().minute())]
+                    .compactMap { $0 }.joined(separator: " · "), size: 10)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(amountText)
+                .font(.mono(14, .medium))
+                .foregroundStyle(item.amount > 0 && item.kind == .payout ? Color.signal : Color.ink)
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1) }
+    }
+
+    private var amountText: String {
+        if item.kind == .burned { return "Lost" }
+        let sign = item.amount > 0 ? "+" : "−"
+        return "\(sign)\(XLM.format(abs(item.amount)))"
     }
 }

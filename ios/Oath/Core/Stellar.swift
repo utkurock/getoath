@@ -20,6 +20,43 @@ enum Stellar {
         return Decimal(string: native) ?? 0
     }
 
+    /// Plain XLM movements on the account (funding and payments). Pool stakes and payouts
+    /// come from the OATH API, which knows which pool they belong to.
+    static func transfers(of address: String) async throws -> [WalletActivity] {
+        struct Page: Decodable {
+            struct Embedded: Decodable { let records: [Record] }
+            let _embedded: Embedded
+        }
+        struct Record: Decodable {
+            let id: String
+            let type: String
+            let created_at: String
+            let amount: String?
+            let starting_balance: String?
+            let from: String?
+            let to: String?
+            let asset_type: String?
+        }
+        let url = URL(string: "\(Config.horizonURL)/accounts/\(address)/operations?order=desc&limit=30")!
+        let (data, response) = try await URLSession.shared.data(from: url)
+        if (response as? HTTPURLResponse)?.statusCode == 404 { return [] }
+        let page = try JSONDecoder().decode(Page.self, from: data)
+        let iso = ISO8601DateFormatter()
+        return page._embedded.records.compactMap { r in
+            guard let date = iso.date(from: r.created_at) else { return nil }
+            switch r.type {
+            case "create_account":
+                return WalletActivity(id: r.id, kind: .funded, title: "Funded", date: date, amount: Decimal(string: r.starting_balance ?? "0") ?? 0)
+            case "payment" where r.asset_type == "native":
+                let incoming = r.to == address
+                let amount = Decimal(string: r.amount ?? "0") ?? 0
+                return WalletActivity(id: r.id, kind: incoming ? .received : .sent, title: incoming ? "Received" : "Sent", date: date, amount: incoming ? amount : -amount)
+            default:
+                return nil
+            }
+        }
+    }
+
     static func fundWithFriendbot(_ address: String) async throws {
         var components = URLComponents(string: "https://friendbot.stellar.org/")!
         components.queryItems = [URLQueryItem(name: "addr", value: address)]

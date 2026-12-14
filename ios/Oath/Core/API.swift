@@ -210,3 +210,16 @@ struct ActivityProof {
         ]
     }
 }
+
+/// One line in the wallet's activity list.
+struct WalletActivity: Identifiable, Hashable {
+    enum Kind { case funded, received, sent, staked, payout, burned }
+
+    let id: String
+    let kind: Kind
+    let title: String
+    let date: Date
+    /// Signed XLM change; zero for events that move nothing (a burned stake was already staked).
+    let amount: Decimal
+    var detail: String? = nil
+}
