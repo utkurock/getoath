@@ -25,3 +25,6 @@ xcuserdata/
 DerivedData/
 *.xcresult
 build/
+
+# Local tooling
+.claude/
