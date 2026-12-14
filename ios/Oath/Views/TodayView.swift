@@ -14,9 +14,7 @@ struct TodayView: View {
                         .contentTransition(.numericText())
                         .animation(.snappy, value: model.balance)
                         .bold()
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 11)
-                        .liquidGlass(in: Capsule(), interactive: true)
+                        .glassChip()
                 }
 
                 if let entry = model.activeEntry {
@@ -25,9 +23,15 @@ struct TodayView: View {
                     EmptyOath(tab: $tab)
                 }
 
+                if let entry = model.activeEntry {
+                    PoolPulse(entry: entry).rise(0.2)
+                }
+
                 if let settled = model.lastSettled {
                     ResultSummary(entry: settled)
                 }
+
+                UpNext(tab: $tab).rise(0.3)
 
                 let kept = model.entries.filter { $0.result == .kept }.count
                 let burned = model.entries.filter { $0.result == .burned }.count
@@ -168,5 +172,103 @@ private struct EmptyOath: View {
             .padding(.bottom, 24)
         }
         .clipShape(SlantBottom(drop: 24))
+    }
+}
+
+/// The pool at a glance: one cell per entrant, filled when they finished, and what finishing pays now.
+private struct PoolPulse: View {
+    let entry: Entry
+    private var pool: Pool { entry.pool }
+    private let shown = 96
+
+    /// Share of missed stakes if the day ended now and you had finished.
+    private var share: Decimal {
+        let finishers = pool.finished + (entry.state == .committed ? 1 : 0)
+        let missed = max(pool.committed - finishers, 0)
+        guard finishers > 0 else { return 0 }
+        let burned = pool.stakeXLM * Decimal(missed)
+        let afterFee = burned - burned * Decimal(pool.feeBps) / 10_000
+        return (afterFee / Decimal(finishers)).rounded(2)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Display("\(pool.finished)/\(pool.committed)", size: 40)
+                    Mono("Finished", size: 11).foregroundStyle(.secondary)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Display("+\(XLM.format(share))", size: 40).foregroundStyle(Color.signal)
+                    Mono(entry.state == .committed ? "If you finish" : "Your share", size: 11).foregroundStyle(.secondary)
+                }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 16), spacing: 4) {
+                ForEach(0..<min(pool.committed, shown), id: \.self) { i in
+                    let done = i < pool.finished
+                    Slant(inset: 2.5)
+                        .fill(done ? Color.ink : Color.clear)
+                        .overlay(Slant(inset: 2.5).stroke(Color.ink, lineWidth: 1.2))
+                        .frame(height: 9)
+                }
+            }
+            if pool.committed > shown {
+                Mono("+\(pool.committed - shown) more", size: 10).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Other open pools, swiped sideways. A tap opens the pool.
+private struct UpNext: View {
+    @Environment(AppModel.self) private var model
+    @Binding var tab: AppTab
+
+    private var pools: [Pool] {
+        model.pools.filter { ($0.status == .open || $0.status == .upcoming) && !model.isIn($0) }
+    }
+
+    var body: some View {
+        if !pools.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Mono("Up next", size: 11).foregroundStyle(.secondary)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(pools) { pool in
+                            Button {
+                                model.poolPath = [pool]
+                                tab = .pools
+                            } label: {
+                                card(pool)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+                .padding(.horizontal, -20)
+                .scrollClipDisabled()
+            }
+        }
+    }
+
+    private func card(_ pool: Pool) -> some View {
+        let tomorrow = pool.closesAt / 86_400 > Int(Date().timeIntervalSince1970) / 86_400
+        return VStack(alignment: .leading, spacing: 6) {
+            Display(pool.badge, size: 38)
+            Text(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces).uppercased())
+                .font(.display(18))
+            Spacer(minLength: 0)
+            HStack {
+                Mono("\(XLM.short(pool.stake)) XLM", size: 11)
+                Spacer()
+                if tomorrow { Mono("Tmrw", size: 10).foregroundStyle(.secondary) }
+            }
+        }
+        .padding(14)
+        .frame(width: 140, height: 140, alignment: .topLeading)
+        .background(Color.white)
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
     }
 }

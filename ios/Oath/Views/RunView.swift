@@ -65,12 +65,12 @@ struct RunView: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .liquidGlass(in: Capsule(), tint: .ink.opacity(0.35))
+                        .liquidGlass(in: Slant(inset: 8), tint: .ink.opacity(0.35))
                         Spacer()
                         Mono(rec.gpsLocked ? "GPS locked" : "Finding GPS")
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
-                            .liquidGlass(in: Capsule(), tint: .ink.opacity(0.35))
+                            .liquidGlass(in: Slant(inset: 8), tint: .ink.opacity(0.35))
                     }
                     .glassGroup()
                     .padding(.horizontal, 16)

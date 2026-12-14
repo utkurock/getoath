@@ -60,10 +60,11 @@ struct MainTabs: View {
     @State private var pairing: URL?
 
     var body: some View {
+        @Bindable var model = model
         // The system tab bar stays hidden; OathTabBar floats over the tabs, which keep room for it.
         TabView(selection: $tab) {
             TodayView(tab: $tab).tag(AppTab.today).modifier(TabPage())
-            NavigationStack { PoolsView() }.tag(AppTab.pools).modifier(TabPage())
+            NavigationStack(path: $model.poolPath) { PoolsView() }.tag(AppTab.pools).modifier(TabPage())
             RunView().tag(AppTab.run).modifier(TabPage())
             NavigationStack { WalletView() }.tag(AppTab.wallet).modifier(TabPage())
         }

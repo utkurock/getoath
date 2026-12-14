@@ -13,6 +13,8 @@ final class AppModel {
     var pendingPairURL: URL?
     /// Full-screen flows (the pool screen) hide the tab bar.
     var tabBarHidden = false
+    /// Navigation path of the Pools tab, so other screens can open a pool.
+    var poolPath: [Pool] = []
     /// Pools committed from this phone that the server has not indexed yet.
     private(set) var pendingCommits: Set<Int> = []
 

@@ -330,3 +330,20 @@ struct CountingNumber: View, Animatable {
             .minimumScaleFactor(0.5)
     }
 }
+
+/// Small slanted Liquid Glass control: back button, balance, menus.
+struct GlassChip: ViewModifier {
+    var dark = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 18)
+            .frame(minWidth: 52, minHeight: 40)
+            .liquidGlass(in: Slant(inset: 9), tint: dark ? Color.white.opacity(0.12) : nil, interactive: true)
+            .overlay(Slant(inset: 9).stroke(dark ? Color.white.opacity(0.25) : Color.ink.opacity(0.85), lineWidth: 1.5))
+    }
+}
+
+extension View {
+    func glassChip(dark: Bool = false) -> some View { modifier(GlassChip(dark: dark)) }
+}

@@ -72,9 +72,9 @@ struct WalletView: View {
             Button("Remove wallet", systemImage: "trash", role: .destructive) { confirmSignOut = true }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 40, height: 40)
-                .liquidGlass(in: Circle(), interactive: true)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Color.ink)
+                .glassChip()
         }
         .accessibilityLabel("Wallet options")
     }

@@ -28,7 +28,7 @@ struct PoolsView: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 10)
                                 .foregroundStyle(filter == f ? Color.white : Color.ink)
-                                .liquidGlass(in: Capsule(), tint: filter == f ? .ink : nil, interactive: true)
+                                .liquidGlass(in: Slant(inset: 8), tint: filter == f ? .ink : nil, interactive: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -136,10 +136,10 @@ struct PoolDetailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Button { dismiss() } label: {
-                                Image(systemName: "chevron.left")
-                                    .font(.system(size: 18, weight: .semibold))
-                                    .frame(width: 44, height: 44)
-                                    .liquidGlass(in: Circle(), interactive: true)
+                                Image(systemName: "arrow.left")
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .glassChip(dark: true)
                             }
                                 .accessibilityLabel("Back")
                             Spacer()
