@@ -38,14 +38,16 @@ struct PoolsView: View {
                 if pools.isEmpty {
                     Text("No open pools.").foregroundStyle(.secondary)
                 }
-                ForEach(pools) { pool in
+                ForEach(Array(pools.enumerated()), id: \.element.id) { index, pool in
                     NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool), committed: model.isIn(pool)) }
+                        .rise(min(Double(index) * 0.06, 0.4))
                         .buttonStyle(.plain)
                 }
             }
             .padding(20)
         }
         .background(Color.white)
+        .animation(.snappy, value: filter)
         .navigationDestination(for: Pool.self) { PoolDetailView(pool: $0) }
         .refreshable { await model.refresh() }
     }
@@ -147,7 +149,7 @@ struct PoolDetailView: View {
                             Spacer()
                             Mono("\(pool.kindLabel) · closes 23:59")
                         }
-                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 80)
+                        Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 80, rise: true)
                             .padding(.top, 12)
                         Mono("\(pool.committed) in · pot \(XLM.short(pool.pot)) XLM")
                     }
@@ -172,12 +174,17 @@ struct PoolDetailView: View {
                     }
                     HStack(spacing: 12) {
                         Outcome(label: pool.goalText, title: "Stake\nback", text: "+ a share", dark: true)
+                            .rise(0.25)
                         Outcome(label: "Miss 23:59", title: "Stake\nburns", text: "To the finishers", dark: false)
+                            .rise(0.35)
                     }
                     Mono("Fee \(pool.feeBps / 100)%", size: 11)
 
                     if model.isIn(pool) {
-                        Text("You're in.").font(.inter(17, .semibold))
+                        Label("You're in.", systemImage: "checkmark.seal.fill")
+                            .font(.inter(17, .semibold))
+                            .symbolEffect(.bounce, value: model.isIn(pool))
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
                     } else if pool.status != .open {
                         Text("Closed.").foregroundStyle(.secondary)
                     } else if !model.linked {
@@ -199,6 +206,8 @@ struct PoolDetailView: View {
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
+        .animation(.spring(duration: 0.5, bounce: 0.35), value: model.isIn(pool))
+        .sensoryFeedback(.success, trigger: model.isIn(pool)) { was, now in !was && now }
         .background(Color.white)
     }
 

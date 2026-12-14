@@ -47,8 +47,9 @@ struct OnboardingView: View {
                         Mono("On Stellar")
                     }
                     Spacer()
-                    Display("Run it\nor\nburn it.", size: 92)
+                    Display("Run it\nor\nburn it.", size: 92, rise: true)
                     Text("Stake XLM. Finish or lose it.")
+                        .rise(0.4)
                         .font(.inter(18))
                         .padding(.bottom, 64)
                 }
@@ -57,7 +58,7 @@ struct OnboardingView: View {
                 .padding(.top, 40)
             }
             .clipShape(SlantBottom(drop: 50))
-            .background { SlantBottom(drop: 50).fill(Color.signal).offset(y: 12) }
+            .background { BurnStripe() }
 
             VStack(spacing: 16) {
                 StepBar(step: 1)
@@ -66,6 +67,7 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(SlantButtonStyle())
                 .disabled(busy)
+                .rise(0.5)
                 Button("Import secret key") { importing = true }
                     .font(.inter(16, .semibold))
                     .underline()
@@ -87,12 +89,15 @@ struct OnboardingView: View {
                     Spacer()
                     Mono("Step 02 / 03")
                 }
-                Display("No data.\nNo pool.", size: 72)
+                Display("No data.\nNo pool.", size: 72, rise: true)
 
                 VStack(spacing: 0) {
                     PermissionRow(icon: "heart", title: "Apple Health", detail: "Steps, distance, workouts")
+                        .rise(0.2)
                     PermissionRow(icon: "waveform.path.ecg", title: "Motion & Fitness", detail: "Tells walking from riding")
+                        .rise(0.3)
                     PermissionRow(icon: "mappin.and.ellipse", title: "Location during activity", detail: "GPS route for runs and walks", last: true)
+                        .rise(0.4)
                 }
                 .overlay(alignment: .top) { Rectangle().fill(Color.ink).frame(height: 2) }
                 .overlay(alignment: .bottom) { Rectangle().fill(Color.ink).frame(height: 2) }
@@ -162,5 +167,23 @@ private struct PermissionRow: View {
         }
         .padding(.vertical, 14)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color.line).frame(height: 1) } }
+    }
+}
+
+/// The orange edge under the hero, swept in from the left.
+private struct BurnStripe: View {
+    @State private var lit = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        SlantBottom(drop: 50)
+            .fill(Color.signal)
+            .offset(y: 12)
+            .mask(alignment: .leading) {
+                Rectangle().scaleEffect(x: lit || reduceMotion ? 1 : 0, anchor: .leading)
+            }
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.8).delay(0.45)) { lit = true }
+            }
     }
 }

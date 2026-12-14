@@ -5,6 +5,7 @@ struct ResultSummary: View {
     let entry: Entry
 
     private var kept: Bool { entry.result == .kept }
+    @State private var shown = 0.0
     private var bonus: Decimal {
         if let paid = entry.paid { return XLM.decimal(paid) - entry.pool.stakeXLM }
         return XLM.decimal(entry.pool.share)
@@ -17,8 +18,8 @@ struct ResultSummary: View {
                 Topo(seed: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     Mono("\(entry.pool.name) · settled")
-                    Display(kept ? "Oath kept." : "Stake burned.", size: 48)
-                    Display(kept ? "+\(XLM.format(bonus))" : "−\(XLM.short(entry.pool.stake))", size: 76)
+                    Display(kept ? "Oath kept." : "Stake burned.", size: 48, rise: true)
+                    CountingNumber(value: shown, decimals: 2, prefix: kept ? "+" : "−", size: 76)
                         .foregroundStyle(Color.signal)
                     Mono(kept ? "XLM on top of your \(XLM.short(entry.pool.stake))" : "XLM split between the finishers")
                 }
@@ -43,6 +44,10 @@ struct ResultSummary: View {
         }
         .background(Color.white)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        .onAppear {
+            let target = NSDecimalNumber(decimal: kept ? bonus : entry.pool.stakeXLM).doubleValue
+            withAnimation(.easeOut(duration: 1.4).delay(0.3)) { shown = target }
+        }
     }
 }
 

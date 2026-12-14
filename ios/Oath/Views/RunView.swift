@@ -46,7 +46,7 @@ struct RunView: View {
                     }
                     if let last = rec.route.last {
                         Annotation("", coordinate: last) {
-                            Circle().fill(Color.signal).frame(width: 16, height: 16)
+                            PingDot()
                         }
                     }
                     UserAnnotation()
@@ -59,6 +59,7 @@ struct RunView: View {
                     HStack {
                         HStack(spacing: 6) {
                             Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
+                                .blinking(rec.state == .recording)
                             Mono("\(pool.name) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
                         }
                         .padding(.horizontal, 14)
@@ -76,7 +77,10 @@ struct RunView: View {
                 }
 
                 HStack(alignment: .lastTextBaseline) {
-                    Display(String(format: "%.2f", rec.meters / 1000), size: 110).monospacedDigit()
+                    Display(String(format: "%.2f", rec.meters / 1000), size: 110)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: rec.meters))
+                        .animation(.snappy, value: rec.meters)
                     Spacer()
                     Mono("km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
                 }
@@ -122,6 +126,8 @@ struct RunView: View {
             .padding(.vertical, 20)
         }
         .safeAreaInset(edge: .bottom) { controls(pool) }
+        .animation(.spring(duration: 0.4, bounce: 0.3), value: rec.state)
+        .sensoryFeedback(.impact(weight: .medium), trigger: rec.state)
         .foregroundStyle(.white)
         .background(Color.ink)
         .task(id: pool.id) {
@@ -229,5 +235,26 @@ private struct ControlLabel: View {
             .font(.display(26))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
+    }
+}
+
+/// The runner on the map: a dot with a ring that keeps pinging outward.
+private struct PingDot: View {
+    @State private var ping = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Color.signal.opacity(0.35))
+                .frame(width: 16, height: 16)
+                .scaleEffect(ping ? 2.6 : 1)
+                .opacity(ping ? 0 : 1)
+            Circle().fill(Color.signal).frame(width: 16, height: 16)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { ping = true }
+        }
     }
 }
