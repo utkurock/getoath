@@ -119,9 +119,9 @@ struct RunView: View {
                 .padding(.top, 8)
 
                 if rec.authorizationDenied {
-                    Text("Location is off.").font(.inter(13)).padding(.horizontal, 20)
+                    Text("Location is off.").font(.body(13)).padding(.horizontal, 20)
                 }
-                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
+                if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
             }
             .padding(.bottom, 20)
         }

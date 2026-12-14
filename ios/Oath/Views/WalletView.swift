@@ -39,7 +39,7 @@ struct WalletView: View {
                     }
                     .transition(.opacity)
                 }
-                if let message { Text(message).font(.inter(13)) }
+                if let message { Text(message).font(.body(13)) }
             }
             .padding(20)
             .foregroundStyle(Color.ink)
@@ -107,7 +107,7 @@ struct PairConfirmView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Display("Link\nweb app?", size: 64)
-            if let state { Text(state).font(.inter(13)) }
+            if let state { Text(state).font(.body(13)) }
             Spacer()
             Button(busy ? "Linking…" : "Link") {
                 busy = true

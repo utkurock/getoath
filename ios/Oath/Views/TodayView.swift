@@ -118,7 +118,7 @@ private struct OathCard: View {
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
                 }
             }
-            if let message { Text(message).font(.inter(13)) }
+            if let message { Text(message).font(.body(13)) }
         }
         .foregroundStyle(.white)
         .padding(20)

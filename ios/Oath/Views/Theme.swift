@@ -16,12 +16,12 @@ extension Font {
         .custom("BarlowCondensed-ExtraBoldItalic", fixedSize: size)
     }
 
-    /// Inter, for body copy.
-    static func inter(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+    /// Poppins, for body copy.
+    static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         let name = switch weight {
-        case .semibold, .bold, .heavy, .black: "Inter-SemiBold"
-        case .medium: "Inter-Medium"
-        default: "Inter-Regular"
+        case .semibold, .bold, .heavy, .black: "Poppins-SemiBold"
+        case .medium: "Poppins-Medium"
+        default: "Poppins-Regular"
         }
         return .custom(name, size: size, relativeTo: .body)
     }

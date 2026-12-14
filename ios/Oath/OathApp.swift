@@ -24,7 +24,7 @@ struct RootView: View {
                 OnboardingView()
             }
         }
-        .font(.inter(16))
+        .font(.body(16))
         .task {
             while !Task.isCancelled {
                 await model.refresh()

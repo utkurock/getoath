@@ -17,11 +17,11 @@
 	<array>
 		<string>BarlowCondensed-ExtraBoldItalic.ttf</string>
 		<string>BarlowCondensed-BoldItalic.ttf</string>
-		<string>Inter-Regular.ttf</string>
-		<string>Inter-Medium.ttf</string>
-		<string>Inter-SemiBold.ttf</string>
+		<string>Poppins-Regular.ttf</string>
 		<string>IBMPlexMono-Regular.ttf</string>
 		<string>IBMPlexMono-Medium.ttf</string>
+		<string>Poppins-Medium.ttf</string>
+		<string>Poppins-SemiBold.ttf</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

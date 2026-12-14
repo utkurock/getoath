@@ -50,7 +50,7 @@ struct OnboardingView: View {
                     Display("Run it\nor\nburn it.", size: 92, rise: true)
                     Text("Stake XLM. Finish or lose it.")
                         .rise(0.4)
-                        .font(.inter(18))
+                        .font(.body(18))
                         .padding(.bottom, 64)
                 }
                 .foregroundStyle(.white)
@@ -69,10 +69,10 @@ struct OnboardingView: View {
                 .disabled(busy)
                 .rise(0.5)
                 Button("Import secret key") { importing = true }
-                    .font(.inter(16, .semibold))
+                    .font(.body(16, .semibold))
                     .underline()
                     .foregroundStyle(Color.ink)
-                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
+                if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
         }
@@ -105,7 +105,7 @@ struct OnboardingView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Rectangle().fill(Color.signal).frame(width: 5, height: 44).rotationEffect(.degrees(12))
                     Text("Your route never leaves this phone.")
-                        .font(.inter(15))
+                        .font(.body(15))
                 }
 
                 StepBar(step: 2)
@@ -120,11 +120,11 @@ struct OnboardingView: View {
                 .buttonStyle(SlantButtonStyle())
                 .disabled(busy)
                 Button("Not now, just browse pools") { model.onboarded = true }
-                    .font(.inter(16, .semibold))
+                    .font(.body(16, .semibold))
                     .underline()
                     .frame(maxWidth: .infinity)
                     .foregroundStyle(Color.ink)
-                if let error { Text(error).font(.inter(13)).foregroundStyle(Color.signal) }
+                if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
         }
@@ -159,8 +159,8 @@ private struct PermissionRow: View {
                 .frame(width: 44, height: 44)
                 .background(Color.ink, in: Slant(inset: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.inter(17, .semibold))
-                Text(detail).font(.inter(15)).foregroundStyle(.secondary)
+                Text(title).font(.body(17, .semibold))
+                Text(detail).font(.body(15)).foregroundStyle(.secondary)
             }
             Spacer()
             Mono("Required", size: 11).bold()
