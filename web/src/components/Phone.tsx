@@ -1,4 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { clock } from "../lib/format";
+import { nextClose } from "../lib/hooks";
+import { prefersReducedMotion } from "../lib/motion";
 import { SplitGrid } from "./SplitGrid";
 import { Topo } from "./Topo";
 
@@ -45,7 +48,18 @@ const skewBtn = (bg: string, fg: string): CSSProperties => ({
   clipPath: "polygon(6% 0, 100% 0, 94% 100%, 0 100%)",
 });
 
-function MapArt() {
+/** Seconds since mount, ticking while `live`. */
+function useTicker(live: boolean): number {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!live || prefersReducedMotion()) return;
+    const id = setInterval(() => setT((x) => x + 1), 1000);
+    return () => clearInterval(id);
+  }, [live]);
+  return t;
+}
+
+function MapArt({ live }: { live: boolean }) {
   return (
     <svg viewBox="0 0 300 190" width="100%" style={{ display: "block", background: "#161616" }}>
       {Array.from({ length: 14 }, (_, i) => (
@@ -55,19 +69,29 @@ function MapArt() {
         <line key={`h${i}`} x1={0} y1={i * 24 + 8} x2={300} y2={i * 24 - 8} stroke="#262626" strokeWidth={5} />
       ))}
       <path d="M0 160 C80 150 120 175 300 185" stroke="#0a0a0a" strokeWidth={16} fill="none" />
-      <polyline points="16,128 110,108 104,66 250,38" fill="none" stroke="#fff" strokeWidth={4} strokeLinejoin="round" />
+      <polyline
+        className={live ? "route-draw" : undefined}
+        pathLength={100}
+        points="16,128 110,108 104,66 250,38"
+        fill="none"
+        stroke="#fff"
+        strokeWidth={4}
+        strokeLinejoin="round"
+      />
       <circle cx={16} cy={128} r={6} fill="#161616" stroke="#fff" strokeWidth={3} />
-      <circle cx={250} cy={38} r={14} fill="var(--signal)" opacity={0.3} />
+      <circle className={live ? "ping" : undefined} cx={250} cy={38} r={14} fill="var(--signal)" opacity={0.3} />
       <circle cx={250} cy={38} r={7} fill="var(--signal)" />
     </svg>
   );
 }
 
-function PaceChart() {
+function PaceChart({ live }: { live: boolean }) {
   const pts = [62, 48, 40, 60, 72, 46, 58];
   return (
     <svg viewBox="0 0 300 90" width="100%">
       <polyline
+        className={live ? "route-draw slow" : undefined}
+        pathLength={100}
         points={pts.map((y, i) => `${10 + i * 46},${y}`).join(" ")}
         fill="none"
         stroke="#fff"
@@ -81,7 +105,14 @@ function PaceChart() {
   );
 }
 
-export function RecordScreen() {
+/** The recording screen. `live` makes the run tick: distance, time and the real countdown to 23:59 UTC. */
+export function RecordScreen({ live = false }: { live?: boolean }) {
+  const t = useTicker(live);
+  const now = Math.floor(Date.now() / 1000);
+  // Played at 8x so the numbers move: 5:48 / km.
+  const km = Math.min(6.42 + (t * 8) / 348, 9.99);
+  const elapsed = 37 * 60 + 14 + t * 8;
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   return (
     <div style={{ padding: `${cq(6)} 0`, display: "grid", gap: cq(3) }}>
       <div style={{ ...mono, display: "flex", justifyContent: "space-between", padding: `0 ${cq(6)}` }}>
@@ -92,10 +123,10 @@ export function RecordScreen() {
         <span style={{ color: "#8d8d8d" }}>GPS locked</span>
       </div>
       <div style={{ clipPath: "polygon(0 6%, 100% 0, 100% 94%, 0 100%)" }}>
-        <MapArt />
+        <MapArt live={live} />
       </div>
       <div style={{ padding: `0 ${cq(6)}`, display: "flex", alignItems: "end", justifyContent: "space-between" }}>
-        <span style={{ ...disp, fontSize: cq(26) }}>6.42</span>
+        <span style={{ ...disp, fontSize: cq(26), fontVariantNumeric: "tabular-nums" }}>{km.toFixed(2)}</span>
         <span style={{ ...mono, textAlign: "right" }}>
           km
           <br />
@@ -103,13 +134,13 @@ export function RecordScreen() {
         </span>
       </div>
       <div style={{ padding: `0 ${cq(6)}` }}>
-        <PaceChart />
+        <PaceChart live={live} />
       </div>
       <div style={{ padding: `0 ${cq(6)}`, display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
         {[
-          ["37:14", "Time"],
+          [fmt(elapsed), "Time"],
           ["5:48", "Avg pace"],
-          ["3.58", "Km to go"],
+          [(10 - km).toFixed(2), "Km to go"],
         ].map(([v, l]) => (
           <div key={l}>
             <div style={{ ...disp, fontSize: cq(9) }}>{v}</div>
@@ -119,7 +150,7 @@ export function RecordScreen() {
       </div>
       <div style={{ ...mono, display: "flex", justifyContent: "space-between", padding: `${cq(3)} ${cq(6)} 0` }}>
         <span>50 XLM at risk</span>
-        <span className="signal">05:12:44 left</span>
+        <span className="signal">{live ? clock(nextClose(now) - now) : "05:12:44"} left</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: cq(3), padding: `0 ${cq(6)}` }}>
         <div style={skewBtn("#fff", "var(--ink)")}>Pause</div>

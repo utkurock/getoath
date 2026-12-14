@@ -1,13 +1,33 @@
 import { useMemo } from "react";
 
-/** Contour-line background, drawn deterministically so it is stable between renders. */
-export function Topo({ seed = 1, opacity = 0.13 }: { seed?: number; opacity?: number }) {
+/**
+ * Contour-line background, drawn deterministically so it is stable between renders.
+ * `animated` adds a slow drift, cursor parallax (via --mx/--my on an ancestor) and
+ * orange runners tracing a few contours.
+ */
+export function Topo({ seed = 1, opacity = 0.13, animated = false }: { seed?: number; opacity?: number; animated?: boolean }) {
   const paths = useMemo(() => contours(seed), [seed]);
+  const runners = animated ? [4, 8, 12, 19] : [];
   return (
     <svg className="topo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {paths.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="currentColor" strokeOpacity={opacity} strokeWidth={1.2} />
-      ))}
+      <g className={animated ? "topo-parallax" : undefined}>
+        <g className={animated ? "topo-drift" : undefined}>
+          {paths.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="currentColor" strokeOpacity={opacity} strokeWidth={1.2} />
+          ))}
+          {runners.map((i, n) =>
+            paths[i] ? (
+              <path
+                key={`r${i}`}
+                className="topo-runner"
+                d={paths[i]}
+                pathLength={100}
+                style={{ animationDuration: `${9 + n * 3}s`, animationDelay: `${-n * 2.3}s` }}
+              />
+            ) : null,
+          )}
+        </g>
+      </g>
     </svg>
   );
 }
