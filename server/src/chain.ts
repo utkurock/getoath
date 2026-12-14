@@ -43,6 +43,7 @@ export interface ChainEvent {
   topics: unknown[];
   data: Record<string, unknown>;
   ledger: number;
+  closedAt: number;
   txHash: string;
 }
 
@@ -119,6 +120,7 @@ export class Chain {
         topics: e.topic.slice(1).map((t) => scValToNative(t)),
         data: (scValToNative(e.value) ?? {}) as Record<string, unknown>,
         ledger: e.ledger,
+        closedAt: Math.floor(Date.parse(e.ledgerClosedAt) / 1000),
         txHash: e.txHash,
       })),
     };

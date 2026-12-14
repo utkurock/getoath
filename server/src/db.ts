@@ -30,6 +30,7 @@ create table if not exists entries (
   address text not null,
   state text not null check (state in ('committed', 'finished', 'paid')),
   paid text,
+  committed_at integer,
   updated_at integer not null,
   primary key (pool_id, address)
 );

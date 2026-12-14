@@ -133,7 +133,7 @@ final class AppModel {
             automotiveSeconds: vehicle.automotive,
             cyclingSeconds: vehicle.cycling
         )
-        let result = try await api.submitProof(proof)
+        let result = try await submit(proof)
         if result.accepted { recorder.reset() }
         await refresh()
         return result
@@ -142,22 +142,37 @@ final class AppModel {
     /// Proves a step pool from today's Apple Health totals.
     func submitSteps(for pool: Pool) async throws -> ProofResult {
         guard let address else { throw OathError.server("no_activity") }
-        let dayStart = Date(timeIntervalSince1970: TimeInterval(pool.closesAt - pool.closesAt % 86_400))
+        // Steps count from the later of the pool day's start and the commit.
+        let dayStart = TimeInterval(pool.closesAt - pool.closesAt % 86_400)
+        let committedAt = TimeInterval(entry(for: pool)?.committedAt ?? Int(Date().timeIntervalSince1970))
+        let since = Date(timeIntervalSince1970: max(dayStart, committedAt))
         let health = Health.shared
-        let vehicle = await health.vehicleSeconds(since: dayStart)
+        let vehicle = await health.vehicleSeconds(since: since)
         let proof = ActivityProof(
             address: address,
             poolId: pool.id,
-            startedAt: dayStart,
+            startedAt: since,
             endedAt: Date(),
-            meters: await health.meters(since: dayStart),
-            steps: await health.steps(since: dayStart),
+            meters: await health.meters(since: since),
+            steps: await health.steps(since: since),
             splits: [],
             automotiveSeconds: vehicle.automotive,
             cyclingSeconds: vehicle.cycling
         )
-        let result = try await api.submitProof(proof)
+        let result = try await submit(proof)
         await refresh()
         return result
+    }
+
+    /// Submits a proof, waiting briefly if the server has not seen the commit yet.
+    private func submit(_ proof: ActivityProof) async throws -> ProofResult {
+        for attempt in 0..<6 {
+            do {
+                return try await api.submitProof(proof)
+            } catch OathError.server("commit_pending") where attempt < 5 {
+                try await Task.sleep(for: .seconds(5))
+            }
+        }
+        throw OathError.server("commit_pending")
     }
 }

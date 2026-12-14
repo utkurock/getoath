@@ -17,7 +17,10 @@ function apply(db: Db, e: ChainEvent): number | undefined {
   const user = typeof e.topics[1] === "string" ? e.topics[1] : undefined;
   switch (e.name) {
     case "committed":
-      if (poolId !== undefined && user) upsertEntry(db, poolId, user, "committed");
+      if (poolId !== undefined && user) {
+        upsertEntry(db, poolId, user, "committed");
+        db.prepare("update entries set committed_at = ? where pool_id = ? and address = ?").run(e.closedAt, poolId, user);
+      }
       return poolId;
     case "finished":
       if (poolId !== undefined && user) upsertEntry(db, poolId, user, "finished");

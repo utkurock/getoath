@@ -64,6 +64,8 @@ enum ServerMessages {
         case "goal_not_met": return "Not there yet. Keep going."
         case "pace", "vehicle_motion", "cadence", "stride": return "This activity doesn't look like a run or walk."
         case "outside_pool_day": return "The activity has to happen on the pool's day."
+        case "before_commit": return "Only activity after you committed counts."
+        case "commit_pending": return "Your commit is still confirming. Try again in a moment."
         case "proof_window_closed": return "This pool has settled."
         default: return "Something went wrong (\(code))."
         }

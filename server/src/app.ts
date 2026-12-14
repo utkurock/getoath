@@ -126,15 +126,15 @@ export function createApp({ db, chain, verifier, webOrigins }: AppDeps) {
     const device = db.prepare("select 1 from devices where address = ?").get(address);
     const rows = db
       .prepare(
-        `select e.state, e.paid, p.* from entries e join pools p on p.id = e.pool_id
+        `select e.state, e.paid, e.committed_at, p.* from entries e join pools p on p.id = e.pool_id
          where e.address = ? order by p.closes_at desc, p.id desc limit 60`,
       )
-      .all(address) as unknown as (PoolRow & { state: string; paid: string | null })[];
+      .all(address) as unknown as (PoolRow & { state: string; paid: string | null; committed_at: number | null })[];
     const entries = rows.map((r) => {
       const pool = poolJson(r, t);
       const result =
         r.state === "committed" ? (pool.status === "settled" ? "burned" : "pending") : "kept";
-      return { poolId: r.id, state: r.state, paid: r.paid, result, pool };
+      return { poolId: r.id, state: r.state, paid: r.paid, committedAt: r.committed_at, result, pool };
     });
     return c.json({ address, linked: Boolean(device), entries });
   });
@@ -283,10 +283,21 @@ export function createApp({ db, chain, verifier, webOrigins }: AppDeps) {
 
     const entry = await chain.entry(proof.poolId, address);
     if (entry !== EntryState.Committed) return fail(409, "not_committed");
+    const indexed = db
+      .prepare("select committed_at from entries where pool_id = ? and address = ?")
+      .get(proof.poolId, address) as { committed_at: number | null } | undefined;
+    // The commit time comes from the indexed event; the phone retries until it is seen.
+    if (!indexed?.committed_at) return fail(409, "commit_pending");
 
     const verdict = checkProof(
       proof,
-      { kind: pool.kind, goal: pool.goal, closesAt: pool.closes_at, settlesAt: pool.settles_at },
+      {
+        kind: pool.kind,
+        goal: pool.goal,
+        closesAt: pool.closes_at,
+        settlesAt: pool.settles_at,
+        committedAt: indexed.committed_at,
+      },
       now(),
     );
     const insert = db.prepare(

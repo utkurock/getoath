@@ -42,6 +42,7 @@ struct Entry: Codable, Identifiable, Hashable {
     let poolId: Int
     let state: State
     let paid: String?
+    let committedAt: Int?
     let result: Result
     let pool: Pool
 

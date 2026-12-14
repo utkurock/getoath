@@ -23,6 +23,8 @@ export interface PoolRules {
   goal: number;
   closesAt: number;
   settlesAt: number;
+  // When the account committed; only activity after it counts.
+  committedAt: number;
 }
 
 export type Verdict = { ok: true } | { ok: false; reason: string };
@@ -88,11 +90,13 @@ export function parseProof(value: unknown): ActivityProof | null {
 /** Decides whether an activity meets a pool's goal and looks like a human on foot. */
 export function checkProof(p: ActivityProof, pool: PoolRules, now: number): Verdict {
   const dayStart = pool.closesAt - (pool.closesAt % DAY);
+  const earliest = Math.max(dayStart, pool.committedAt);
   const duration = p.endedAt - p.startedAt;
 
   if (now >= pool.settlesAt) return { ok: false, reason: "proof_window_closed" };
   if (duration <= 0) return { ok: false, reason: "bad_time_range" };
-  if (p.startedAt < dayStart || p.endedAt > pool.closesAt) return { ok: false, reason: "outside_pool_day" };
+  if (p.endedAt > pool.closesAt) return { ok: false, reason: "outside_pool_day" };
+  if (p.startedAt < earliest) return { ok: false, reason: dayStart >= pool.committedAt ? "outside_pool_day" : "before_commit" };
   if (p.endedAt > now + 60) return { ok: false, reason: "ends_in_future" };
 
   if (p.steps > 0 && p.steps / duration > MAX_CADENCE) return { ok: false, reason: "cadence" };

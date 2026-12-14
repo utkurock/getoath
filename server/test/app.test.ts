@@ -30,6 +30,11 @@ function setup() {
   ).run(Kind.RunWalk, t - 86_400, closesAt, closesAt + 1800);
 
   const account = Keypair.random();
+  const commitAt = t - 7200;
+  const indexCommit = () =>
+    db.prepare("insert into entries values (1, ?, 'committed', null, ?, ?)").run(account.publicKey(), commitAt, commitAt);
+  indexCommit();
+
   const device = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const devicePub = device.publicKey.export({ format: "der", type: "spki" }).toString("base64");
 
@@ -46,7 +51,7 @@ function setup() {
   const sep53 = (msg: string) =>
     Buffer.from(account.sign(createHash("sha256").update(`Stellar Signed Message:\n${msg}`).digest())).toString("base64");
 
-  return { db, calls, call, signed, sep53, account, devicePub, closesAt, setEntry: (e?: EntryState) => (entry = e) };
+  return { db, calls, call, signed, sep53, account, devicePub, closesAt, indexCommit, setEntry: (e?: EntryState) => (entry = e) };
 }
 
 async function link(s: ReturnType<typeof setup>) {
@@ -151,4 +156,23 @@ test("proofs need a committed entry, a valid signature and a fresh nonce", async
 
   s.setEntry(undefined);
   assert.equal((await s.signed("/proofs", { ...short, nonce: "n0000000000000004" })).status, 409);
+});
+
+test("proofs wait until the commit is indexed", async () => {
+  const s = setup();
+  await link(s);
+  s.db.prepare("delete from entries").run();
+  const start = now() - 3600;
+  const res = await s.signed("/proofs", {
+    poolId: 1,
+    nonce: "n0000000000000009",
+    startedAt: start,
+    endedAt: start + 3500,
+    meters: 10_050,
+    steps: 9_500,
+    splits: Array.from({ length: 10 }, () => ({ meters: 1005, seconds: 340 })),
+    motion: { automotiveSeconds: 0, cyclingSeconds: 0 },
+  });
+  assert.equal(res.status, 409);
+  assert.deepEqual(await res.json(), { error: "commit_pending" });
 });

@@ -6,7 +6,7 @@ import { type ActivityProof, checkProof, parseProof } from "../src/proof.js";
 const DAY = 86_400;
 const dayStart = 20_000 * DAY;
 const closesAt = dayStart + DAY - 60;
-const pool = { kind: Kind.RunWalk, goal: 10_000, closesAt, settlesAt: closesAt + 1800 };
+const pool = { kind: Kind.RunWalk, goal: 10_000, closesAt, settlesAt: closesAt + 1800, committedAt: dayStart - 3600 };
 
 function run(overrides: Partial<ActivityProof> = {}): ActivityProof {
   // 10 x 1 km at 5:48 / km.
@@ -56,6 +56,12 @@ test("walk pools reject running pace, run pools reject walking pace", () => {
   const walk = run({ splits: Array.from({ length: 10 }, () => ({ meters: 1000, seconds: 700 })), endedAt: dayStart + 8 * 3600 + 7100 });
   assert.deepEqual(checkProof(walk, { ...pool, kind: Kind.Run }, at), { ok: false, reason: "pace" });
   assert.deepEqual(checkProof(walk, walkPool, at), { ok: true });
+});
+
+test("only activity after the commit counts", () => {
+  const late = { ...pool, committedAt: dayStart + 9 * 3600 };
+  assert.deepEqual(checkProof(run(), late, at), { ok: false, reason: "before_commit" });
+  assert.deepEqual(checkProof(run({ startedAt: dayStart + 9 * 3600, endedAt: dayStart + 10 * 3600 }), late, at), { ok: true });
 });
 
 test("splits must add up", () => {

@@ -21,6 +21,7 @@ export interface Entry {
   poolId: number;
   state: "committed" | "finished" | "paid";
   paid: string | null;
+  committedAt: number | null;
   result: "pending" | "kept" | "burned";
   pool: Pool;
 }

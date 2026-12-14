@@ -121,8 +121,9 @@ private struct OathCard: View {
         .background(Color.ink, in: SlantBottom(drop: 24))
         .task(id: pool.id) {
             guard pool.isSteps, !done else { return }
-            let dayStart = Date(timeIntervalSince1970: TimeInterval(pool.closesAt - pool.closesAt % 86_400))
-            steps = await Health.shared.steps(since: dayStart)
+            let dayStart = pool.closesAt - pool.closesAt % 86_400
+            let since = max(dayStart, entry.committedAt ?? dayStart)
+            steps = await Health.shared.steps(since: Date(timeIntervalSince1970: TimeInterval(since)))
             await model.postProgress(pool: pool, meters: 0, steps: steps)
         }
     }
