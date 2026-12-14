@@ -1,0 +1,70 @@
+import { config } from "./config";
+
+export interface Pool {
+  id: number;
+  name: string;
+  kind: "run" | "walk" | "run_walk" | "steps";
+  goal: number;
+  stake: string;
+  opensAt: number;
+  closesAt: number;
+  settlesAt: number;
+  feeBps: number;
+  committed: number;
+  finished: number;
+  pot: string;
+  share: string;
+  status: "upcoming" | "open" | "proving" | "settled";
+}
+
+export interface Entry {
+  poolId: number;
+  state: "committed" | "finished" | "paid";
+  paid: string | null;
+  result: "pending" | "kept" | "burned";
+  pool: Pool;
+}
+
+export interface Account {
+  address: string;
+  linked: boolean;
+  entries: Entry[];
+}
+
+export interface Live {
+  device: { linkedAt: number; lastSeen: number | null } | null;
+  progress: { poolId: number; meters: number; steps: number; updatedAt: number }[];
+  lastProofAt: number | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(code);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (init.token) headers.Authorization = `Bearer ${init.token}`;
+  const res = await fetch(config.apiUrl + path, { ...init, headers });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body.error ?? "request_failed");
+  return body as T;
+}
+
+export const api = {
+  pools: () => request<{ now: number; pools: Pool[] }>("/pools"),
+  pool: (id: number) => request<Pool>(`/pools/${id}`),
+  account: (address: string) => request<Account>(`/accounts/${address}`),
+  live: (address: string, token: string) => request<Live>(`/accounts/${address}/live`, { token }),
+  createPairing: (address: string) =>
+    request<{ id: string; secret: string; expiresAt: number; uri: string }>("/pairings", {
+      method: "POST",
+      body: JSON.stringify({ address }),
+    }),
+  pairing: (id: string, secret: string) =>
+    request<{ status: "waiting" | "linked" | "expired"; session?: string | null }>(`/pairings/${id}`, { token: secret }),
+};

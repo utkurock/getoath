@@ -1,0 +1,73 @@
+import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
+import { config } from "./config";
+
+const server = new rpc.Server(config.rpcUrl);
+
+const CONTRACT_ERRORS: Record<number, string> = {
+  4: "Link your iPhone before entering a pool.",
+  5: "This pool is not open for commits.",
+  6: "You are already in this pool.",
+};
+
+function friendly(message: string): string {
+  const code = /Error\(Contract, #(\d+)\)/.exec(message)?.[1];
+  if (code && CONTRACT_ERRORS[Number(code)]) return CONTRACT_ERRORS[Number(code)]!;
+  if (/balance|underfunded|insufficient/i.test(message)) return "Not enough XLM for this stake.";
+  return "The transaction failed. Try again.";
+}
+
+export async function connectFreighter(): Promise<string> {
+  const connected = await isConnected();
+  if (!connected.isConnected) throw new Error("Install the Freighter wallet extension to continue.");
+  const access = await requestAccess();
+  if (access.error || !access.address) throw new Error(access.error?.message ?? "Wallet access was declined.");
+  const network = await getNetworkDetails();
+  if (network.networkPassphrase !== config.networkPassphrase) {
+    throw new Error("Switch Freighter to Testnet, then connect again.");
+  }
+  return access.address;
+}
+
+/** Commits the connected account to a pool. The stake leaves the wallet in this transaction. */
+export async function commitToPool(address: string, poolId: number): Promise<string> {
+  const account = await server.getAccount(address);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase })
+    .addOperation(
+      new Contract(config.contractId).call("commit", new Address(address).toScVal(), nativeToScVal(poolId, { type: "u32" })),
+    )
+    .setTimeout(120)
+    .build();
+
+  let prepared;
+  try {
+    prepared = await server.prepareTransaction(tx);
+  } catch (err) {
+    throw new Error(friendly(String(err instanceof Error ? err.message : err)));
+  }
+
+  const signed = await signTransaction(prepared.toXDR(), { networkPassphrase: config.networkPassphrase, address });
+  if (signed.error) throw new Error(signed.error.message ?? "Signing was declined.");
+
+  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, config.networkPassphrase));
+  if (sent.status !== "PENDING") throw new Error(friendly(sent.status));
+  const res = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
+  if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("The transaction failed. Try again.");
+  return sent.hash;
+}
+
+/** Native XLM balance in stroops, or null when the account does not exist yet. */
+export async function nativeBalance(address: string): Promise<string | null> {
+  const res = await fetch(`${config.horizonUrl}/accounts/${address}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Could not load balance.");
+  const body = (await res.json()) as { balances: { asset_type: string; balance: string }[] };
+  const native = body.balances.find((b) => b.asset_type === "native")?.balance ?? "0";
+  const [whole = "0", frac = ""] = native.split(".");
+  return (BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0").slice(0, 7))).toString();
+}
+
+export async function fundWithFriendbot(address: string): Promise<void> {
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
+  if (!res.ok && res.status !== 400) throw new Error("Friendbot is unavailable. Try again later.");
+}
