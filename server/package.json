@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning dist/index.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "deploy": "tsx scripts/deploy.ts",
     "test": "node --import tsx --disable-warning=ExperimentalWarning --test test/*.test.ts"
   },
   "dependencies": {

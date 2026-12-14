@@ -30,3 +30,33 @@ who didn't.
 
 The web app can browse pools, commit and follow progress, but only a linked
 phone can record an activity.
+
+## Development
+
+Requirements: Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) v30+,
+Node 22.13+, Xcode 26+.
+
+```bash
+# Contract: test and build
+cargo test --manifest-path contracts/Cargo.toml
+stellar contract build --manifest-path contracts/Cargo.toml
+
+# Deploy to testnet (creates and funds keys, writes server/.env)
+cd server && npm install && npm run deploy
+
+# API, indexer and keeper
+npm run dev
+
+# Site and web app (copy .env.example to .env and set VITE_POOL_CONTRACT_ID)
+cd ../web && npm install && npm run dev
+```
+
+The iPhone app reads `OATH_API_URL` and `OATH_POOL_CONTRACT_ID` from the target's build settings.
+Open `ios/Oath.xcodeproj`, set your team for signing, and run on a device with Apple Health.
+
+## Deployment
+
+| Host                | Serves                                       |
+| ------------------- | -------------------------------------------- |
+| `getoath.run`       | `web/dist` (static, SPA fallback to `index.html`) |
+| `api.getoath.run`   | `server` (`npm run build && npm start`), with a persistent `DB_PATH` |
