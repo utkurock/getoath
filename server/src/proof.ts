@@ -95,9 +95,6 @@ export function checkProof(p: ActivityProof, pool: PoolRules, now: number): Verd
   if (p.startedAt < dayStart || p.endedAt > pool.closesAt) return { ok: false, reason: "outside_pool_day" };
   if (p.endedAt > now + 60) return { ok: false, reason: "ends_in_future" };
 
-  const vehicle = p.motion.automotiveSeconds + p.motion.cyclingSeconds;
-  if (vehicle > Math.max(60, duration * 0.02)) return { ok: false, reason: "vehicle_motion" };
-
   if (p.steps > 0 && p.steps / duration > MAX_CADENCE) return { ok: false, reason: "cadence" };
   if (p.steps > 0 && p.meters > 0 && p.meters / p.steps > MAX_STRIDE) return { ok: false, reason: "stride" };
 
@@ -106,6 +103,11 @@ export function checkProof(p: ActivityProof, pool: PoolRules, now: number): Verd
   }
 
   if (p.meters < pool.goal) return { ok: false, reason: "goal_not_met" };
+
+  // Step pools cover the whole day, so time in vehicles only matters while recording a distance.
+  const vehicle = p.motion.automotiveSeconds + p.motion.cyclingSeconds;
+  if (vehicle > Math.max(60, duration * 0.02)) return { ok: false, reason: "vehicle_motion" };
+
   if (p.splits.length === 0) return { ok: false, reason: "no_splits" };
 
   const splitMeters = p.splits.reduce((sum, s) => sum + s.meters, 0);

@@ -67,6 +67,8 @@ test("step pools count steps with a cadence limit", () => {
   const day = run({ steps: 16_000, meters: 11_000, splits: [], startedAt: dayStart, endedAt: dayStart + 10 * 3600 });
   assert.deepEqual(checkProof(day, steps, at), { ok: true });
   assert.deepEqual(checkProof({ ...day, endedAt: dayStart + 3000 }, steps, at), { ok: false, reason: "cadence" });
+  const commute = { ...day, motion: { automotiveSeconds: 3600, cyclingSeconds: 0 } };
+  assert.deepEqual(checkProof(commute, steps, at), { ok: true });
 });
 
 test("parseProof rejects malformed input", () => {
