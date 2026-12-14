@@ -11,6 +11,8 @@ final class AppModel {
     private(set) var account: AccountInfo?
     var onboarded: Bool { didSet { UserDefaults.standard.set(onboarded, forKey: "onboarded") } }
     var pendingPairURL: URL?
+    /// Full-screen flows (the pool screen) hide the tab bar.
+    var tabBarHidden = false
     /// Pools committed from this phone that the server has not indexed yet.
     private(set) var pendingCommits: Set<Int> = []
 

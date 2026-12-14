@@ -39,10 +39,17 @@ enum AppTab: String, CaseIterable {
 
     var icon: String {
         switch self {
-        case .today: return "bolt.fill"
+        case .today: return "bolt"
         case .pools: return "square.3.layers.3d"
-        case .run: return "figure.run"
-        case .wallet: return "wallet.bifold.fill"
+        case .run: return "play"
+        case .wallet: return "wallet.bifold"
+        }
+    }
+
+    var selectedIcon: String {
+        switch self {
+        case .pools: return "square.3.layers.3d.top.filled"
+        default: return icon + ".fill"
         }
     }
 }
@@ -53,23 +60,21 @@ struct MainTabs: View {
     @State private var pairing: URL?
 
     var body: some View {
-        // The system tab bar picks up Liquid Glass on iOS 26 and later.
+        // The system tab bar stays hidden; OathTabBar floats over the tabs, which keep room for it.
         TabView(selection: $tab) {
-            TodayView(tab: $tab)
-                .tabItem { Label("Today", systemImage: AppTab.today.icon) }
-                .tag(AppTab.today)
-            NavigationStack { PoolsView() }
-                .tabItem { Label("Pools", systemImage: AppTab.pools.icon) }
-                .tag(AppTab.pools)
-            RunView()
-                .tabItem { Label("Run", systemImage: AppTab.run.icon) }
-                .tag(AppTab.run)
-            NavigationStack { WalletView() }
-                .tabItem { Label("Wallet", systemImage: AppTab.wallet.icon) }
-                .tag(AppTab.wallet)
+            TodayView(tab: $tab).tag(AppTab.today).modifier(TabPage())
+            NavigationStack { PoolsView() }.tag(AppTab.pools).modifier(TabPage())
+            RunView().tag(AppTab.run).modifier(TabPage())
+            NavigationStack { WalletView() }.tag(AppTab.wallet).modifier(TabPage())
         }
-        .tint(.signal)
-        .minimizingTabBar()
+        .overlay(alignment: .bottom) {
+            if !model.tabBarHidden {
+                OathTabBar(tab: $tab, overDark: tab == .run)
+                    .padding(.bottom, 2)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.4, bounce: 0.2), value: model.tabBarHidden)
         .onChange(of: model.pendingPairURL, initial: true) { _, url in
             if let url {
                 pairing = url
@@ -77,6 +82,19 @@ struct MainTabs: View {
             }
         }
         .sheet(item: $pairing) { url in PairConfirmView(url: url) }
+    }
+}
+
+/// Hides the system tab bar and keeps room at the bottom for OathTabBar.
+private struct TabPage: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar(.hidden, for: .tabBar)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: model.tabBarHidden ? 0 : OathTabBar.reservedHeight)
+            }
     }
 }
 

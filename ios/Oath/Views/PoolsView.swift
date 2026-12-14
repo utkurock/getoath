@@ -205,7 +205,8 @@ struct PoolDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
+        .onAppear { model.tabBarHidden = true }
+        .onDisappear { model.tabBarHidden = false }
         .animation(.spring(duration: 0.5, bounce: 0.35), value: model.isIn(pool))
         .sensoryFeedback(.success, trigger: model.isIn(pool)) { was, now in !was && now }
         .background(Color.white)

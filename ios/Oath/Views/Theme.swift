@@ -263,15 +263,6 @@ extension View {
             self
         }
     }
-
-    @ViewBuilder
-    func minimizingTabBar() -> some View {
-        if #available(iOS 26.0, *) {
-            tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            self
-        }
-    }
 }
 
 // MARK: Motion
