@@ -153,8 +153,8 @@ export function PoolDetail() {
               {error}
             </p>
           )}
-          <p className="muted" style={{ textAlign: "center", fontSize: 14, margin: "10px 0 0" }}>
-            Locked until settlement. No way out once you commit.
+          <p className="mono muted" style={{ textAlign: "center", fontSize: 10, margin: "12px 0 0" }}>
+            Locked until settlement · no way out
           </p>
         </div>
       </section>

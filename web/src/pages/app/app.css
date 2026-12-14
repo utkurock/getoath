@@ -305,6 +305,9 @@ table.pools .name {
 
 .outcomes p {
   margin-top: auto !important;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .outcomes h3 {

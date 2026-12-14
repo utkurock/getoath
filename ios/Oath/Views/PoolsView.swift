@@ -172,7 +172,7 @@ struct PoolDetailView: View {
                         OutcomeCard(
                             label: pool.goalText,
                             title: "Stake\nback",
-                            text: shareNow > 0 ? "Plus a share. Now +\(XLM.format(shareNow)) XLM." : "Plus a share of missed stakes.",
+                            text: "Plus a share of missed stakes.",
                             dark: true
                         )
                         .rise(0.2)
@@ -200,16 +200,6 @@ struct PoolDetailView: View {
         .background(Color.white)
     }
 
-    /// Share of missed stakes you would get if the day ended now with you finished.
-    private var shareNow: Decimal {
-        let inPool = model.isIn(pool)
-        let finishers = pool.finished + 1
-        let missed = max(pool.committed + (inPool ? 0 : 1) - finishers, 0)
-        let burned = pool.stakeXLM * Decimal(missed)
-        let afterFee = burned - burned * Decimal(pool.feeBps) / 10_000
-        return (afterFee / Decimal(finishers)).rounded(2)
-    }
-
     private var commitBar: some View {
         VStack(spacing: 10) {
             if model.isIn(pool) {
@@ -232,10 +222,9 @@ struct PoolDetailView: View {
                     .disabled(busy || !enough)
                     .opacity(enough ? 1 : 0.4)
             }
-            Text(!enough && !model.isIn(pool) && pool.status == .open && model.linked
-                 ? "Not enough XLM."
-                 : "Locked until settlement. No way out once you commit.")
-                .font(.inter(13))
+            Mono(!enough && !model.isIn(pool) && pool.status == .open && model.linked
+                 ? "Not enough XLM"
+                 : "Locked until settlement · no way out", size: 10)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 24)
@@ -270,7 +259,10 @@ private struct OutcomeCard: View {
             Mono(label, size: 10)
             Display(title, size: 38)
             Spacer(minLength: 0)
-            Text(text).font(.inter(14)).fixedSize(horizontal: false, vertical: true)
+            Text(text)
+                .font(.inter(15, .semibold))
+                .lineSpacing(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
