@@ -22,13 +22,13 @@ struct RunView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Spacer()
                     Display("No run\non the line.", size: 64)
-                    Text("Commit to a run pool first.")
+                    Text("Commit to a pool first.")
                     Spacer()
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(.white)
-                .background(Color.ink)
+                .background(Color.slab)
             }
         }
     }
@@ -65,12 +65,12 @@ struct RunView: View {
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .liquidGlass(in: Slant(inset: 8), tint: .ink.opacity(0.35))
+                        .liquidGlass(in: Slant(inset: 8), tint: .night.opacity(0.35))
                         Spacer()
                         Mono(rec.gpsLocked ? "GPS locked" : "Finding GPS")
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
-                            .liquidGlass(in: Slant(inset: 8), tint: .ink.opacity(0.35))
+                            .liquidGlass(in: Slant(inset: 8), tint: .night.opacity(0.35))
                     }
                     .glassGroup()
                     .padding(.horizontal, 16)
@@ -129,7 +129,7 @@ struct RunView: View {
         .animation(.spring(duration: 0.4, bounce: 0.3), value: rec.state)
         .sensoryFeedback(.impact(weight: .medium), trigger: rec.state)
         .foregroundStyle(.white)
-        .background(Color.ink)
+        .background(Color.slab)
         .task(id: pool.id) {
             // Share live progress with the web app while recording.
             while !Task.isCancelled {
@@ -141,11 +141,16 @@ struct RunView: View {
         }
         .ignoresSafeArea(edges: .top)
         }
-        .background(Color.ink)
-        .alert("Not there yet", isPresented: $shortAlert) {
-            Button("Keep going", role: .cancel) { rec.start() }
-        } message: {
-            Text("\(String(format: "%.2f", max(goal - rec.meters, 0) / 1000)) km to go.")
+        .background(Color.slab)
+        .sheet(isPresented: $shortAlert) {
+            BrandDialog(
+                title: "Not there\nyet.",
+                message: "\(String(format: "%.2f", max(goal - rec.meters, 0) / 1000)) km to go.",
+                action: "Keep going",
+                cancel: "Stay paused",
+                onAction: { rec.start() }
+            )
+            .brandSheet([.height(340)])
         }
         .sheet(item: $result) { ProofSheet(result: $0) }
     }
@@ -156,10 +161,10 @@ struct RunView: View {
         return HStack(spacing: 12) {
             if rec.state == .recording {
                 Button { rec.pause() } label: { ControlLabel("Pause") }
-                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
+                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
             } else {
                 Button { rec.start() } label: { ControlLabel(rec.startedAt == nil ? "Start" : "Resume") }
-                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
+                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
             }
             Button { finish(pool) } label: { ControlLabel(busy ? "Sending…" : "Finish") }
                 .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
@@ -200,14 +205,15 @@ private struct ProofSheet: View {
             Text(result.accepted
                  ? "Payout after 23:59 UTC."
                  : ServerMessages.text(for: result.reason ?? ""))
+                .font(.body(16))
             if let tx = result.txHash, let url = URL(string: "\(Config.explorerURL)/tx/\(tx)") {
-                Link("View on explorer", destination: url).font(.mono(13)).underline()
+                Link("View on explorer", destination: url).font(.mono(13)).underline().foregroundStyle(Color.ink)
             }
             Spacer()
             Button("Done") { dismiss() }.buttonStyle(SlantButtonStyle())
         }
         .padding(24)
-        .presentationDetents([.medium])
+        .brandSheet()
     }
 }
 

@@ -111,11 +111,11 @@ private struct OathCard: View {
             if !done {
                 if pool.isSteps {
                     Button(busy ? "Checking…" : "Prove steps") { proveSteps() }
-                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
+                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
                         .disabled(busy || steps < pool.goal)
                 } else {
                     Button(model.recorder.startedAt == nil ? "Start run" : "Resume run") { tab = .run }
-                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
+                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
                 }
             }
             if let message { Text(message).font(.body(13)) }
@@ -123,7 +123,7 @@ private struct OathCard: View {
         .foregroundStyle(.white)
         .padding(20)
         .padding(.bottom, 24)
-        .background(Color.ink, in: SlantBottom(drop: 24))
+        .background(Color.slab, in: SlantBottom(drop: 24))
         .onAppear { animateProgress() }
         .onChange(of: value) { animateProgress() }
         .task(id: pool.id) {
@@ -159,13 +159,13 @@ private struct EmptyOath: View {
     @Binding var tab: AppTab
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.ink
+            Color.slab
             Topo(seed: 6)
             VStack(alignment: .leading, spacing: 14) {
                 Mono("Today's oath").foregroundStyle(Color.mutedDark)
                 Display("Nothing on\nthe line.", size: 56, rise: true)
                 Button("See today's pools") { tab = .pools }
-                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink))
+                    .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
             }
             .foregroundStyle(.white)
             .padding(20)
@@ -268,7 +268,7 @@ private struct UpNext: View {
         }
         .padding(14)
         .frame(width: 140, height: 140, alignment: .topLeading)
-        .background(Color.white)
+        .background(Color.surface)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
     }
 }

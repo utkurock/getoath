@@ -1,13 +1,35 @@
 import SwiftUI
 
 extension Color {
-    static let ink = Color(red: 0.055, green: 0.055, blue: 0.055)
-    static let ink2 = Color(red: 0.11, green: 0.11, blue: 0.11)
-    static let paper = Color(red: 0.945, green: 0.941, blue: 0.929)
-    static let paper2 = Color(red: 0.9, green: 0.898, blue: 0.882)
-    static let line = Color(red: 0.84, green: 0.835, blue: 0.82)
+    /// Text, strokes and inverted fills: near-black in light mode, paper in dark mode.
+    static let ink = Color(light: 0x0E0E0E, dark: 0xF1F0ED)
+    /// Page ground.
+    static let paper = Color(light: 0xF1F0ED, dark: 0x0A0A0A)
+    /// Cards and sheets that sit on the page.
+    static let surface = Color(light: 0xFFFFFF, dark: 0x101010)
+    static let paper2 = Color(light: 0xE6E5E1, dark: 0x232323)
+    static let line = Color(light: 0xD6D5D1, dark: 0x2B2B2B)
+    /// The dark slab behind topo headers. It stays dark in both modes, a step above the page in dark mode.
+    static let slab = Color(light: 0x0E0E0E, dark: 0x1E1E1E)
+    /// Near-black that never changes, for text on white buttons over a slab.
+    static let night = Color(hex: 0x0E0E0E)
     static let signal = Color(red: 1, green: 0.29, blue: 0.11)
     static let mutedDark = Color(white: 0.55)
+
+    init(hex: UInt32) {
+        self.init(uiColor: UIColor(hex: hex))
+    }
+
+    init(light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
 }
 
 extension Font {
@@ -100,7 +122,7 @@ struct SlantBottom: Shape {
 
 struct SlantButtonStyle: ButtonStyle {
     var background: Color = .ink
-    var foreground: Color = .white
+    var foreground: Color = .paper
     var height: CGFloat = 64
 
     func makeBody(configuration: Configuration) -> some View {

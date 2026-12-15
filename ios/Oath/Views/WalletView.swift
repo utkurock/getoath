@@ -6,7 +6,7 @@ struct WalletView: View {
     @State private var message: String?
     @State private var scanning = false
     @State private var showSecret = false
-    @State private var confirmSignOut = false
+    @State private var options = false
 
     var body: some View {
         ScrollView {
@@ -47,23 +47,27 @@ struct WalletView: View {
         }
         .background(Color.paper)
         .refreshable { await model.refresh() }
-        .sheet(isPresented: $scanning) {
-            ScannerView { code in
+        .fullScreenCover(isPresented: $scanning) {
+            ScanSheet { code in
                 scanning = false
                 if let url = URL(string: code) { model.pendingPairURL = url }
             }
         }
-        .confirmationDialog("Remove wallet?", isPresented: $confirmSignOut, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) { model.signOut() }
-        } message: {
-            Text("Without a copy of the key, the account is lost.")
+        .sheet(isPresented: $options) {
+            WalletOptions(
+                linked: model.linked,
+                secretShown: showSecret,
+                onSecret: { showSecret.toggle() },
+                onUnlink: { run { try await model.unlinkDevice() } },
+                onRemove: { model.signOut() }
+            )
         }
     }
 
     /// Balance, address and the two everyday actions, on the brand's dark card.
     private var balanceCard: some View {
         ZStack(alignment: .topLeading) {
-            Color.ink
+            Color.slab
             Topo(seed: 7, opacity: 0.1)
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
@@ -95,7 +99,7 @@ struct WalletView: View {
                 }
                 HStack(spacing: 10) {
                     Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
-                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .ink, height: 48))
+                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .night, height: 48))
                     Button("Link web") { scanning = true }
                         .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
                 }
@@ -111,14 +115,18 @@ struct WalletView: View {
     private var summary: some View {
         HStack(spacing: 0) {
             stat("In play", model.inPlay, color: .ink)
-            Divider().frame(height: 40)
+            rule
             stat("Won", model.won, color: .signal, sign: "+")
-            Divider().frame(height: 40)
+            rule
             stat("Burned", model.burned, color: .ink, sign: model.burned > 0 ? "−" : "")
         }
         .padding(.vertical, 14)
-        .background(Color.white)
+        .background(Color.surface)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+    }
+
+    private var rule: some View {
+        Rectangle().fill(Color.line).frame(width: 1, height: 40)
     }
 
     private func stat(_ label: String, _ value: Decimal, color: Color, sign: String = "") -> some View {
@@ -143,16 +151,7 @@ struct WalletView: View {
     }
 
     private var menu: some View {
-        Menu {
-            if model.linked {
-                Button("Unlink this phone", systemImage: "iphone.slash", role: .destructive) {
-                    run { try await model.unlinkDevice() }
-                }
-            }
-            Button(showSecret ? "Hide secret key" : "Show secret key", systemImage: "key") { showSecret.toggle() }
-            Divider()
-            Button("Remove wallet", systemImage: "trash", role: .destructive) { confirmSignOut = true }
-        } label: {
+        Button { options = true } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Color.ink)
@@ -188,8 +187,9 @@ struct PairConfirmView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Display("Link\nweb app?", size: 64)
-            if let state { Text(state).font(.body(13)) }
+            Display("Link\nweb app?", size: 64, rise: true)
+            Mono(state ?? "The web follows this phone's pools", size: 10)
+                .foregroundStyle(state == nil ? Color.mutedDark : Color.signal)
             Spacer()
             Button(busy ? "Linking…" : "Link") {
                 busy = true
@@ -205,10 +205,10 @@ struct PairConfirmView: View {
             }
             .buttonStyle(SlantButtonStyle())
             .disabled(busy || model.address == nil)
-            Button("Cancel") { dismiss() }.frame(maxWidth: .infinity)
+            Button("Cancel") { dismiss() }.buttonStyle(QuietButtonStyle())
         }
         .padding(24)
-        .presentationDetents([.medium])
+        .brandSheet()
     }
 }
 
@@ -260,5 +260,81 @@ private struct ActivityRow: View {
         if item.kind == .burned { return "Lost" }
         let sign = item.amount > 0 ? "+" : "−"
         return "\(sign)\(XLM.format(abs(item.amount)))"
+    }
+}
+
+/// Wallet settings in the brand's own sheet, with the remove step inside it.
+private struct WalletOptions: View {
+    let linked: Bool
+    let secretShown: Bool
+    let onSecret: () -> Void
+    let onUnlink: () -> Void
+    let onRemove: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
+    @State private var confirmRemove = false
+
+    var body: some View {
+        Group {
+            if confirmRemove {
+                BrandDialog(
+                    title: "Remove\nwallet?",
+                    message: "Without a copy of the key, the account is lost.",
+                    action: "Remove",
+                    destructive: true,
+                    onAction: onRemove,
+                    onCancel: { withAnimation(.snappy) { confirmRemove = false } }
+                )
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                list.transition(.move(edge: .leading).combined(with: .opacity))
+            }
+        }
+        .brandSheet([.height(470)])
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Display("Options", size: 44).padding(.bottom, 12)
+            row(secretShown ? "Hide secret key" : "Show secret key", icon: "key.fill") {
+                onSecret()
+                dismiss()
+            }
+            if linked {
+                row("Unlink this phone", icon: "iphone.slash") {
+                    onUnlink()
+                    dismiss()
+                }
+            }
+            row("Remove wallet", icon: "trash.fill", danger: true) {
+                withAnimation(.snappy) { confirmRemove = true }
+            }
+            Mono("Appearance", size: 10)
+                .foregroundStyle(.secondary)
+                .padding(.top, 20)
+                .padding(.bottom, 8)
+            SlantPicker(options: Appearance.allCases.map { ($0, $0.rawValue) }, selection: $appearance)
+        }
+        .padding(24)
+    }
+
+    private func row(_ title: String, icon: String, danger: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(danger ? Color.white : Color.ink)
+                    .frame(width: 40, height: 36)
+                    .background(danger ? Color.signal : Color.paper2, in: Slant(inset: 7))
+                Text(title).font(.body(16, .semibold))
+                    .foregroundStyle(danger ? Color.signal : Color.ink)
+                Spacer()
+                Image(systemName: "arrow.right").font(.system(size: 13, weight: .bold)).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

@@ -32,7 +32,7 @@ struct OathTabBar: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.8)))
                         }
                     }
-                    .foregroundStyle(selected || overDark ? Color.white : Color.ink)
+                    .foregroundStyle(overDark ? Color.white : selected ? Color.paper : Color.ink)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
                     .background {
@@ -51,7 +51,7 @@ struct OathTabBar: View {
             }
         }
         .padding(6)
-        .liquidGlass(in: Slant(inset: 16), tint: overDark ? Color.black.opacity(0.35) : Color.white.opacity(0.25))
+        .liquidGlass(in: Slant(inset: 16), tint: overDark ? Color.night.opacity(0.35) : Color.paper.opacity(0.25))
         .overlay(Slant(inset: 16).stroke(overDark ? Color.white.opacity(0.12) : Color.ink.opacity(0.08), lineWidth: 1))
         .shadow(color: .black.opacity(overDark ? 0.4 : 0.12), radius: 18, y: 8)
         .padding(.horizontal, 14)

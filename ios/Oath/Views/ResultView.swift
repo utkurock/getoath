@@ -14,7 +14,7 @@ struct ResultSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
-                Color.ink
+                Color.slab
                 Topo(seed: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     Mono("\(entry.pool.name) · settled")
@@ -42,7 +42,7 @@ struct ResultSummary: View {
             }
             .padding(16)
         }
-        .background(Color.white)
+        .background(Color.surface)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
         .onAppear {
             let target = NSDecimalNumber(decimal: kept ? bonus : entry.pool.stakeXLM).doubleValue

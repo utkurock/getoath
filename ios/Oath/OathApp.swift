@@ -15,6 +15,7 @@ struct OathApp: App {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
 
     var body: some View {
         Group {
@@ -25,6 +26,8 @@ struct RootView: View {
             }
         }
         .font(.body(16))
+        .tint(Color.ink)
+        .preferredColorScheme(appearance.scheme)
         .task {
             while !Task.isCancelled {
                 await model.refresh()

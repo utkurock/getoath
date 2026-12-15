@@ -6,7 +6,6 @@ struct OnboardingView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var importing = false
-    @State private var seed = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,14 +14,13 @@ struct OnboardingView: View {
             default: dataStep
             }
         }
-        .background(Color.white)
+        .background(Color.surface)
         .onAppear { if model.keyPair != nil { step = 2 } }
-        .alert("Import secret key", isPresented: $importing) {
-            SecureField("S…", text: $seed)
-            Button("Import") { run { try await model.importWallet(seed: seed); step = 2 } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Testnet only.")
+        .sheet(isPresented: $importing) {
+            ImportKeySheet { seed in
+                try await model.importWallet(seed: seed)
+                step = 2
+            }
         }
     }
 
@@ -38,7 +36,7 @@ struct OnboardingView: View {
     private var walletStep: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .topLeading) {
-                Color.ink
+                Color.slab
                 Topo()
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
@@ -69,14 +67,13 @@ struct OnboardingView: View {
                 .disabled(busy)
                 .rise(0.5)
                 Button("Import secret key") { importing = true }
-                    .font(.body(16, .semibold))
-                    .underline()
-                    .foregroundStyle(Color.ink)
+                    .buttonStyle(QuietButtonStyle())
                 if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
         }
         .ignoresSafeArea(edges: .top)
+        .statusBarHidden()
     }
 
     private var dataStep: some View {
@@ -84,7 +81,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
                     if model.keyPair == nil {
-                        Button { step = 1 } label: { Image(systemName: "chevron.left").font(.title2) }
+                        BackChip { step = 1 }
                     }
                     Spacer()
                     Mono("Step 02 / 03")
@@ -120,10 +117,7 @@ struct OnboardingView: View {
                 .buttonStyle(SlantButtonStyle())
                 .disabled(busy)
                 Button("Not now, just browse pools") { model.onboarded = true }
-                    .font(.body(16, .semibold))
-                    .underline()
-                    .frame(maxWidth: .infinity)
-                    .foregroundStyle(Color.ink)
+                    .buttonStyle(QuietButtonStyle())
                 if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
             }
             .padding(24)
@@ -155,7 +149,7 @@ private struct PermissionRow: View {
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: icon)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.paper)
                 .frame(width: 44, height: 44)
                 .background(Color.ink, in: Slant(inset: 8))
             VStack(alignment: .leading, spacing: 2) {
@@ -185,5 +179,53 @@ private struct BurnStripe: View {
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.8).delay(0.45)) { lit = true }
             }
+    }
+}
+
+/// Paste a testnet secret key to bring an existing account.
+private struct ImportKeySheet: View {
+    let onImport: (String) async throws -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var seed = ""
+    @State private var busy = false
+    @State private var error: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Display("Import\nkey", size: 56, rise: true)
+            SecureField("S…", text: $seed)
+                .font(.mono(15))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($focused)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+                .background(Color.surface)
+                .overlay(Rectangle().stroke(focused ? Color.signal : Color.ink, lineWidth: 2))
+            Mono(error ?? "Testnet only · stays on this phone", size: 10)
+                .foregroundStyle(error == nil ? Color.mutedDark : Color.signal)
+            Spacer(minLength: 8)
+            Button(busy ? "Importing…" : "Import") {
+                busy = true
+                error = nil
+                Task {
+                    do {
+                        try await onImport(seed.trimmingCharacters(in: .whitespacesAndNewlines))
+                        dismiss()
+                    } catch {
+                        self.error = error.localizedDescription
+                    }
+                    busy = false
+                }
+            }
+            .buttonStyle(SlantButtonStyle())
+            .disabled(busy || seed.isEmpty)
+            .opacity(seed.isEmpty ? 0.4 : 1)
+            Button("Cancel") { dismiss() }.buttonStyle(QuietButtonStyle())
+        }
+        .padding(24)
+        .onAppear { focused = true }
+        .brandSheet([.large])
     }
 }

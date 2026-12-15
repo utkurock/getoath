@@ -21,13 +21,14 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        view.backgroundColor = .clear
         guard let device = AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else {
             let label = UILabel()
-            label.text = "Camera unavailable"
-            label.textColor = .white
+            label.text = "CAMERA UNAVAILABLE"
+            label.font = UIFont(name: "IBMPlexMono-Regular", size: 12)
+            label.textColor = UIColor(white: 0.55, alpha: 1)
             label.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(label)
             NSLayoutConstraint.activate([label.centerXAnchor.constraint(equalTo: view.centerXAnchor),

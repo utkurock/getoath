@@ -21,7 +21,7 @@ struct PoolsView: View {
             }
             .padding(20)
         }
-        .background(Color.white)
+        .background(Color.surface)
         .navigationDestination(for: Pool.self) { PoolDetailView(pool: $0) }
         .refreshable { await model.refresh() }
     }
@@ -44,7 +44,7 @@ private struct PoolCard: View {
                 Display(pool.badge, size: 56)
                 Mono(pool.goalText, size: 11)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(committed ? Color.white : Color.paper)
             .padding(14)
             .frame(width: 140, alignment: .leading)
             .frame(maxHeight: .infinity)
@@ -62,7 +62,7 @@ private struct PoolCard: View {
                 }
                 if committed {
                     Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 11)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.paper)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Color.ink, in: Slant(inset: 6))
@@ -106,17 +106,11 @@ struct PoolDetailView: View {
         ScrollView {
             VStack(spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    Color.ink
+                    Color.slab
                     Topo(seed: 2)
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Button { dismiss() } label: {
-                                Image(systemName: "arrow.left")
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundStyle(.white)
-                                    .glassChip(dark: true)
-                            }
-                                .accessibilityLabel("Back")
+                            BackChip(dark: true) { dismiss() }
                             Spacer()
                             Mono("Closes 23:59")
                         }
@@ -168,11 +162,13 @@ struct PoolDetailView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { commitBar }
         .ignoresSafeArea(edges: .top)
         .toolbar(.hidden, for: .navigationBar)
+        // Full-bleed dark header: the status bar would sit unreadable on it in light mode.
+        .statusBarHidden()
         .onAppear { model.tabBarHidden = true }
         .onDisappear { model.tabBarHidden = false }
         .animation(.spring(duration: 0.5, bounce: 0.35), value: model.isIn(pool))
         .sensoryFeedback(.success, trigger: model.isIn(pool)) { was, now in !was && now }
-        .background(Color.white)
+        .background(Color.surface)
     }
 
     private var commitBar: some View {
@@ -206,7 +202,7 @@ struct PoolDetailView: View {
         .padding(.top, 14)
         .padding(.bottom, 4)
         .background(alignment: .top) {
-            LinearGradient(colors: [.white.opacity(0), .white], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [Color.surface.opacity(0), Color.surface], startPoint: .top, endPoint: .center)
                 .padding(.top, -24)
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -241,12 +237,12 @@ private struct OutcomeCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
-        .foregroundStyle(dark ? Color.white : Color.ink)
+        .foregroundStyle(dark ? Color.paper : Color.ink)
         .background {
             if dark {
                 Color.ink
             } else {
-                Hatch().background(Color.white)
+                Hatch().background(Color.surface)
             }
         }
         .overlay(Rectangle().stroke(Color.ink, lineWidth: dark ? 0 : 2))
