@@ -32,12 +32,70 @@
   --muted: #6b6b6b;
   --muted-dark: #8d8d8d;
   --signal: #ff4a1c;
+  /* Cards and pages that sit under the ink. */
+  --surface: #ffffff;
+  /* Text on an ink fill. */
+  --on-ink: #ffffff;
+  /* The dark slab behind topo sections; dark in both themes. */
+  --slab: #0e0e0e;
+  /* Near-black that never changes, for text on white buttons over a slab. */
+  --night: #0e0e0e;
+  --error-bg: #ffe4dc;
+  --error-fg: #8a1d00;
+  color-scheme: light;
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Jeko", "Poppins", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --slant: 14px;
+}
+
+/* Dark theme: follows the system unless the reader picked one (data-theme on <html>). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #f1f0ed;
+    --paper: #0a0a0a;
+    --paper-2: #232323;
+    --line: #2b2b2b;
+    --muted: #8d8d8d;
+    --surface: #101010;
+    --on-ink: #0e0e0e;
+    --slab: #1e1e1e;
+    --ink-2: #333333;
+    --ink-3: #3a3a3a;
+    --error-bg: #3a1408;
+    --error-fg: #ffb39c;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ink: #f1f0ed;
+  --paper: #0a0a0a;
+  --paper-2: #232323;
+  --line: #2b2b2b;
+  --muted: #8d8d8d;
+  --surface: #101010;
+  --on-ink: #0e0e0e;
+  --slab: #1e1e1e;
+  --ink-2: #333333;
+  --ink-3: #3a3a3a;
+  --error-bg: #3a1408;
+  --error-fg: #ffb39c;
+  color-scheme: dark;
+}
+
+/* Product mockups keep the light palette in either theme. */
+.mock-light {
+  --ink: #0e0e0e;
+  --paper: #f1f0ed;
+  --paper-2: #e6e5e1;
+  --line: #d6d5d1;
+  --muted: #6b6b6b;
+  --surface: #ffffff;
+  --on-ink: #ffffff;
+  --slab: #0e0e0e;
 }
 
 *,
@@ -49,7 +107,7 @@
 html,
 body {
   margin: 0;
-  background: var(--white);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--body);
   font-size: 16px;
@@ -125,7 +183,7 @@ button {
 /* ---- surfaces ------------------------------------------------------------ */
 
 .dark {
-  background: var(--ink);
+  background: var(--slab);
   color: var(--white);
 }
 
@@ -163,7 +221,7 @@ button {
   letter-spacing: 0.01em;
   clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
   background: var(--ink);
-  color: var(--white);
+  color: var(--on-ink);
   transition: transform 0.12s ease, background 0.12s ease;
 }
 
@@ -179,7 +237,7 @@ button {
 
 .btn.light {
   background: var(--white);
-  color: var(--ink);
+  color: var(--night);
 }
 
 .btn.ghost {
@@ -212,7 +270,7 @@ button {
   gap: 10px;
   padding: 8px 14px;
   border: 2px solid var(--ink);
-  background: var(--white);
+  background: var(--surface);
 }
 
 .chip .dot,
@@ -228,7 +286,7 @@ button {
   display: inline-block;
   padding: 4px 10px;
   background: var(--ink);
-  color: var(--white);
+  color: var(--on-ink);
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -242,8 +300,8 @@ button {
 }
 
 .notice.error {
-  background: #ffe4dc;
-  color: #8a1d00;
+  background: var(--error-bg);
+  color: var(--error-fg);
 }
 
 .sr-only {
@@ -253,4 +311,38 @@ button {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---- theme switch -------------------------------------------------------- */
+
+.theme-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.theme-switch button {
+  min-width: 72px;
+  padding: 7px 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  background: var(--paper-2);
+  color: var(--ink);
+}
+
+.theme-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.dark .theme-switch button {
+  background: var(--ink-3);
+  color: var(--white);
+}
+
+.dark .theme-switch button[aria-pressed="true"] {
+  background: var(--white);
+  color: var(--night);
 }

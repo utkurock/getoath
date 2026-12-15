@@ -101,7 +101,7 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
   }, [pairing, onPaired, navigate]);
 
   return (
-    <div className="split-screen bleed" style={{ background: "var(--white)" }}>
+    <div className="split-screen bleed" style={{ background: "var(--surface)" }}>
       <section className="left dark">
         <Topo />
         <div style={{ position: "relative", marginTop: "auto", marginBottom: "auto" }}>

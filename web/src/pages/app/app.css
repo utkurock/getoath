@@ -35,7 +35,7 @@
 
 .side nav a.active {
   background: var(--white);
-  color: var(--ink);
+  color: var(--night);
   clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   margin-right: 14px;
 }
@@ -104,7 +104,7 @@
 }
 
 .panel {
-  background: var(--white);
+  background: var(--surface);
   border: 2px solid var(--ink);
   padding: 20px;
 }
@@ -141,7 +141,7 @@
 }
 
 .table-panel {
-  background: var(--white);
+  background: var(--surface);
   border: 2px solid var(--ink);
 }
 
@@ -169,7 +169,7 @@ table.pools {
 
 table.pools th {
   background: var(--ink);
-  color: var(--white);
+  color: var(--on-ink);
   font-family: var(--mono);
   font-weight: 400;
   font-size: 11px;
@@ -302,12 +302,18 @@ table.pools .name {
   position: sticky;
   bottom: 0;
   padding: 24px 0 16px;
-  background: linear-gradient(to bottom, rgba(241, 240, 237, 0), var(--paper) 30%);
+  background: linear-gradient(to bottom, transparent, var(--paper) 30%);
 }
 
 .hatched {
   border: 2px solid var(--ink);
-  background: repeating-linear-gradient(-55deg, var(--white) 0 9px, #e3e3e3 9px 10px);
+  background: repeating-linear-gradient(-55deg, var(--surface) 0 9px, var(--line) 9px 10px);
+}
+
+/* The good outcome is an inverted card, like on the phone. */
+.outcomes > .dark {
+  background: var(--ink);
+  color: var(--on-ink);
 }
 
 .week {
@@ -328,11 +334,11 @@ table.pools .name {
 }
 
 .week .burned {
-  background: repeating-linear-gradient(-55deg, var(--white) 0 5px, var(--ink) 5px 7px);
+  background: repeating-linear-gradient(-55deg, var(--surface) 0 5px, var(--ink) 5px 7px);
 }
 
 .week .pending {
-  background: linear-gradient(to top, var(--signal) var(--fill, 50%), var(--white) var(--fill, 50%));
+  background: linear-gradient(to top, var(--signal) var(--fill, 50%), var(--surface) var(--fill, 50%));
   outline: 2px solid var(--ink);
   outline-offset: -2px;
 }

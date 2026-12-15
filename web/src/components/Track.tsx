@@ -47,7 +47,7 @@ export function Track({ progress, children }: { progress: number; children?: Rea
           </g>
         ))}
         <rect x={W / 2 - L / 2 - 3} y={H / 2 - LANES[2]! - 6} width={6} height={LANES[2]! - LANES[0]! + 12} fill="var(--signal)" />
-        <circle cx={dot.x} cy={dot.y} r={11} fill="var(--signal)" stroke="var(--ink)" strokeWidth={3} />
+        <circle cx={dot.x} cy={dot.y} r={11} fill="var(--signal)" stroke="var(--slab)" strokeWidth={3} />
       </svg>
       <div
         style={{

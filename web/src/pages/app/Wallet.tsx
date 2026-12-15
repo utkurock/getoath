@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { config } from "../../lib/config";
 import { xlm } from "../../lib/format";
 import { fundWithFriendbot } from "../../lib/stellar";
+import { ThemeSwitch } from "../../lib/theme";
 import { useWallet } from "../../lib/wallet";
 import { PageHead } from "./shared";
 
@@ -58,6 +59,10 @@ export function Wallet() {
             </a>
           </div>
           {message && <p className="notice">{message}</p>}
+        </section>
+        <section className="panel" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div className="mono muted">Appearance</div>
+          <ThemeSwitch />
         </section>
         <button
           className="link muted"

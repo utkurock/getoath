@@ -9,6 +9,7 @@ import { config } from "../lib/config";
 import { clock, goalBadge, xlmShort } from "../lib/format";
 import { nextClose, useNow } from "../lib/hooks";
 import { useCountUp, useInView, useReveal } from "../lib/motion";
+import { ThemeSwitch } from "../lib/theme";
 import "./landing.css";
 
 // Example pool used to explain the split.
@@ -291,6 +292,7 @@ export function Landing() {
           </div>
           <div className="footer mono">
             <span>OATH · built on Stellar · testnet</span>
+            <ThemeSwitch />
             <span>
               <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> ·{" "}
               <a href="mailto:hello@getoath.run">Contact</a>

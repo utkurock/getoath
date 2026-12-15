@@ -10,6 +10,7 @@ export function PhoneFrame({ children, dark = true, style }: { children: ReactNo
   return (
     <div
       aria-hidden="true"
+      className="mock-light"
       style={{
         containerType: "inline-size",
         width: "100%",

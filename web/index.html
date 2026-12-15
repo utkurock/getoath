@@ -10,6 +10,13 @@
     <meta property="og:url" content="https://getoath.run" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>OATH · Run it or burn it.</title>
+    <script>
+      // Apply a saved theme before first paint.
+      try {
+        const theme = localStorage.getItem("oath-theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

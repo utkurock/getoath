@@ -97,7 +97,7 @@
   padding: 28px 0 0;
   aspect-ratio: 5 / 6;
   overflow: hidden;
-  background: linear-gradient(115deg, var(--paper-2) 62%, var(--ink) 62%);
+  background: linear-gradient(115deg, var(--paper-2) 62%, var(--night) 62%);
 }
 
 .step-art > * {
@@ -448,7 +448,7 @@
 .ticker-dot {
   width: 12px;
   height: 9px;
-  background: var(--ink);
+  background: var(--night);
   clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
 }
 

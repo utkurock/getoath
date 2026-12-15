@@ -74,7 +74,7 @@ function Connect() {
   }
 
   return (
-    <div className="split-screen" style={{ background: "var(--white)" }}>
+    <div className="split-screen" style={{ background: "var(--surface)" }}>
       <section className="left dark">
         <Topo />
         <div style={{ position: "relative" }}>
