@@ -38,15 +38,22 @@ extension Font {
         .custom("BarlowCondensed-ExtraBoldItalic", fixedSize: size)
     }
 
-    /// Poppins, for body copy.
+    /// Jeko for body copy when its files are bundled (they are licensed separately), Poppins otherwise.
     static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        let name = switch weight {
-        case .semibold, .bold, .heavy, .black: "Poppins-SemiBold"
-        case .medium: "Poppins-Medium"
-        default: "Poppins-Regular"
+        let strong = [.semibold, .bold, .heavy, .black].contains(weight)
+        let name = if hasJeko {
+            strong ? "Jeko-Bold" : "JekoDEMO-Medium"
+        } else {
+            switch weight {
+            case .semibold, .bold, .heavy, .black: "Poppins-SemiBold"
+            case .medium: "Poppins-Medium"
+            default: "Poppins-Regular"
+            }
         }
         return .custom(name, size: size, relativeTo: .body)
     }
+
+    private static let hasJeko = UIFont(name: "Jeko-Bold", size: 12) != nil && UIFont(name: "JekoDEMO-Medium", size: 12) != nil
 
     /// IBM Plex Mono, for labels and numbers.
     static func mono(_ size: CGFloat = 12, _ weight: Font.Weight = .regular) -> Font {

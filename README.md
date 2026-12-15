@@ -54,6 +54,9 @@ cd ../web && npm install && npm run dev
 The iPhone app reads `OATH_API_URL` and `OATH_POOL_CONTRACT_ID` from the target's build settings.
 Open `ios/Oath.xcodeproj`, set your team for signing, and run on a device with Apple Health.
 
+Body copy is set in Jeko, which is licensed separately and not in this repository. With a licence, place
+`Jeko-Medium.otf` and `Jeko-Bold.ttf` in `ios/Oath/Fonts/` and `web/public/fonts/`; without them both apps fall back to Poppins.
+
 ## Deployment
 
 | Host                | Serves                                       |

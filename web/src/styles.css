@@ -6,6 +6,21 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
+/* Jeko is licensed separately and served from public/fonts when present; Poppins covers the rest. */
+@font-face {
+  font-family: "Jeko";
+  src: url("/fonts/Jeko-Medium.otf") format("opentype");
+  font-weight: 100 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Jeko";
+  src: url("/fonts/Jeko-Bold.ttf") format("truetype");
+  font-weight: 600 900;
+  font-display: swap;
+}
+
 :root {
   --ink: #0e0e0e;
   --ink-2: #1c1c1c;
@@ -19,7 +34,7 @@
   --signal: #ff4a1c;
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --body: "Poppins", system-ui, sans-serif;
+  --body: "Jeko", "Poppins", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --slant: 14px;

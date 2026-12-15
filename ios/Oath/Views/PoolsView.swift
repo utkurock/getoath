@@ -232,7 +232,7 @@ private struct OutcomeCard: View {
             Spacer(minLength: 0)
             Text(text)
                 .font(.body(15, .semibold))
-                .lineSpacing(1)
+                .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)

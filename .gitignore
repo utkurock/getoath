@@ -28,3 +28,7 @@ build/
 
 # Local tooling
 .claude/
+
+# Licensed fonts, kept local
+ios/Oath/Fonts/Jeko-*
+web/public/fonts/Jeko-*
