@@ -62,9 +62,43 @@ export async function nativeBalance(address: string): Promise<string | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Could not load balance.");
   const body = (await res.json()) as { balances: { asset_type: string; balance: string }[] };
-  const native = body.balances.find((b) => b.asset_type === "native")?.balance ?? "0";
-  const [whole = "0", frac = ""] = native.split(".");
-  return (BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0").slice(0, 7))).toString();
+  return toStroops(body.balances.find((b) => b.asset_type === "native")?.balance ?? "0").toString();
+}
+
+/** Horizon's decimal XLM ("12.5000000") in stroops. */
+function toStroops(amount: string): bigint {
+  const [whole = "0", frac = ""] = amount.split(".");
+  return BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0").slice(0, 7));
+}
+
+export interface Transfer {
+  id: string;
+  kind: "funded" | "received" | "sent";
+  /** Unix seconds. */
+  date: number;
+  /** Signed change in stroops. */
+  amount: bigint;
+}
+
+/** Plain XLM movements on the account (funding and payments), newest first. */
+export async function transfers(address: string): Promise<Transfer[]> {
+  const res = await fetch(`${config.horizonUrl}/accounts/${address}/operations?order=desc&limit=30`);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error("Could not load activity.");
+  const body = (await res.json()) as {
+    _embedded: {
+      records: { id: string; type: string; created_at: string; amount?: string; starting_balance?: string; to?: string; asset_type?: string }[];
+    };
+  };
+  return body._embedded.records.flatMap((r): Transfer[] => {
+    const date = Math.floor(Date.parse(r.created_at) / 1000);
+    if (r.type === "create_account") return [{ id: r.id, kind: "funded", date, amount: toStroops(r.starting_balance ?? "0") }];
+    if (r.type === "payment" && r.asset_type === "native") {
+      const amount = toStroops(r.amount ?? "0");
+      return r.to === address ? [{ id: r.id, kind: "received", date, amount }] : [{ id: r.id, kind: "sent", date, amount: -amount }];
+    }
+    return [];
+  });
 }
 
 export async function fundWithFriendbot(address: string): Promise<void> {

@@ -293,6 +293,292 @@ table.pools .name {
   margin: 12px 0;
 }
 
+/* ---- today ---------------------------------------------------------------- */
+
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.today-side {
+  display: grid;
+  gap: 24px;
+}
+
+.pulse {
+  display: grid;
+  gap: 14px;
+}
+
+.pulse-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pulse-head .display {
+  font-size: 48px;
+}
+
+.result-card {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.result-head {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 20px 50px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 30px), 0 100%);
+}
+
+.result-body {
+  padding: 4px 16px 16px;
+}
+
+.result-body .kv {
+  border-top: 0;
+  margin-top: 6px;
+}
+
+.up-next {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.up-next::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-pool {
+  flex: 0 0 150px;
+  height: 150px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.mini-pool:hover,
+.pool-card:hover {
+  transform: translateX(3px);
+}
+
+.mini-pool .foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+
+.live-blink {
+  animation: live-blink 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes live-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* ---- pools ---------------------------------------------------------------- */
+
+.pool-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+}
+
+.pool-card {
+  display: flex;
+  min-height: 112px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.pool-card .badge {
+  flex: 0 0 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 14px;
+  background: var(--ink);
+  color: var(--on-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%);
+}
+
+.pool-card.in .badge {
+  background: var(--signal);
+  color: var(--white);
+}
+
+.pool-card .badge .display {
+  font-size: 56px;
+}
+
+.pool-card .badge .mono {
+  font-size: 11px;
+}
+
+.pool-card .info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px;
+}
+
+.pool-card .title {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pool-card .title .display {
+  font-size: 28px;
+}
+
+.pool-card .mono {
+  font-size: 11px;
+}
+
+.pool-card .strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---- wallet --------------------------------------------------------------- */
+
+.wallet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  max-width: 1080px;
+}
+
+.balance-card {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 20px 34px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), 0 100%);
+}
+
+.balance-card .address {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--white);
+}
+
+.balance-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.balance-actions .btn {
+  padding: 0 12px;
+}
+
+.signal-tag {
+  background: var(--signal);
+  color: var(--white);
+}
+
+.wallet-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 14px 0;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  text-align: center;
+}
+
+.wallet-summary > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.wallet-summary .display {
+  font-size: 28px;
+}
+
+.wallet-summary .mono {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activity li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.activity li b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.activity li .mono {
+  display: block;
+  font-size: 10px;
+}
+
+.activity-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--paper-2);
+  color: var(--ink);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+.activity-icon.payout {
+  background: var(--signal);
+  color: var(--white);
+}
+
+.activity-icon.burned {
+  color: var(--signal);
+}
+
+.activity .amount {
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .show-sm {
   display: none;
 }
@@ -418,6 +704,10 @@ table.pools .name {
   .outcomes h3 {
     font-size: 32px;
   }
+  .today-grid,
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .outcomes > div {
     min-height: 0;
   }
@@ -436,4 +726,12 @@ table.pools .name {
     flex-direction: column;
     align-items: start;
   }
+}
+
+.btn.in-pool {
+  cursor: default;
+}
+
+.btn.in-pool:hover {
+  transform: none;
 }

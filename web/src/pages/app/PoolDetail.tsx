@@ -45,17 +45,18 @@ export function PoolDetail() {
   let action;
   if (entry || txHash) {
     action = (
-      <p className="notice">
-        You're in.
+      <>
+        <div className="btn block signal in-pool" role="status">
+          You're in
+        </div>
         {txHash && (
-          <>
-            {" "}
+          <p className="mono" style={{ textAlign: "center", margin: "12px 0 0", fontSize: 11 }}>
             <a className="link" href={`${config.explorer}/tx/${txHash}`} target="_blank" rel="noreferrer">
               View transaction
             </a>
-          </>
+          </p>
         )}
-      </p>
+      </>
     );
   } else if (!open) {
     action = <p className="notice">{p.status === "upcoming" ? "Not open yet." : "Closed."}</p>;
@@ -93,9 +94,11 @@ export function PoolDetail() {
     <div style={{ maxWidth: 760 }}>
       <section className="commit-hero dark">
         <Topo seed={2} />
-        <div className="mono" style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 16 }}>
-          <Link to="/app/pools" style={{ textDecoration: "none" }} aria-label="Back to pools">
-            ←
+        <div className="mono" style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16 }}>
+          <Link className="chip on-dark" to="/app/pools" aria-label="Back to pools">
+            <svg viewBox="0 0 12 20" width="9" height="15" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 2 2 10l8 8" />
+            </svg>
           </Link>
           <span>
             {open ? `Closes 23:59 UTC · ${clock(p.closesAt - now)} left` : p.status}

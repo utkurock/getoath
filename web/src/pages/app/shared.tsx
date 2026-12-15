@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type Entry, type Live, type Pool, api } from "../../lib/api";
-import { clock, goalText, xlmShort } from "../../lib/format";
+import { clock, goalBadge, goalText, xlmShort } from "../../lib/format";
 import { nextClose, useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
 
@@ -58,81 +58,36 @@ export function dayLabel(closesAt: number, now: number): string {
   return new Date(closesAt * 1000).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-export function PoolsTable({
-  pools,
-  entries,
-  live,
-  title = "Open pools",
-}: {
-  pools: Pool[];
-  entries: Entry[];
-  live: Live | null;
-  title?: string;
-}) {
+/** A pool as on the phone: a badge slab with the distance, orange once you're in. */
+export function PoolCard({ pool, entry, live }: { pool: Pool; entry?: Entry; live: Live | null }) {
   const now = useNow();
-  const open = pools.filter((p) => p.status === "open" || p.status === "upcoming");
+  const day = dayLabel(pool.closesAt, now);
+  const progress = progressOf(pool, live);
   return (
-    <section className="table-panel">
-      <header>
-        <h2 className="display">{title}</h2>
-        <span className="mono muted">
-          {open.length} pools · all close 23:59 UTC
-        </span>
-      </header>
-      <div className="table-scroll">
-        <table className="pools">
-          <thead>
-            <tr>
-              <th>Pool</th>
-              <th className="hide-sm">Day</th>
-              <th className="hide-sm">Goal</th>
-              <th className="num">Stake</th>
-              <th className="num">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {open.length === 0 && (
-              <tr>
-                <td colSpan={7} className="muted">
-                  No open pools right now. New pools open every day.
-                </td>
-              </tr>
-            )}
-            {open.map((pool) => {
-              const entry = entries.find((e) => e.poolId === pool.id);
-              const progress = progressOf(pool, live);
-              return (
-                <tr key={pool.id}>
-                  <td className="name">
-                    <Link to={`/app/pools/${pool.id}`} style={{ textDecoration: "none" }}>
-                      {pool.name}
-                    </Link>
-                    <div className="mono muted show-sm">{dayLabel(pool.closesAt, now)}</div>
-                  </td>
-                  <td className="hide-sm">{dayLabel(pool.closesAt, now)}</td>
-                  <td className="hide-sm">
-                    {goalText(pool.kind, pool.goal)}
-                  </td>
-                  <td className="num">{xlmShort(pool.stake)} XLM</td>
-                  <td className="num">
-                    {entry ? (
-                      <span className="tag">
-                        {entry.state === "committed"
-                          ? `You're in${progress ? ` · ${Math.floor(progress.ratio * 100)}%` : ""}`
-                          : "Finished"}
-                      </span>
-                    ) : (
-                      <Link className="link" to={`/app/pools/${pool.id}`}>
-                        Commit
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <Link className={entry ? "pool-card in" : "pool-card"} to={`/app/pools/${pool.id}`}>
+      <div className="badge">
+        <span className="display">{goalBadge(pool.kind, pool.goal)}</span>
+        <span className="mono">{goalText(pool.kind, pool.goal)}</span>
       </div>
-    </section>
+      <div className="info">
+        <div className="title">
+          <span className="display">{pool.name}</span>
+          <span className="mono strong">{xlmShort(pool.stake)} XLM</span>
+        </div>
+        <span className="mono muted">
+          {day === "Today" ? `${pool.committed} in · pot ${xlmShort(pool.pot)} XLM` : day}
+        </span>
+        {entry && (
+          <span className="tag">
+            {entry.state === "committed" ? `You're in${progress ? ` · ${Math.floor(progress.ratio * 100)}%` : ""}` : "Finished"}
+          </span>
+        )}
+      </div>
+    </Link>
   );
+}
+
+/** Open and upcoming pools, soonest first. */
+export function openPools(pools: Pool[]): Pool[] {
+  return pools.filter((p) => p.status === "open" || p.status === "upcoming").sort((a, b) => a.closesAt - b.closesAt);
 }

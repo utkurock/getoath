@@ -1,10 +1,12 @@
 import { Link } from "react-router";
+import { SplitGrid } from "../../components/SplitGrid";
 import { Topo } from "../../components/Topo";
 import { Track } from "../../components/Track";
-import type { Entry, Live } from "../../lib/api";
-import { ago, clock, km, xlm, xlmShort } from "../../lib/format";
+import type { Entry, Live, Pool } from "../../lib/api";
+import { ago, clock, goalBadge, km, xlm, xlmShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
-import { PageHead, PoolsTable, progressOf, useAccount, useLive, usePools } from "./shared";
+import { useCountUp, useInView } from "../../lib/motion";
+import { PageHead, dayLabel, openPools, progressOf, useAccount, useLive, usePools } from "./shared";
 
 export function Today() {
   const now = useNow();
@@ -17,6 +19,9 @@ export function Today() {
   const lastSettled = entries.find((e) => e.pool.status === "settled" && now - e.pool.settlesAt < 2 * 86_400);
   const linked = account.data?.linked ?? false;
   const synced = live.data?.device?.lastSeen;
+  const kept = entries.filter((e) => e.result === "kept").length;
+  const burned = entries.filter((e) => e.result === "burned").length;
+  const upNext = openPools(pools.data ?? []).filter((p) => !entries.some((e) => e.poolId === p.id));
 
   return (
     <>
@@ -35,13 +40,23 @@ export function Today() {
         }
       />
 
-      <div style={{ marginBottom: 20 }}>
+      <div className={active || lastSettled ? "today-grid" : undefined}>
         {active ? <OathCard entry={active} live={live.data} now={now} /> : <NoOath />}
+        {(active || lastSettled) && (
+          <div className="today-side">
+            {active && <PoolPulse entry={active} />}
+            {lastSettled && <ResultSummary entry={lastSettled} />}
+          </div>
+        )}
       </div>
 
-      {lastSettled && <LastResult entry={lastSettled} />}
+      {upNext.length > 0 && <UpNext pools={upNext} now={now} />}
 
-      <PoolsTable pools={pools.data ?? []} entries={entries} live={live.data} />
+      {kept + burned > 0 && (
+        <p className="mono muted" style={{ marginTop: 20 }}>
+          {kept} kept · {burned} burned
+        </p>
+      )}
     </>
   );
 }
@@ -58,16 +73,15 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
   return (
     <section className="oath-card dark" aria-label="Your oath today">
       <div className="top">
-        <span className="mono muted">
-          {pool.name}
-        </span>
+        <span className="mono muted">{pool.name}</span>
         <span className="mono signal">
-          <span className="dot" /> {done ? "Oath kept" : progress ? "Live from iPhone" : "Waiting for iPhone"}
+          <span className={progress && !done ? "dot live-blink" : "dot"} />{" "}
+          {done ? "Kept" : progress ? "Live from iPhone" : "Waiting for iPhone"}
         </span>
       </div>
       <div className="body">
         <Track progress={ratio}>
-          <div className="display" style={{ fontSize: 64 }}>
+          <div className="display" style={{ fontSize: 72 }}>
             {steps ? value.toLocaleString("en-US") : km(value)}
           </div>
           <div className="mono">
@@ -78,12 +92,14 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
       <div className="stats">
         <div>
           <div className="display">{clock(pool.closesAt - now)}</div>
-          <div className="mono muted">Left · {xlmShort(pool.stake)} XLM at risk</div>
+          <div className="mono muted">{done ? "Left · stake coming back" : `Left · ${xlmShort(pool.stake)} XLM at risk`}</div>
         </div>
-        <div>
-          <div className="display">{steps ? toGo.toLocaleString("en-US") : `${km(toGo)} km`}</div>
-          <div className="mono muted">To go</div>
-        </div>
+        {!done && (
+          <div>
+            <div className="display">{steps ? toGo.toLocaleString("en-US") : `${km(toGo)} km`}</div>
+            <div className="mono muted">To go</div>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -94,9 +110,11 @@ function NoOath() {
     <section className="oath-card dark" style={{ position: "relative", overflow: "hidden" }}>
       <Topo seed={6} />
       <div style={{ position: "relative", padding: "24px 0" }}>
-        <div className="mono muted">Your oath</div>
-        <h2 className="display" style={{ fontSize: 64, margin: "12px 0" }}>
-          Nothing on the line.
+        <div className="mono muted">Today's oath</div>
+        <h2 className="display" style={{ fontSize: 64, margin: "12px 0 20px" }}>
+          Nothing on
+          <br />
+          the line.
         </h2>
         <Link className="btn light" to="/app/pools">
           See today's pools
@@ -106,22 +124,115 @@ function NoOath() {
   );
 }
 
-function LastResult({ entry }: { entry: Entry }) {
-  const kept = entry.result === "kept";
-  const bonus = entry.paid ? BigInt(entry.paid) - BigInt(entry.pool.stake) : BigInt(entry.pool.share);
+const SHOWN = 96;
+
+/** The pool at a glance: one cell per entrant, filled once they finished, and what finishing pays now. */
+function PoolPulse({ entry }: { entry: Entry }) {
+  const { pool } = entry;
+  const finishers = pool.finished + (entry.state === "committed" ? 1 : 0);
+  const missed = BigInt(Math.max(pool.committed - finishers, 0));
+  const lost = BigInt(pool.stake) * missed;
+  const afterFee = lost - (lost * BigInt(pool.feeBps)) / 10_000n;
+  const share = finishers > 0 ? afterFee / BigInt(finishers) : 0n;
+  const shown = Math.min(pool.committed, SHOWN);
+  const filled = Math.min(pool.finished, shown);
+
   return (
-    <section className="panel" style={{ marginBottom: 20, display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" }}>
-      <div>
-        <div className="mono muted">{entry.pool.name} · settled</div>
-        <div className="display" style={{ fontSize: 44 }}>
-          {kept ? "Oath kept." : "Stake burned."}
+    <section className="pulse" aria-label="Pool progress">
+      <div className="pulse-head">
+        <div>
+          <div className="display">
+            {pool.finished}/{pool.committed}
+          </div>
+          <div className="mono muted">Finished</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div className="display signal">+{xlm(share)}</div>
+          <div className="mono muted">{entry.state === "committed" ? "If you finish" : "Your share"}</div>
         </div>
       </div>
-      <div className="display signal" style={{ fontSize: 56 }}>
-        {kept ? `+${xlm(bonus)}` : `−${xlm(entry.pool.stake)}`}
+      <SplitGrid finished={filled} burned={shown - filled} columns={16} color="var(--ink)" burnColor="var(--ink)" />
+      {pool.committed > SHOWN && <div className="mono muted">+{pool.committed - SHOWN} more</div>}
+    </section>
+  );
+}
+
+/** Settlement of the latest pool: "Oath kept." with the payout, or the burned stake. */
+function ResultSummary({ entry }: { entry: Entry }) {
+  const { pool } = entry;
+  const kept = entry.result === "kept";
+  const bonus = entry.paid ? BigInt(entry.paid) - BigInt(pool.stake) : BigInt(pool.share);
+  const [ref, seen] = useInView<HTMLElement>(0.3);
+  const amount = useCountUp(Number(kept ? bonus : BigInt(pool.stake)) / 1e7, seen, 1400, 2);
+
+  return (
+    <section className="result-card" ref={ref}>
+      <div className="result-head dark">
+        <Topo seed={3} />
+        <div style={{ position: "relative" }}>
+          <div className="mono">{pool.name} · settled</div>
+          <div className="display" style={{ fontSize: 48, marginTop: 6 }}>
+            {kept ? "Oath kept." : "Stake burned."}
+          </div>
+          <div className="display signal" style={{ fontSize: 76 }}>
+            {kept ? "+" : "−"}
+            {amount}
+          </div>
+          <div className="mono">{kept ? `XLM on top of your ${xlmShort(pool.stake)}` : "XLM split between the finishers"}</div>
+        </div>
       </div>
-      <div className="mono muted">
-        {entry.pool.finished} finished · {entry.pool.committed - entry.pool.finished} burned
+      <div className="result-body">
+        <div className="mono" style={{ display: "flex", gap: 14, fontSize: 11 }}>
+          <span>■ {pool.finished} finished</span>
+          <span>□ {pool.committed - pool.finished} burned</span>
+        </div>
+        {kept && (
+          <dl className="kv">
+            <div>
+              <dt>Stake returned</dt>
+              <dd>{xlm(pool.stake)} XLM</dd>
+            </div>
+            <div>
+              <dt>Share of missed stakes</dt>
+              <dd>+{xlm(bonus)} XLM</dd>
+            </div>
+            <div>
+              <dt>
+                <b>Paid to your wallet</b>
+              </dt>
+              <dd>
+                <b>{entry.paid ? `${xlm(entry.paid)} XLM` : "Paying…"}</b>
+              </dd>
+            </div>
+          </dl>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Other open pools, one card each. */
+function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
+  return (
+    <section style={{ marginTop: 28 }}>
+      <div className="mono muted" style={{ marginBottom: 10 }}>
+        Up next
+      </div>
+      <div className="up-next">
+        {pools.map((pool) => (
+          <Link className="mini-pool" key={pool.id} to={`/app/pools/${pool.id}`}>
+            <span className="display" style={{ fontSize: 38 }}>
+              {goalBadge(pool.kind, pool.goal)}
+            </span>
+            <span className="display" style={{ fontSize: 18 }}>
+              {pool.name.replace(/^\d+K\s*/i, "")}
+            </span>
+            <span className="foot mono">
+              <span>{xlmShort(pool.stake)} XLM</span>
+              {dayLabel(pool.closesAt, now) !== "Today" && <span className="muted">Tmrw</span>}
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

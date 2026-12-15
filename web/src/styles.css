@@ -264,13 +264,46 @@ button {
   --slant: 9px;
 }
 
+/* Small slanted control with a thin outline, like the phone's glass chips. */
 .chip {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
-  border: 2px solid var(--ink);
-  background: var(--surface);
+  min-height: 40px;
+  padding: 8px 20px;
+}
+
+.chip::before,
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.chip::before {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(12px);
+  clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+}
+
+.chip::after {
+  background: var(--ink);
+  clip-path: polygon(
+    evenodd,
+    9px 0,
+    100% 0,
+    calc(100% - 9px) 100%,
+    0 100%,
+    9px 0,
+    10.5px 1.5px,
+    calc(100% - 1.5px) 1.5px,
+    calc(100% - 10.5px) calc(100% - 1.5px),
+    1.5px calc(100% - 1.5px),
+    10.5px 1.5px
+  );
 }
 
 .chip .dot,
@@ -284,7 +317,8 @@ button {
 
 .tag {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 5px 14px;
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   background: var(--ink);
   color: var(--on-ink);
   font-family: var(--mono);
@@ -345,4 +379,17 @@ button {
 .dark .theme-switch button[aria-pressed="true"] {
   background: var(--white);
   color: var(--night);
+}
+
+.chip.on-dark {
+  color: var(--white);
+  text-decoration: none;
+}
+
+.chip.on-dark::before {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.chip.on-dark::after {
+  background: rgba(255, 255, 255, 0.25);
 }

@@ -1,15 +1,22 @@
-import { PageHead, PoolsTable, useAccount, useLive, usePools } from "./shared";
+import { PageHead, PoolCard, openPools, useAccount, useLive, usePools } from "./shared";
 
 export function Pools() {
   const pools = usePools();
   const account = useAccount();
   const live = useLive();
+  const entries = account.data?.entries ?? [];
+  const open = openPools(pools.data ?? []);
 
   return (
     <>
       <PageHead title="Today's pools" />
       {pools.error && <p className="notice error">Could not load pools. Retrying…</p>}
-      <PoolsTable pools={pools.data ?? []} entries={account.data?.entries ?? []} live={live.data} title="Pools" />
+      {pools.data && open.length === 0 && <p className="muted">No open pools. New pools open every day.</p>}
+      <div className="pool-cards">
+        {open.map((pool) => (
+          <PoolCard key={pool.id} pool={pool} entry={entries.find((e) => e.poolId === pool.id)} live={live.data} />
+        ))}
+      </div>
     </>
   );
 }
