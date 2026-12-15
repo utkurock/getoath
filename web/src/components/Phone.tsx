@@ -35,7 +35,7 @@ const display = (size: number): CSSProperties => ({
 });
 
 const mono = (size = 12, weight = 400): CSSProperties => ({
-  fontFamily: "var(--mono)",
+  fontFamily: "var(--body)",
   fontWeight: weight,
   fontSize: pt(size),
   letterSpacing: pt(1.4),
@@ -833,7 +833,7 @@ function PaceChart({ live }: { live: boolean }) {
         <circle key={i} cx={x(i)} cy={y(p)} r={4} fill={i === paces.length - 1 ? SIGNAL : "#fff"} />
       ))}
       {paces.map((_, i) => (
-        <text key={i} x={x(i)} y={86} textAnchor="middle" fill={MUTED_DARK} style={{ font: "10px var(--mono)" }}>
+        <text key={i} x={x(i)} y={86} textAnchor="middle" fill={MUTED_DARK} style={{ font: "10px var(--body)" }}>
           {i + 1}
         </text>
       ))}

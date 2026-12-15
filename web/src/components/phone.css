@@ -101,7 +101,7 @@
   grid-template-columns: 1fr calc(var(--pt) * 125) 1fr;
   align-items: center;
   padding-top: calc(var(--pt) * 5);
-  font-family: -apple-system, "SF Pro Text", system-ui, sans-serif;
+  font-family: var(--body);
   font-weight: 600;
   font-size: calc(var(--pt) * 17);
   letter-spacing: -0.02em;

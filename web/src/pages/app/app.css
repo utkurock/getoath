@@ -135,7 +135,7 @@
 }
 
 .kv dd {
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 13px;
   text-align: right;
 }
@@ -170,7 +170,7 @@ table.pools {
 table.pools th {
   background: var(--ink);
   color: var(--on-ink);
-  font-family: var(--mono);
+  font-family: var(--body);
   font-weight: 400;
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -188,7 +188,7 @@ table.pools td {
 
 table.pools .num {
   text-align: right;
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 13px;
 }
 
@@ -573,7 +573,7 @@ table.pools .name {
 }
 
 .activity .amount {
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;

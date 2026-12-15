@@ -3,8 +3,6 @@
 @import "@fontsource/poppins/400.css";
 @import "@fontsource/poppins/500.css";
 @import "@fontsource/poppins/600.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
 
 /* Jeko is licensed separately and served from public/fonts when present; Poppins covers the rest. */
 @font-face {
@@ -46,7 +44,6 @@
 
   --display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --body: "Jeko", "Poppins", system-ui, sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --slant: 14px;
 }
@@ -140,8 +137,10 @@ button {
   margin: 0;
 }
 
+/* Small uppercase labels and figures. The brand has two faces, Barlow for display and Jeko for
+   everything else, so labels are Jeko too. */
 .mono {
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 12px;
   font-weight: 400;
   text-transform: uppercase;
@@ -309,7 +308,7 @@ button {
   clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
   background: var(--ink);
   color: var(--on-ink);
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -345,7 +344,7 @@ button {
 .theme-switch button {
   min-width: 72px;
   padding: 7px 14px;
-  font-family: var(--mono);
+  font-family: var(--body);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
