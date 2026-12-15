@@ -1,5 +1,3 @@
-import type React from "react";
-
 /** One cell per participant: solid for finishers, outlined for burned stakes. */
 export function SplitGrid({
   finished,
@@ -7,28 +5,22 @@ export function SplitGrid({
   columns = 32,
   color = "#fff",
   burnColor = "var(--signal)",
-  animate = false,
 }: {
   finished: number;
   burned: number;
   columns?: number;
   color?: string;
   burnColor?: string;
-  /** Cells drop in one after another once the grid gets the `in` class. */
-  animate?: boolean;
 }) {
   const cells = [...Array<boolean>(finished).fill(true), ...Array<boolean>(burned).fill(false)];
   return (
     <div
       role="img"
       aria-label={`${finished} finished, ${burned} burned`}
-      className={animate ? "split-grid" : undefined}
-      style={{ display: "grid", gridTemplateColumns: `repeat(var(--cols, ${columns}), 1fr)`, gap: 4 }}
+      style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 4 }}
     >
       {cells.map((done, i) => (
-        <span key={i} className={animate ? "cell" : undefined} style={animate ? ({ "--i": i } as React.CSSProperties) : undefined}>
-          <Cell solid={done} color={done ? color : burnColor} />
-        </span>
+        <Cell key={i} solid={done} color={done ? color : burnColor} />
       ))}
     </div>
   );

@@ -86,18 +86,6 @@
   color-scheme: dark;
 }
 
-/* Product mockups keep the light palette in either theme. */
-.mock-light {
-  --ink: #0e0e0e;
-  --paper: #f1f0ed;
-  --paper-2: #e6e5e1;
-  --line: #d6d5d1;
-  --muted: #6b6b6b;
-  --surface: #ffffff;
-  --on-ink: #ffffff;
-  --slab: #0e0e0e;
-}
-
 *,
 *::before,
 *::after {

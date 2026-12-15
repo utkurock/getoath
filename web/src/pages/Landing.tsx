@@ -1,14 +1,13 @@
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Logo } from "../components/Logo";
-import { CommitScreen, PhoneFrame, RecordScreen, SettledScreen } from "../components/Phone";
-import { SplitGrid } from "../components/SplitGrid";
+import { CommitScreen, IPhone, PoolsScreen, RunScreen, SettledScreen, WalletScreen } from "../components/Phone";
+import { SplitFlow } from "../components/SplitFlow";
 import { Topo } from "../components/Topo";
 import { type Pool, api } from "../lib/api";
 import { config } from "../lib/config";
-import { clock, goalBadge, xlmShort } from "../lib/format";
-import { nextClose, useNow } from "../lib/hooks";
-import { useCountUp, useInView, useReveal } from "../lib/motion";
+import { goalBadge, xlmShort } from "../lib/format";
+import { useReveal } from "../lib/motion";
 import { ThemeSwitch } from "../lib/theme";
 import "./landing.css";
 
@@ -33,16 +32,7 @@ function TestFlightButton({ className = "btn light" }: { className?: string }) {
   );
 }
 
-function Countdown() {
-  const now = useNow();
-  return (
-    <span className="countdown mono">
-      <span className="dot blink" /> Pools close in <b>{clock(nextClose(now) - now)}</b>
-    </span>
-  );
-}
-
-const FALLBACK = ["10K Daily · 50 XLM", "5K Walk · 20 XLM", "15K Steps · 10 XLM", "Half Sunday · 200 XLM"];
+const FALLBACK = ["10K Daily · 50 XLM", "5K Daily · 20 XLM", "21K Half Sunday · 200 XLM"];
 
 /** Scrolling band of today's pools, live from the API when it answers. */
 function Ticker() {
@@ -72,39 +62,6 @@ function Ticker() {
   );
 }
 
-function SplitStats() {
-  const [ref, seen] = useInView<HTMLDivElement>(0.3);
-  const committed = useCountUp(EXAMPLE.committed, seen);
-  const finished = useCountUp(EXAMPLE.finished, seen);
-  const burn = useCountUp(burned, seen);
-  const per = useCountUp(share, seen, 1800, 2);
-  return (
-    <div ref={ref}>
-      <div className="split-stats">
-        <div>
-          <div className="display">{committed}</div>
-          <div className="mono">Committed</div>
-        </div>
-        <div>
-          <div className="display">{finished}</div>
-          <div className="mono">Finished</div>
-        </div>
-        <div>
-          <div className="display">{burn}</div>
-          <div className="mono">Burned</div>
-        </div>
-        <div>
-          <div className="display signal">+{per}</div>
-          <div className="mono">XLM per finisher</div>
-        </div>
-      </div>
-      <div className={seen ? "in" : undefined}>
-        <SplitGrid finished={EXAMPLE.finished} burned={burned} animate />
-      </div>
-    </div>
-  );
-}
-
 export function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
@@ -124,7 +81,7 @@ export function Landing() {
   return (
     <div className="landing" ref={root}>
       <header className="hero dark slant-bottom" onMouseMove={onMove}>
-        <Topo animated />
+        <Topo opacity={0.08} animated />
         <nav className="wrap rise" style={delay(0)}>
           <Logo />
           <ul>
@@ -146,9 +103,6 @@ export function Landing() {
         </nav>
         <div className="wrap hero-grid">
           <div>
-            <div className="mono signal rise" style={delay(100)}>
-              Daily distance pools on Stellar
-            </div>
             <h1 className="display">
               <span className="line">
                 <span style={delay(180)}>Run it or</span>
@@ -168,16 +122,11 @@ export function Landing() {
                 See how it works
               </a>
             </div>
-            <div className="rise" style={delay(700)}>
-              <Countdown />
-            </div>
           </div>
-          <div className="phone-slot rise" style={delay(400)}>
-            <div className="float">
-              <PhoneFrame>
-                <RecordScreen live />
-              </PhoneFrame>
-            </div>
+          <div className="hero-phone rise" style={delay(400)}>
+            <IPhone dark>
+              <RunScreen live />
+            </IPhone>
           </div>
         </div>
       </header>
@@ -185,7 +134,9 @@ export function Landing() {
       <Ticker />
 
       <section className="steps wrap" id="how">
-        <h2 className="display section-title reveal">Three steps. One deadline.</h2>
+        <h2 className="display section-title reveal">
+          Three steps. <span className="signal">One deadline.</span>
+        </h2>
         <div className="steps-grid">
           {[
             {
@@ -193,9 +144,9 @@ export function Landing() {
               title: "Commit",
               text: "Pick a distance and a stake. Your XLM locks until the day ends.",
               art: (
-                <PhoneFrame dark={false}>
+                <IPhone statusBar={false}>
                   <CommitScreen />
-                </PhoneFrame>
+                </IPhone>
               ),
             },
             {
@@ -203,9 +154,9 @@ export function Landing() {
               title: "Move",
               text: "Run or walk before 23:59 UTC. The iPhone app proves it.",
               art: (
-                <PhoneFrame>
-                  <RecordScreen />
-                </PhoneFrame>
+                <IPhone dark>
+                  <RunScreen />
+                </IPhone>
               ),
             },
             {
@@ -213,17 +164,15 @@ export function Landing() {
               title: "Settle",
               text: "Finish: stake back plus a share. Miss: it goes to the finishers.",
               art: (
-                <PhoneFrame dark={false}>
-                  <SettledScreen share={share.toFixed(2)} />
-                </PhoneFrame>
+                <IPhone>
+                  <SettledScreen share={share} />
+                </IPhone>
               ),
             },
           ].map((step, i) => (
             <article className="step reveal" style={delay(i * 120)} key={step.n}>
               <div className="step-art">{step.art}</div>
-              <div className="mono" style={{ marginTop: 18 }}>
-                {step.n}
-              </div>
+              <div className="step-n">{step.n}</div>
               <h3 className="display">{step.title}</h3>
               <p>{step.text}</p>
             </article>
@@ -237,7 +186,8 @@ export function Landing() {
           <div className="mono muted reveal">
             The split · example pool · 10K Daily · {EXAMPLE.stake} XLM stake
           </div>
-          <SplitStats />
+          <h2 className="display section-title reveal">Miss it, and it pays the finishers.</h2>
+          <SplitFlow committed={EXAMPLE.committed} finished={EXAMPLE.finished} stake={EXAMPLE.stake} feePercent={config.feePercent} />
           <p className="reveal" style={{ maxWidth: 560, marginTop: 28 }}>
             {burned} missed stakes = {missed.toLocaleString("en-US")} XLM. After the {config.feePercent}% fee,{" "}
             {afterFee.toLocaleString("en-US")} XLM is split between the {EXAMPLE.finished} finishers.
@@ -258,7 +208,15 @@ export function Landing() {
               Link a phone
             </Link>
           </div>
-          <div style={{ display: "grid", gap: 14 }}>
+          <div className="phone-pair proof-phones reveal" style={delay(100)}>
+            <IPhone>
+              <PoolsScreen />
+            </IPhone>
+            <IPhone>
+              <WalletScreen />
+            </IPhone>
+          </div>
+          <div className="proof-cards">
             <div className="card dark reveal" style={{ ...delay(100), borderColor: "var(--ink)" }}>
               <div className="mono signal">iPhone app · source of truth</div>
               <h3 className="display">Records and proves</h3>
@@ -274,16 +232,13 @@ export function Landing() {
       </section>
 
       <footer className="cta dark" onMouseMove={onMove}>
-        <Topo seed={4} animated />
+        <Topo seed={4} opacity={0.08} animated />
         <div className="wrap" style={{ position: "relative" }}>
           <h2 className="display reveal">
             Today's pools
             <br />
             close at 23:59.
           </h2>
-          <div className="reveal" style={delay(120)}>
-            <Countdown />
-          </div>
           <div className="actions reveal" style={delay(200)}>
             <TestFlightButton />
             <Link className="btn ghost" to="/app">
