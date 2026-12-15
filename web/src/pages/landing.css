@@ -172,13 +172,37 @@
   margin: 8px 0;
 }
 
+/* The slanted edges cut 7vw into each end, so the padding clears them before the usual rhythm. */
 .split {
   position: relative;
-  padding: calc(7vw + 60px) 0 calc(7vw + 60px);
+  display: grid;
+  align-content: center;
+  padding: calc(7vw + 56px) 0;
+}
+
+/* Desktop sections share one height, the steps section's. */
+@media (min-width: 901px) {
+  .split {
+    min-height: 930px;
+  }
+}
+
+.split-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: end;
+  margin-bottom: 36px;
+}
+
+.split-head p {
+  max-width: 420px;
+  margin: 0 0 6px;
+  color: var(--muted-dark);
 }
 
 .split .section-title {
-  margin: 14px 0 40px;
+  margin: 14px 0 0;
   max-width: 820px;
 }
 
@@ -301,7 +325,7 @@
 }
 
 .proof {
-  padding: 120px 0;
+  padding: 102px 0;
 }
 
 .proof-grid {
@@ -416,6 +440,9 @@
 
 @media (max-width: 900px) {
   .proof-grid {
+    grid-template-columns: 1fr;
+  }
+  .split-head {
     grid-template-columns: 1fr;
   }
   .proof-grid {
@@ -567,6 +594,21 @@
   to {
     transform: scaleX(1) skewX(-14deg);
   }
+}
+
+/* Further down the page the underline draws once its heading scrolls in. Its own layer keeps it
+   behind the letters but above the section. */
+.burn.on-reveal {
+  isolation: isolate;
+}
+
+.burn.on-reveal::after {
+  animation: none;
+  transition: transform 0.7s cubic-bezier(0.7, 0, 0.2, 1) 0.5s;
+}
+
+.in .burn.on-reveal::after {
+  transform: scaleX(1) skewX(-14deg);
 }
 
 /* Live pool band under the hero. */

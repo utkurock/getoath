@@ -3,9 +3,9 @@ import { useCountUp, useInView } from "../lib/motion";
 
 // Diagram space. Labels sit in the side gutters; the flow runs between the two stake columns.
 const W = 1200;
-const H = 460;
+const H = 400;
 const TOP = 40;
-const SPAN = 340;
+const SPAN = 300;
 const NODE = 44;
 const LEFT = 200;
 const POT = 560;
@@ -75,7 +75,7 @@ export function SplitFlow({
   const hPay = hBurned - hFee;
 
   const left = { top: TOP, mid: TOP + hFinished, bottom: TOP + SPAN };
-  const potTop = 300;
+  const potTop = 262;
   const potBottom = potTop + hBurned;
   const right = { top: TOP, mid: TOP + hPay, bottom: TOP + hPay + hFinished };
   const feeY = H - 24;

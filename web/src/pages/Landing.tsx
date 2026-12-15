@@ -181,17 +181,22 @@ export function Landing() {
       </section>
 
       <section className="split dark slant-both" id="split">
-        <Topo seed={3} opacity={0.08} animated />
         <div className="wrap" style={{ position: "relative" }}>
-          <div className="mono muted reveal">
-            The split · example pool · 10K Daily · {EXAMPLE.stake} XLM stake
+          <div className="split-head">
+            <div>
+              <div className="mono muted reveal">
+                The split · example pool · 10K Daily · {EXAMPLE.stake} XLM stake
+              </div>
+              <h2 className="display section-title reveal">
+                Miss it, and it pays the <span className="burn on-reveal">finishers.</span>
+              </h2>
+            </div>
+            <p className="reveal" style={delay(120)}>
+              {burned} missed stakes = {missed.toLocaleString("en-US")} XLM. After the {config.feePercent}% fee,{" "}
+              {afterFee.toLocaleString("en-US")} XLM is split between the {EXAMPLE.finished} finishers.
+            </p>
           </div>
-          <h2 className="display section-title reveal">Miss it, and it pays the finishers.</h2>
           <SplitFlow committed={EXAMPLE.committed} finished={EXAMPLE.finished} stake={EXAMPLE.stake} feePercent={config.feePercent} />
-          <p className="reveal" style={{ maxWidth: 560, marginTop: 28 }}>
-            {burned} missed stakes = {missed.toLocaleString("en-US")} XLM. After the {config.feePercent}% fee,{" "}
-            {afterFee.toLocaleString("en-US")} XLM is split between the {EXAMPLE.finished} finishers.
-          </p>
         </div>
       </section>
 
