@@ -6,7 +6,8 @@ import { SplitFlow } from "../components/SplitFlow";
 import { Topo } from "../components/Topo";
 import { type Pool, api } from "../lib/api";
 import { config } from "../lib/config";
-import { goalBadge, xlmShort } from "../lib/format";
+import { clock, goalBadge, xlmShort } from "../lib/format";
+import { nextClose, useNow } from "../lib/hooks";
 import { useReveal } from "../lib/motion";
 import { ThemeSwitch } from "../lib/theme";
 import "./landing.css";
@@ -34,18 +35,11 @@ function TestFlightButton({ className = "btn light" }: { className?: string }) {
 
 const FALLBACK = ["10K Daily · 50 XLM", "5K Daily · 20 XLM", "21K Half Sunday · 200 XLM"];
 
-/** Scrolling band of today's pools, live from the API when it answers. */
-function Ticker() {
-  const [pools, setPools] = useState<Pool[]>([]);
-  useEffect(() => {
-    api.pools().then((r) => setPools(r.pools.filter((p) => p.status === "open")), () => undefined);
-  }, []);
-  const items = pools.length
-    ? pools.map((p) => `${goalBadge(p.kind, p.goal)} ${p.name.replace(/^\d+K\s*/i, "")} · ${xlmShort(p.stake)} XLM · ${p.committed} in`)
-    : FALLBACK;
+/** A slanted orange band that scrolls `items` past, forever. */
+function Ticker({ items, className = "" }: { items: string[]; className?: string }) {
   const row = [...items, ...items, ...items];
   return (
-    <div className="ticker" aria-hidden="true">
+    <div className={`ticker ${className}`} aria-hidden="true">
       <div className="ticker-track">
         {[0, 1].map((copy) => (
           <div className="ticker-row" key={copy}>
@@ -60,6 +54,24 @@ function Ticker() {
       </div>
     </div>
   );
+}
+
+/** Today's pools, live from the API when it answers. */
+function PoolTicker() {
+  const [pools, setPools] = useState<Pool[]>([]);
+  useEffect(() => {
+    api.pools().then((r) => setPools(r.pools.filter((p) => p.status === "open")), () => undefined);
+  }, []);
+  const items = pools.length
+    ? pools.map((p) => `${goalBadge(p.kind, p.goal)} ${p.name.replace(/^\d+K\s*/i, "")} · ${xlmShort(p.stake)} XLM · ${p.committed} in`)
+    : FALLBACK;
+  return <Ticker items={items} />;
+}
+
+/** The closing band: when today's pools close, and how long is left. */
+function ClosingTicker() {
+  const now = useNow();
+  return <Ticker className="closing" items={["Today's pools close at 23:59 UTC", `${clock(nextClose(now) - now)} left`]} />;
 }
 
 export function Landing() {
@@ -131,7 +143,7 @@ export function Landing() {
         </div>
       </header>
 
-      <Ticker />
+      <PoolTicker />
 
       <section className="steps wrap" id="how">
         <h2 className="display section-title reveal">
@@ -236,13 +248,13 @@ export function Landing() {
         </div>
       </section>
 
+      <ClosingTicker />
+
       <footer className="cta dark" onMouseMove={onMove}>
         <Topo seed={4} opacity={0.08} animated />
         <div className="wrap" style={{ position: "relative" }}>
           <h2 className="display reveal">
-            Today's pools
-            <br />
-            close at 23:59.
+            <span className="nowrap">Show up or</span> <span className="signal nowrap">pay up.</span>
           </h2>
           <div className="actions reveal" style={delay(200)}>
             <TestFlightButton />

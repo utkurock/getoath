@@ -375,6 +375,10 @@
   clip-path: polygon(0 7vw, 100% 0, 100% 100%, 0 100%);
 }
 
+.cta .nowrap {
+  white-space: nowrap;
+}
+
 .cta h2 {
   font-size: clamp(56px, 8vw, 110px);
   margin: 0 0 24px;
@@ -655,6 +659,15 @@
   height: 9px;
   background: var(--night);
   clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+
+/* The closing band crosses the footer's slanted top edge and runs the other way. */
+.ticker.closing {
+  margin: 0 -3vw calc(-3.5vw - 44px);
+}
+
+.ticker.closing .ticker-track {
+  animation-direction: reverse;
 }
 
 @keyframes marquee {
