@@ -75,7 +75,8 @@
   clip-path: polygon(30% 0, 100% 0, 70% 100%, 0 100%);
 }
 
-.section-title {
+/* Scoped so the shared .display reset (margin: 0) does not win on load order. */
+.landing .section-title {
   font-size: clamp(44px, 6vw, 72px);
   margin: 0 0 40px;
 }
@@ -253,7 +254,7 @@
 
 @keyframes topo-drift {
   to {
-    transform: translate(-36px, 20px) rotate(-3deg) scale(1.07);
+    transform: translate(-36px, 20px);
   }
 }
 

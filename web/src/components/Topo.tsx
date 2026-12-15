@@ -9,11 +9,25 @@ export function Topo({ seed = 1, opacity = 0.13, animated = false }: { seed?: nu
   const paths = useMemo(() => contours(seed), [seed]);
   const runners = animated ? [4, 8, 12, 19] : [];
   return (
-    <svg className="topo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg
+      className="topo"
+      viewBox="0 0 1200 800"
+      preserveAspectRatio="xMidYMid slice"
+      shapeRendering="geometricPrecision"
+      aria-hidden="true"
+    >
       <g className={animated ? "topo-parallax" : undefined}>
         <g className={animated ? "topo-drift" : undefined}>
           {paths.map((d, i) => (
-            <path key={i} d={d} fill="none" stroke="currentColor" strokeOpacity={opacity} strokeWidth={1.2} />
+            <path
+              key={i}
+              d={d}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity={opacity}
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+            />
           ))}
           {runners.map((i, n) =>
             paths[i] ? (
