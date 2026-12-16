@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { Landing } from "./pages/Landing";
 import { Legal } from "./pages/Legal";
 import "./styles.css";
@@ -33,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
             </Suspense>
           }
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,
