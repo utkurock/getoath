@@ -224,3 +224,20 @@ test("with App Attest required, phones attest once and assert every request", as
   assert.equal(res.status, 401, "a reused counter is rejected");
   assert.equal((await s.signed("/progress", { ...progress, meters: 2000 }, assert1)).status, 200);
 });
+
+test("the pool list shows only what the keeper opened from its current templates", async () => {
+  const { db, call, closesAt } = setup();
+  const insert = db.prepare(`insert into pools values (?, ?, ?, 5000, '100000000', ?, ?, ?, 1000, 0, 0, 0)`);
+  insert.run(2, "5K Walk", Kind.Walk, closesAt - 86_400, closesAt, closesAt + 1800);
+  insert.run(3, "5K Steps", Kind.Steps, closesAt - 86_400, closesAt, closesAt + 1800);
+  db.prepare("insert into schedule values ('2026-12-16', '5k-walk', 2), ('2026-12-16', '5k-steps', 3)").run();
+
+  const { pools } = (await (await call("GET", "/pools")).json()) as { pools: { id: number }[] };
+  // Only the current 5k-steps pool: the retired 5k-walk one and the never-scheduled pool 1 stay off.
+  assert.deepEqual(
+    pools.map((p) => p.id),
+    [3],
+  );
+  // Still reachable by id, for history and payouts.
+  assert.equal((await call("GET", "/pools/2")).status, 200);
+});

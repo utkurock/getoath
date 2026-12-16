@@ -14,49 +14,55 @@ interface Template {
   kind: Kind;
   goal: number;
   stakeXlm: bigint;
-  /** UTC weekdays (0 = Sunday) the pool runs on; every day when omitted. */
-  weekdays?: number[];
 }
 
-// One kind of pool: cover the distance on foot, run or walk, before 23:59 UTC.
+// Four step pools a day, read from Apple Health on the phone; each runs 00:00–23:59 UTC.
 export const TEMPLATES: Template[] = [
-  { key: "5k-daily", name: "5K Daily", kind: Kind.RunWalk, goal: 5_000, stakeXlm: 20n },
-  { key: "10k-daily", name: "10K Daily", kind: Kind.RunWalk, goal: 10_000, stakeXlm: 50n },
-  { key: "half-sunday", name: "Half Sunday", kind: Kind.RunWalk, goal: 21_100, stakeXlm: 200n, weekdays: [0] },
+  { key: "5k-steps", name: "5K Steps", kind: Kind.Steps, goal: 5_000, stakeXlm: 10n },
+  { key: "10k-steps", name: "10K Steps", kind: Kind.Steps, goal: 10_000, stakeXlm: 20n },
+  { key: "15k-steps", name: "15K Steps", kind: Kind.Steps, goal: 15_000, stakeXlm: 30n },
+  { key: "20k-steps", name: "20K Steps", kind: Kind.Steps, goal: 20_000, stakeXlm: 50n },
 ];
 
 function dayKey(dayStart: number): string {
   return new Date(dayStart * 1000).toISOString().slice(0, 10);
 }
 
-/** Creates today's and tomorrow's pools. A pool opens for commits the day before it runs. */
+/** Creates today's pools. They open at 00:00 UTC and close at 23:59 UTC, so only today's are ever on offer. */
 export async function ensurePools(db: Db, chain: Chain, admin: Keypair, t = now()): Promise<void> {
-  const today = t - (t % DAY);
-  for (const dayStart of [today, today + DAY]) {
-    const closesAt = dayStart + CLOSE_OFFSET;
-    if (closesAt <= t) continue;
-    const weekday = new Date(dayStart * 1000).getUTCDay();
-    for (const tpl of TEMPLATES) {
-      if (tpl.weekdays && !tpl.weekdays.includes(weekday)) continue;
-      const day = dayKey(dayStart);
-      const exists = db.prepare("select 1 from schedule where day = ? and template = ?").get(day, tpl.key);
-      if (exists) continue;
+  const dayStart = t - (t % DAY);
+  const closesAt = dayStart + CLOSE_OFFSET;
+  if (closesAt <= t) return;
+  const day = dayKey(dayStart);
+  for (const tpl of TEMPLATES) {
+    const exists = db.prepare("select 1 from schedule where day = ? and template = ?").get(day, tpl.key);
+    if (exists) continue;
 
-      const { value } = await chain.invoke(
-        admin,
-        "create_pool",
-        arg.str(tpl.name),
-        arg.u32(tpl.kind),
-        arg.u32(tpl.goal),
-        arg.i128(tpl.stakeXlm * STROOPS),
-        arg.u64(dayStart - DAY),
-        arg.u64(closesAt),
-      );
-      const id = Number(value);
-      db.prepare("insert into schedule (day, template, pool_id) values (?, ?, ?)").run(day, tpl.key, id);
-      await refreshPool(db, chain, id);
-      console.log(`keeper: created ${tpl.key} ${day} as pool ${id}`);
+    // A pool this keeper created on-chain whose id never reached the schedule (the process stopped
+    // between the two) is adopted from the indexed pools, not created a second time.
+    const orphan = db
+      .prepare("select id from pools where name = ? and closes_at = ? and id not in (select pool_id from schedule) order by id limit 1")
+      .get(tpl.name, closesAt) as { id: number } | undefined;
+    if (orphan) {
+      db.prepare("insert into schedule (day, template, pool_id) values (?, ?, ?)").run(day, tpl.key, orphan.id);
+      console.log(`keeper: adopted pool ${orphan.id} as ${tpl.key} ${day}`);
+      continue;
     }
+
+    const { value } = await chain.invoke(
+      admin,
+      "create_pool",
+      arg.str(tpl.name),
+      arg.u32(tpl.kind),
+      arg.u32(tpl.goal),
+      arg.i128(tpl.stakeXlm * STROOPS),
+      arg.u64(dayStart),
+      arg.u64(closesAt),
+    );
+    const id = Number(value);
+    db.prepare("insert into schedule (day, template, pool_id) values (?, ?, ?)").run(day, tpl.key, id);
+    await refreshPool(db, chain, id);
+    console.log(`keeper: created ${tpl.key} ${day} as pool ${id}`);
   }
 }
 

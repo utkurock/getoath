@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { Kind } from "../src/chain.js";
+import { openDb } from "../src/db.js";
+import { ensurePools } from "../src/keeper.js";
+
+const DAY = 86_400;
+// Wednesday 16 December 2026, 00:00 UTC.
+const WEDNESDAY = Date.UTC(2026, 11, 16) / 1000;
+const at = (day: number, hour = 12) => WEDNESDAY + day * DAY + hour * 3600;
+
+/** A chain that keeps the pools it is asked to create. */
+function fakeChain() {
+  const pools: { name: string; kind: Kind; goal: number; stake: bigint; opens_at: bigint; closes_at: bigint }[] = [];
+  return {
+    pools,
+    invoke: async (_signer: Keypair, method: string, ...args: xdr.ScVal[]) => {
+      assert.equal(method, "create_pool");
+      const [name, kind, goal, stake, opensAt, closesAt] = args.map((a) => scValToNative(a));
+      pools.push({ name, kind, goal, stake: BigInt(stake), opens_at: BigInt(opensAt), closes_at: BigInt(closesAt) });
+      return { hash: `tx-${pools.length}`, value: pools.length - 1 };
+    },
+    pool: async (id: number) => ({
+      ...pools[id]!,
+      settles_at: pools[id]!.closes_at + 1800n,
+      fee_bps: 1000,
+      committed: 0,
+      finished: 0,
+      swept: false,
+    }),
+  };
+}
+
+function scheduled(db: ReturnType<typeof openDb>) {
+  return (db.prepare("select day, template from schedule order by day, pool_id").all() as { day: string; template: string }[]).map(
+    (r) => `${r.day} ${r.template}`,
+  );
+}
+
+test("each day the keeper opens that day's four step pools, and only that day's", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  const admin = Keypair.random();
+
+  await ensurePools(db, chain as never, admin, at(0));
+  assert.deepEqual(scheduled(db), [
+    "2026-12-16 5k-steps",
+    "2026-12-16 10k-steps",
+    "2026-12-16 15k-steps",
+    "2026-12-16 20k-steps",
+  ]);
+  assert.deepEqual(
+    chain.pools.map((p) => [p.name, p.kind, p.goal, p.stake]),
+    [
+      ["5K Steps", Kind.Steps, 5_000, 100_000_000n],
+      ["10K Steps", Kind.Steps, 10_000, 200_000_000n],
+      ["15K Steps", Kind.Steps, 15_000, 300_000_000n],
+      ["20K Steps", Kind.Steps, 20_000, 500_000_000n],
+    ],
+  );
+
+  // Running again the same day creates nothing new.
+  await ensurePools(db, chain as never, admin, at(0, 18));
+  assert.equal(chain.pools.length, 4);
+
+  // The next day brings the next four; a missed day is simply skipped.
+  await ensurePools(db, chain as never, admin, at(1, 0) + 30);
+  await ensurePools(db, chain as never, admin, at(3));
+  assert.deepEqual(
+    scheduled(db).filter((r) => r.endsWith("20k-steps")),
+    ["2026-12-16 20k-steps", "2026-12-17 20k-steps", "2026-12-19 20k-steps"],
+  );
+});
+
+test("a pool opens at 00:00 UTC and closes at 23:59 UTC the same day", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  await ensurePools(db, chain as never, Keypair.random(), at(0));
+  for (const p of chain.pools) {
+    assert.equal(p.opens_at, BigInt(at(0, 0)));
+    assert.equal(p.closes_at, BigInt(at(0, 0) + DAY - 60));
+  }
+});
+
+test("no pools are opened in the last minute of the day, after the close", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  await ensurePools(db, chain as never, Keypair.random(), at(0, 0) + DAY - 30);
+  assert.equal(chain.pools.length, 0);
+});
+
+test("a pool created on-chain but never recorded is adopted instead of created again", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  const closesAt = at(0, 0) + DAY - 60;
+  // The indexer already knows pool 7: an earlier run created it, then stopped before the schedule write.
+  db.prepare(`insert into pools values (7, '10K Steps', ?, 10000, '200000000', ?, ?, ?, 1000, 0, 0, 0)`).run(
+    Kind.Steps,
+    at(0, 0),
+    closesAt,
+    closesAt + 1800,
+  );
+
+  await ensurePools(db, chain as never, Keypair.random(), at(0));
+  assert.equal(chain.pools.length, 3);
+  assert.equal(
+    (db.prepare("select pool_id from schedule where template = '10k-steps'").get() as { pool_id: number }).pool_id,
+    7,
+  );
+});

@@ -16,6 +16,7 @@ import {
   verifyDevice,
 } from "./crypto.js";
 import { type Db, now } from "./db.js";
+import { TEMPLATES } from "./keeper.js";
 import { checkProof, parseProof } from "./proof.js";
 import { type PoolRow, getPool, poolJson, refreshPool } from "./pools.js";
 
@@ -169,9 +170,16 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
 
   app.get("/pools", (c) => {
     const t = now();
+    // The day's lineup is what the keeper opened from its current templates. Pools from retired
+    // templates, or created twice by an interrupted run, stay reachable by id for history and payouts.
+    const current = TEMPLATES.map((tpl) => tpl.key);
     const rows = db
-      .prepare("select * from pools where closes_at > ? order by closes_at, id")
-      .all(t - 2 * 86_400) as unknown as PoolRow[];
+      .prepare(
+        `select * from pools where closes_at > ? and id in
+           (select pool_id from schedule where template in (${current.map(() => "?").join(", ")}))
+         order by closes_at, id`,
+      )
+      .all(t - 2 * 86_400, ...current) as unknown as PoolRow[];
     return c.json({ now: t, pools: rows.map((p) => poolJson(p, t)) });
   });
 
