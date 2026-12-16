@@ -66,7 +66,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
         <a href="https://github.com/utkurock/getoath" target="_blank" rel="noreferrer">
           GitHub
         </a>
-        <a href="https://x.com/utkurock" target="_blank" rel="noreferrer">
+        <a href="https://x.com/Utkurocks" target="_blank" rel="noreferrer">
           Contact
         </a>
       </nav>
