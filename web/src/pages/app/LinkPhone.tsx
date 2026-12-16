@@ -1,10 +1,9 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Topo } from "../../components/Topo";
 import { api } from "../../lib/api";
 import { config } from "../../lib/config";
-import { ago, clock, shortAddress } from "../../lib/format";
+import { ago, clock } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
 import { useAccount, useLive } from "./shared";
@@ -103,7 +102,6 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
   return (
     <div className="split-screen bleed" style={{ background: "var(--surface)" }}>
       <section className="left dark">
-        <Topo />
         <div style={{ position: "relative", marginTop: "auto", marginBottom: "auto" }}>
           <div className="mono signal">Step 02 / 03 · Link your phone</div>
           <h1 className="display">
@@ -111,9 +109,6 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
             <br />
             No pool.
           </h1>
-        </div>
-        <div className="mono" style={{ position: "relative" }}>
-          <span className="dot" style={{ background: "#fff" }} /> Wallet connected · {shortAddress(address)}
         </div>
       </section>
       <section className="right">

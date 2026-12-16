@@ -76,7 +76,7 @@ export function PoolDetail() {
     action = (
       <>
         <button className="btn block" onClick={onCommit} disabled={busy || !enough}>
-          {busy ? "Confirm in Freighter…" : `Commit ${xlmShort(p.stake)} XLM`}
+          {busy ? "Confirm in your wallet…" : `Commit ${xlmShort(p.stake)} XLM`}
         </button>
         {!enough && (
           <p className="notice">

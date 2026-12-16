@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type Entry, type Live, type Pool, api } from "../../lib/api";
-import { clock, goalBadge, goalText, xlmShort } from "../../lib/format";
-import { nextClose, useNow, usePoll } from "../../lib/hooks";
+import { goalBadge, goalText, xlmShort } from "../../lib/format";
+import { useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
 
 export function usePools() {
@@ -38,13 +38,9 @@ export function progressOf(pool: Pool, live: Live | null): { value: number; rati
 }
 
 export function PageHead({ title, actions }: { title: string; actions?: ReactNode }) {
-  const now = useNow();
   return (
     <div className="page-head">
-      <div>
-        <div className="mono muted">Pools close at 23:59 UTC · {clock(nextClose(now) - now)} left</div>
-        <h1 className="display">{title}</h1>
-      </div>
+      <h1 className="display">{title}</h1>
       {actions && <div className="actions">{actions}</div>}
     </div>
   );

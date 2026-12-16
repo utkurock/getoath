@@ -22,6 +22,10 @@ export function Today() {
   const kept = entries.filter((e) => e.result === "kept").length;
   const burned = entries.filter((e) => e.result === "burned").length;
   const upNext = openPools(pools.data ?? []).filter((p) => !entries.some((e) => e.poolId === p.id));
+  // With nothing on the line, today's biggest pot takes the empty side of the page.
+  const featured = upNext
+    .filter((p) => p.status === "open")
+    .reduce<Pool | undefined>((best, p) => (!best || BigInt(p.pot) > BigInt(best.pot) ? p : best), undefined);
 
   return (
     <>
@@ -40,11 +44,11 @@ export function Today() {
         }
       />
 
-      <div className={active || lastSettled ? "today-grid" : undefined}>
+      <div className={active || lastSettled || featured ? "today-grid" : undefined}>
         {active ? <OathCard entry={active} live={live.data} now={now} /> : <NoOath />}
-        {(active || lastSettled) && (
+        {(active || lastSettled || featured) && (
           <div className="today-side">
-            {active && <PoolPulse entry={active} />}
+            {active ? <PoolPulse entry={active} /> : featured && <FeaturedPool pool={featured} now={now} />}
             {lastSettled && <ResultSummary entry={lastSettled} />}
           </div>
         )}
@@ -211,12 +215,44 @@ function ResultSummary({ entry }: { entry: Entry }) {
   );
 }
 
-/** Other open pools, one card each. */
+/** Today's busiest open pool, with what is riding on it and a way in. */
+function FeaturedPool({ pool, now }: { pool: Pool; now: number }) {
+  return (
+    <Link className="featured dark" to={`/app/pools/${pool.id}`}>
+      <div className="featured-body">
+        <div className="mono signal">{BigInt(pool.pot) > 0n ? "Biggest pot today" : "Open now · be the first in"}</div>
+        <div className="featured-title">
+          <span className="display featured-badge">{goalBadge(pool.kind, pool.goal)}</span>
+          <span className="display">{pool.name.replace(/^\d+K\s*/i, "")}</span>
+        </div>
+        <div className="featured-stats">
+          <div>
+            <div className="display">{pool.committed}</div>
+            <div className="mono muted">In</div>
+          </div>
+          <div>
+            <div className="display">{xlmShort(pool.pot)}</div>
+            <div className="mono muted">XLM pot</div>
+          </div>
+          <div>
+            <div className="display">{clock(pool.closesAt - now)}</div>
+            <div className="mono muted">Left</div>
+          </div>
+        </div>
+        <span className="btn light">Commit {xlmShort(pool.stake)} XLM</span>
+      </div>
+    </Link>
+  );
+}
+
+/** Other open pools, one card each, with what all of them hold. */
 function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
+  const entrants = pools.reduce((n, p) => n + p.committed, 0);
+  const pot = pools.reduce((sum, p) => sum + BigInt(p.pot), 0n);
   return (
     <section style={{ marginTop: 28 }}>
       <div className="mono muted" style={{ marginBottom: 10 }}>
-        Up next
+        Up next · {pools.length} pools · {entrants} in · {xlmShort(pot)} XLM in pots
       </div>
       <div className="up-next">
         {pools.map((pool) => (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Topo } from "../../components/Topo";
 import type { Entry } from "../../lib/api";
 import { config } from "../../lib/config";
@@ -54,6 +54,7 @@ export function Wallet() {
   if (!address) return null;
 
   const entries = account.data?.entries ?? [];
+  const linked = account.data?.linked ?? false;
   const inPlay = sum(entries.filter((e) => e.result === "pending").map((e) => BigInt(e.pool.stake)));
   const won = sum(entries.flatMap((e) => (e.paid ? [BigInt(e.paid) - BigInt(e.pool.stake)] : [])));
   const burned = sum(entries.filter((e) => e.result === "burned").map((e) => BigInt(e.pool.stake)));
@@ -112,6 +113,15 @@ export function Wallet() {
           </section>
           {message && <p className="notice" style={{ margin: 0 }}>{message}</p>}
 
+          <Link className="phone-row" to="/app/link">
+            <span className={linked ? "dot" : "dot idle"} />
+            <span>
+              <span className="mono muted">iPhone</span>
+              <b>{linked ? "Linked" : "Not linked yet"}</b>
+            </span>
+            <span className="mono">{linked ? "Manage" : "Link iPhone"} →</span>
+          </Link>
+
           <section className="wallet-summary" aria-label="Totals">
             <Stat label="In play" value={xlmWhole(inPlay)} />
             <Stat label="Won" value={`+${xlmWhole(won)}`} signal />
@@ -135,9 +145,12 @@ export function Wallet() {
         </div>
 
         <section aria-label="Activity">
-          <h2 className="display" style={{ fontSize: 30, marginBottom: 8 }}>
-            Activity
-          </h2>
+          <div className="activity-head">
+            <h2 className="display">Activity</h2>
+            <Link className="mono link" to="/app/history">
+              All oaths →
+            </Link>
+          </div>
           {activity.length === 0 && <p className="muted">No activity yet.</p>}
           <ul className="activity">
             {activity.map((item) => (
