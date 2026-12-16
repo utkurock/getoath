@@ -164,6 +164,8 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
     }
   }
 
+  // The API has no page of its own: the root names it and points to the site.
+  app.get("/", (c) => c.json({ name: "OATH API", site: "https://getoath.run", health: "/health", pools: "/pools" }));
   app.get("/health", (c) => c.json({ ok: true }));
 
   // ---- pools ---------------------------------------------------------------

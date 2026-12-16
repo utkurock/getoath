@@ -241,3 +241,9 @@ test("the pool list shows only what the keeper opened from its current templates
   // Still reachable by id, for history and payouts.
   assert.equal((await call("GET", "/pools/2")).status, 200);
 });
+
+test("the root names the API instead of a 404", async () => {
+  const res = await setup().call("GET", "/");
+  assert.equal(res.status, 200);
+  assert.equal(((await res.json()) as { name: string }).name, "OATH API");
+});
