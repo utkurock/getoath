@@ -1,0 +1,123 @@
+.legal {
+  overflow-x: clip;
+  background: var(--surface);
+}
+
+/* ---- header -------------------------------------------------------------- */
+
+.legal-hero {
+  position: relative;
+  overflow: hidden;
+  padding-bottom: calc(6vw + 56px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6vw), 0 100%);
+}
+
+.legal-title {
+  position: relative;
+  padding-top: clamp(32px, 6vw, 72px);
+}
+
+.legal-title h1 {
+  font-size: clamp(56px, 9vw, 120px);
+  margin: 14px 0 20px;
+}
+
+.legal-title p {
+  max-width: 460px;
+  margin: 0;
+  font-size: 18px;
+  color: var(--muted-dark);
+}
+
+/* ---- body ---------------------------------------------------------------- */
+
+.legal-body {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 680px);
+  gap: 64px;
+  padding-block: 56px 120px;
+}
+
+/* Section links that stay in view while you read. */
+.legal-toc {
+  position: sticky;
+  top: 32px;
+  align-self: start;
+  display: grid;
+  gap: 14px;
+}
+
+.legal-toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 26px;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.legal-toc a:hover {
+  color: var(--signal);
+}
+
+.legal-n {
+  font-family: var(--body);
+  font-weight: 700;
+  font-size: 15px;
+  font-style: normal;
+  color: var(--signal);
+}
+
+.legal-section {
+  scroll-margin-top: 32px;
+  padding-bottom: 40px;
+}
+
+.legal-section + .legal-section {
+  padding-top: 40px;
+  border-top: 2px solid var(--ink);
+}
+
+.legal-section h2 {
+  font-size: clamp(44px, 5vw, 64px);
+  margin: 10px 0 20px;
+}
+
+.legal-section p {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.legal-section a {
+  color: var(--signal);
+}
+
+/* ---- footer -------------------------------------------------------------- */
+
+.legal-footer {
+  padding: calc(5vw + 40px) 0 32px;
+  clip-path: polygon(0 5vw, 100% 0, 100% 100%, 0 100%);
+}
+
+.legal-footer .footer {
+  border-top: 0;
+  padding-top: 0;
+}
+
+@media (max-width: 900px) {
+  .legal-body {
+    grid-template-columns: 1fr;
+    gap: 32px;
+    padding-block: 32px 72px;
+  }
+  .legal-toc {
+    position: static;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 24px;
+  }
+}

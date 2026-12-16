@@ -1,19 +1,30 @@
-import { StrictMode, Suspense, lazy } from "react";
+import { StrictMode, Suspense, lazy, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Landing } from "./pages/Landing";
-import { Privacy, Terms } from "./pages/Legal";
+import { Legal } from "./pages/Legal";
 import "./styles.css";
 
 const WebApp = lazy(() => import("./pages/app/WebApp"));
 
+/** A new page starts at its top; the landing page then glides to any section it was asked for. */
+function ScrollReset() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
+      <ScrollReset />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/legal" element={<Legal />} />
+        <Route path="/terms" element={<Legal />} />
+        <Route path="/privacy" element={<Legal />} />
         <Route
           path="/app/*"
           element={

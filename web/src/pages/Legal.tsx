@@ -1,21 +1,78 @@
-import type { ReactNode } from "react";
-import { Logo } from "../components/Logo";
+import { type ReactNode, useEffect } from "react";
+import { useLocation } from "react-router";
+import { SiteFooter, SiteNav } from "../components/Site";
+import { scrollToSection } from "../lib/motion";
+import "./legal.css";
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+/** Terms and privacy on one page, inside the site's menu and footer. /terms and /privacy open at their section. */
+export function Legal() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const id = pathname.slice(1);
+    if (id === "terms" || id === "privacy") scrollToSection(id);
+  }, [pathname]);
+
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: "40px 24px 96px" }}>
-      <Logo />
-      <h1 className="display" style={{ fontSize: 72, margin: "48px 0 24px" }}>
-        {title}
-      </h1>
-      {children}
-    </main>
+    <div className="legal page-in">
+      <header className="legal-hero dark">
+        <SiteNav />
+        <div className="wrap legal-title">
+          <div className="mono signal">Beta · Stellar testnet</div>
+          <h1 className="display">
+            Terms &amp; <span className="signal">Privacy</span>
+          </h1>
+          <p>How pools work, what we keep, and what never leaves your phone.</p>
+        </div>
+      </header>
+
+      <main className="wrap legal-body">
+        <nav className="legal-toc" aria-label="On this page">
+          <TocLink id="terms" n="01" label="Terms" />
+          <TocLink id="privacy" n="02" label="Privacy" />
+        </nav>
+        <div className="legal-content">
+          <Terms />
+          <Privacy />
+        </div>
+      </main>
+
+      <footer className="legal-footer dark">
+        <div className="wrap">
+          <SiteFooter />
+        </div>
+      </footer>
+    </div>
   );
 }
 
-export function Terms() {
+/** Glides to a section of this page without writing #id into the address. */
+function TocLink({ id, n, label }: { id: string; n: string; label: string }) {
   return (
-    <Page title="Terms">
+    <a
+      href={`#${id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        scrollToSection(id);
+      }}
+    >
+      <span className="legal-n">{n}</span> {label}
+    </a>
+  );
+}
+
+function Section({ id, n, title, children }: { id: string; n: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="legal-section">
+      <div className="legal-n">{n}</div>
+      <h2 className="display">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Terms() {
+  return (
+    <Section id="terms" n="01" title="Terms">
       <p>
         OATH is a beta running on the Stellar <b>testnet</b>. Testnet XLM has no monetary value and the network may be
         reset at any time.
@@ -30,13 +87,13 @@ export function Terms() {
         Activities are checked before a finish is recorded. Proofs that do not look like a person running or walking are
         rejected. The software is provided as is, without warranty of any kind.
       </p>
-    </Page>
+    </Section>
   );
 }
 
-export function Privacy() {
+function Privacy() {
   return (
-    <Page title="Privacy">
+    <Section id="privacy" n="02" title="Privacy">
       <p>
         <b>Your route never leaves your phone.</b> The iPhone app reads GPS, Apple Health and motion data on the device and
         sends only a summary of each activity: start and end time, distance, steps, per-kilometer splits and how long
@@ -48,8 +105,8 @@ export function Privacy() {
       </p>
       <p>
         We do not use analytics or advertising trackers. To remove your device link, unlink the phone from the app's
-        Wallet screen. Questions: <a href="mailto:hello@getoath.run">hello@getoath.run</a>.
+        Wallet screen.
       </p>
-    </Page>
+    </Section>
   );
 }

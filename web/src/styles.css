@@ -125,6 +125,18 @@ button {
   }
 }
 
+/* A page settles in when you open it. */
+.page-in {
+  animation: page-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
 /* ---- type ---------------------------------------------------------------- */
 
 .display {

@@ -68,3 +68,8 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
     return () => io.disconnect();
   }, [root]);
 }
+
+/** Glides to the element with `id`, or jumps there when the reader asked for less motion. */
+export function scrollToSection(id: string): void {
+  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+}
