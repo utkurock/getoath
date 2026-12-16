@@ -120,6 +120,19 @@ Body copy is set in Jeko, which is licensed separately and not in this repositor
 | `getoath.run`       | `web/dist` (static, SPA fallback to `index.html`) |
 | `api.getoath.run`   | `server` (`npm run build && npm start`), with a persistent `DB_PATH` |
 
+The API is one long-running process: it serves requests, follows the contract's events and runs the
+daily keeper, all against a SQLite file. Host it where a process stays up and the disk persists, not on
+serverless functions. Build the site with `VITE_API_URL=https://api.getoath.run`.
+
+### Railway
+
+`server/railway.json` holds the build, start and health check. On the service:
+
+- **Settings → Source:** Root Directory `/server`, config file `/server/railway.json`.
+- **Volume:** mount one at `/data` and set `DB_PATH=/data/oath.db`.
+- **Variables:** the keys from `server/.env.example`; Railway provides `PORT`.
+- **Networking:** add the custom domain `api.getoath.run` and point its CNAME at the target Railway gives.
+
 ### App Attest
 
 Phones prove they run the genuine OATH app with Apple's App Attest. When a phone links, it
