@@ -18,7 +18,7 @@
   flex-shrink: 0;
 }
 
-/* Side keys: action button and volume on the left, side button on the right. */
+/* Side keys: action button and volume on the left, side button on the right. Prefixed, since pages style bare names like .side. */
 .iphone-key {
   position: absolute;
   width: 1.3%;
@@ -26,25 +26,25 @@
   background: linear-gradient(90deg, #4a4a4e, #8a8a90);
 }
 
-.iphone-key.action {
+.iphone-key.iphone-action {
   left: -1.6%;
   top: 18%;
   height: 4.2%;
 }
 
-.iphone-key.up {
+.iphone-key.iphone-up {
   left: -1.6%;
   top: 25.5%;
   height: 7.4%;
 }
 
-.iphone-key.down {
+.iphone-key.iphone-down {
   left: -1.6%;
   top: 34.5%;
   height: 7.4%;
 }
 
-.iphone-key.side {
+.iphone-key.iphone-side {
   right: -1.6%;
   top: 28%;
   height: 11.5%;

@@ -194,10 +194,10 @@ export function IPhone({
 }) {
   return (
     <div className="iphone" aria-hidden="true" style={style}>
-      <i className="iphone-key action" />
-      <i className="iphone-key up" />
-      <i className="iphone-key down" />
-      <i className="iphone-key side" />
+      <i className="iphone-key iphone-action" />
+      <i className="iphone-key iphone-up" />
+      <i className="iphone-key iphone-down" />
+      <i className="iphone-key iphone-side" />
       <div className={dark ? "iphone-screen dark" : "iphone-screen"}>
         {children}
         {statusBar && <StatusBar color={dark ? "#fff" : "var(--ink)"} />}
