@@ -9,7 +9,7 @@
   <a href="https://getoath.run">getoath.run</a> · Stellar <b>testnet</b>
 </p>
 
-Stake XLM on today's steps and move before 23:59 UTC. Everyone who reaches the goal gets their
+Stake XLM or USDC on today's steps and move before 23:59 UTC. Everyone who reaches the goal gets their
 stake back plus an even split of the stakes of everyone who didn't.
 
 ## How it works
@@ -26,14 +26,26 @@ stake back plus an even split of the stakes of everyone who didn't.
 
 ### Today's pools
 
-A keeper opens four pools every day at 00:00 UTC. Each closes at 23:59 UTC.
+A keeper opens four pools in each currency every day at 00:00 UTC. Each closes at 23:59 UTC.
 
-| Pool      | Goal         | Stake  |
-| --------- | ------------ | ------ |
-| 5K Steps  | 5,000 steps  | 10 XLM |
-| 10K Steps | 10,000 steps | 20 XLM |
-| 15K Steps | 15,000 steps | 30 XLM |
-| 20K Steps | 20,000 steps | 50 XLM |
+| Pool      | Goal         | Stake in XLM | Stake in USDC |
+| --------- | ------------ | ------------ | ------------- |
+| 5K Steps  | 5,000 steps  | 10 XLM       | 1 USDC        |
+| 10K Steps | 10,000 steps | 20 XLM       | 2 USDC        |
+| 15K Steps | 15,000 steps | 30 XLM       | 3 USDC        |
+| 20K Steps | 20,000 steps | 50 XLM       | 5 USDC        |
+
+### XLM and USDC
+
+A stake in XLM is worth more or less by settlement than when it was locked. USDC pools take the price out of it:
+a 2 USDC stake comes back as 2 USDC plus the share. They run on a second deployment of the same pool contract,
+staking [Circle's USDC](https://developers.circle.com/stablecoins/usdc-contract-addresses) through its Stellar Asset Contract,
+with the same admin, verifier and payout rules. One phone link covers both contracts.
+
+To enter a USDC pool a wallet needs a USDC trustline (the web app's and the iPhone app's Wallet page add it in one tap)
+and some testnet USDC from [Circle's faucet](https://faucet.circle.com). The API gives USDC pools ids from 1,000,000,000
+up, so pool ids never collide between the contracts; each pool also carries its `asset`, `contractId` and `chainId`
+(its id in that contract), which is what the apps commit to.
 
 ### The split
 
@@ -65,12 +77,53 @@ On a phone the site and the web app have their own layout, with the app's places
   <img src="docs/images/mobile-pool.png" alt="A pool on a phone" width="30%">
 </p>
 
+## Try it without an iPhone
+
+One command plays a whole pool on testnet, commit → proof → payout, in about four minutes. It needs Node 22.13+ and
+nothing else: no keys, no Rust build, no phone.
+
+```bash
+cd server && npm install && npm run demo
+```
+
+It funds fresh testnet accounts, deploys its own pool contract (30-second proof window) and opens a two-minute pool of
+60 steps for 10 XLM. Two people link a simulated phone and commit. Their phones send signed step summaries to the real
+API, run in process with `APP_ATTEST=optional` as for the simulator: Ada's 60 steps are attested on-chain, Bo's
+20,000 steps in half a minute are turned down by the cadence check. When the pool settles, the keeper pays Ada
+19 XLM (the 10 Ada staked plus Bo's, less the 10% fee) and sweeps 1 XLM to the treasury. Every step prints its transaction.
+
+## On testnet
+
+| Pools | Contract |
+| ----- | -------- |
+| XLM   | [`CAYVFWUYRVWTOQNZYRVNU3AGAECD67CUUMKSLY6MZAIYJ2II5R6L25OC`](https://stellar.expert/explorer/testnet/contract/CAYVFWUYRVWTOQNZYRVNU3AGAECD67CUUMKSLY6MZAIYJ2II5R6L25OC) |
+| USDC  | [`CAX2XBQGEZBCOA3Y7T3QA2MP54UTVZBVQWPHTI4ZQPFXOD2WXYD4VVKH`](https://stellar.expert/explorer/testnet/contract/CAX2XBQGEZBCOA3Y7T3QA2MP54UTVZBVQWPHTI4ZQPFXOD2WXYD4VVKH) |
+
+Transactions on the XLM contract:
+
+| Step                         | Transaction |
+| ---------------------------- | ----------- |
+| Keeper opens a daily pool    | [`5063ae44…`](https://stellar.expert/explorer/testnet/tx/5063ae4459436b442c3d05e3ab05142d0d8959b15e3087d78553643d1e634d82) |
+| API links a phone            | [`936feb8b…`](https://stellar.expert/explorer/testnet/tx/936feb8bb6a6313f95246121d3a61c23f7cef5a981839c131994c8f72d2409bd) |
+| A wallet commits its stake   | [`b0bfc315…`](https://stellar.expert/explorer/testnet/tx/b0bfc315af5a4d897c56be192fc6af2136486749d9d92bf574e0c61715521047) |
+| Keeper sweeps a settled pool | [`16822f93…`](https://stellar.expert/explorer/testnet/tx/16822f933f2f8fec05bae3cb2b47af25a2d0e9a4b7f53fd454d982a31951eca4) |
+
+A run of `npm run demo` on its own contract
+[`CCHPHAHC…`](https://stellar.expert/explorer/testnet/contract/CCHPHAHC6G5DA6TCMZWVJV6LXMSEJZMUNWJAYM7WHSHPO3LE5ZBP62RW) shows the rest of the cycle:
+
+| Step                          | Transaction |
+| ----------------------------- | ----------- |
+| Ada commits 10 XLM            | [`d1baaabc…`](https://stellar.expert/explorer/testnet/tx/d1baaabc454ea6248b976b709601f0d5ffcbfc1a431b61bcc7267d96504ab85b) |
+| API attests Ada's finish      | [`d6a7d705…`](https://stellar.expert/explorer/testnet/tx/d6a7d705adc66a749399b1383ff57ad1b6ce8ffbe2e6a8cf8fc73c786aa4fc73) |
+| Keeper pays Ada 19 XLM        | [`3c34d478…`](https://stellar.expert/explorer/testnet/tx/3c34d47856ca393d92f804f02ca1e7d39d67958b3fbdb7ea9ed9c9cbace69943) |
+| Treasury gets the 1 XLM fee   | [`283503cd…`](https://stellar.expert/explorer/testnet/tx/283503cda88b44ed5fdae7afa4e8bdb973d7035270a69f801986b57cb07e8d2b) |
+
 ## Architecture
 
 ```mermaid
 flowchart LR
   phone["iPhone app<br/>Apple Health steps"] -- "signed proof" --> api["API<br/>proof checks · indexer · keeper"]
-  web["Web app"] -- "commit, signed in the wallet" --> contract[("Soroban<br/>pool contract")]
+  web["Web app"] -- "commit, signed in the wallet" --> contract[("Soroban pool contracts<br/>XLM · USDC")]
   phone -- "commit" --> contract
   api -- "create pools · link phones · attest finishes · pay out" --> contract
   contract -- "events" --> api
@@ -86,6 +139,7 @@ flowchart LR
 | `web/`       | Landing page and web app (Vite + React)                              |
 | `ios/`       | iPhone app: records and proves activity (SwiftUI)                    |
 | `docs/`      | Screenshots for this README                                          |
+| `AGENTS.md`  | Notes for coding agents working in this repository                   |
 
 ## Development
 
@@ -99,15 +153,17 @@ stellar contract build --manifest-path contracts/Cargo.toml
 
 # Deploy to testnet (creates and funds keys, writes server/.env)
 cd server && npm install && npm run deploy
+# Optional: the USDC pools, with the same keys
+npm run deploy -- --usdc
 
 # API, indexer and keeper
 npm run dev
 
-# Site and web app (copy .env.example to .env and set VITE_POOL_CONTRACT_ID)
+# Site and web app (copy .env.example to .env; pools name their own contract)
 cd ../web && npm install && npm run dev
 ```
 
-The iPhone app reads `OATH_API_URL` and `OATH_POOL_CONTRACT_ID` from the target's build settings.
+The iPhone app reads `OATH_API_URL` from the target's build settings; each pool names its own contract.
 Open `ios/Oath.xcodeproj`, set your team for signing, and run on a device with Apple Health.
 
 Body copy is set in Jeko, which is licensed separately and not in this repository. With a licence, place
@@ -130,7 +186,8 @@ serverless functions. Build the site with `VITE_API_URL=https://api.getoath.run`
 
 - **Settings → Source:** Root Directory `/server`, config file `/server/railway.json`.
 - **Volume:** mount one at `/data` and set `DB_PATH=/data/oath.db`.
-- **Variables:** the keys from `server/.env.example`; Railway provides `PORT`.
+- **Variables:** the keys from `server/.env.example`; Railway provides `PORT`. Set `USDC_POOL_CONTRACT_ID` and
+  `USDC_POOL_START_LEDGER` for the USDC pools; without them the API runs the XLM pools only.
 - **Networking:** add the custom domain `api.getoath.run` and point its CNAME at the target Railway gives.
 
 ### App Attest
