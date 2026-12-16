@@ -636,6 +636,14 @@
   transform: scaleX(1) skewX(-14deg);
 }
 
+/* At a phone's heading size the bar hides behind the letters: thicker, and dropped below them. */
+@media (max-width: 900px) {
+  .split .burn::after {
+    height: 0.2em;
+    bottom: -0.1em;
+  }
+}
+
 /* Live pool band under the hero. */
 /*
  * A band sits on a section's slanted edge. The edges drop 7vw across the full width, so the band
