@@ -7,26 +7,35 @@ const H = 400;
 const TOP = 40;
 const SPAN = 300;
 const NODE = 44;
-const LEFT = 200;
+const LEFT = 220;
 const POT = 560;
-const RIGHT = W - 200 - NODE;
+const RIGHT = W - 240 - NODE;
 const FEE_END = 820;
 
-/** A band from a vertical edge at x1 (a1..b1) to one at x2 (a2..b2). */
+// Every column leans the same way, like the brand's buttons stood on end: an edge sits SLANT px
+// further right for each px it rises. Bands meet a column along that leaning edge, so they close
+// flush against it.
+const SLANT = 0.03;
+const lean = (x: number, y: number) => x + (H - y) * SLANT;
+
+/** A band from column edge x1 (a1..b1) to column edge x2 (a2..b2). */
 function ribbon(x1: number, a1: number, b1: number, x2: number, a2: number, b2: number) {
   const m = (x1 + x2) / 2;
-  return `M${x1} ${a1}C${m} ${a1} ${m} ${a2} ${x2} ${a2}L${x2} ${b2}C${m} ${b2} ${m} ${b1} ${x1} ${b1}Z`;
+  return (
+    `M${lean(x1, a1)} ${a1}C${m} ${a1} ${m} ${a2} ${lean(x2, a2)} ${a2}` +
+    `L${lean(x2, b2)} ${b2}C${m} ${b2} ${m} ${b1} ${lean(x1, b1)} ${b1}Z`
+  );
 }
 
 /** The centre line of a band, for the coins that run along it. */
 function spine(x1: number, y1: number, x2: number, y2: number) {
   const m = (x1 + x2) / 2;
-  return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;
+  return `M${lean(x1, y1)} ${y1}C${m} ${y1} ${m} ${y2} ${lean(x2, y2)} ${y2}`;
 }
 
-/** A slanted column segment, like the brand's buttons stood on end. */
+/** A column segment from y1 to y2. */
 function column(x: number, y1: number, y2: number) {
-  return `${x + 6},${y1} ${x + NODE},${y1} ${x + NODE - 6},${y2} ${x},${y2}`;
+  return `${lean(x, y1)},${y1} ${lean(x + NODE, y1)},${y1} ${lean(x + NODE, y2)},${y2} ${lean(x, y2)},${y2}`;
 }
 
 const at = (x: number, y: number) => ({ "--x": `${(x / W) * 100}%`, "--y": `${(y / H) * 100}%` }) as CSSProperties;
@@ -98,9 +107,9 @@ export function SplitFlow({
           </linearGradient>
         </defs>
 
-        <path className="ribbon r1" d={ribbon(LEFT + NODE, left.top, left.mid, RIGHT, right.mid, right.bottom)} fill="#fff" fillOpacity="0.1" />
-        <path className="ribbon r2" d={ribbon(LEFT + NODE, left.mid, left.bottom, POT, potTop, potBottom)} fill="url(#flow-burn)" />
-        <path className="ribbon r3" d={ribbon(POT + NODE, potTop, potTop + hPay, RIGHT, right.top, right.mid)} fill="url(#flow-pay)" />
+        <path className="ribbon r1" d={ribbon(LEFT + NODE, left.top, left.mid - 2, RIGHT, right.mid + 2, right.bottom)} fill="#fff" fillOpacity="0.1" />
+        <path className="ribbon r2" d={ribbon(LEFT + NODE, left.mid + 2, left.bottom, POT, potTop, potBottom)} fill="url(#flow-burn)" />
+        <path className="ribbon r3" d={ribbon(POT + NODE, potTop, potTop + hPay, RIGHT, right.top, right.mid - 2)} fill="url(#flow-pay)" />
         <path className="ribbon r3" d={ribbon(POT + NODE, potBottom - hFee, potBottom, FEE_END, feeY - hFee, feeY)} fill="url(#flow-fee)" />
 
         <g className="coins">
@@ -118,15 +127,15 @@ export function SplitFlow({
       </svg>
 
       <div className="flow-labels">
-        <Label x={LEFT - 18} y={left.top} className="end">
+        <Label x={lean(LEFT, left.top) - 18} y={left.top} className="end">
           <div className="display">{nCommitted}</div>
           <div className="mono muted">Committed</div>
         </Label>
-        <Label x={LEFT - 18} y={left.bottom} className="end below">
+        <Label x={lean(LEFT, left.bottom) - 18} y={left.bottom} className="end below">
           <div className="display signal">{nBurned}</div>
           <div className="mono muted">Missed 23:59</div>
         </Label>
-        <Label x={POT + NODE / 2} y={potTop - 14} className="center above">
+        <Label x={lean(POT + NODE / 2, potTop)} y={potTop - 14} className="center above">
           <div className="display">{Number(nMissed).toLocaleString("en-US")} XLM</div>
           <div className="mono muted">Missed stakes</div>
         </Label>
@@ -135,11 +144,11 @@ export function SplitFlow({
             {feePercent}% fee · {fee.toLocaleString("en-US")} XLM
           </div>
         </Label>
-        <Label x={RIGHT + NODE + 18} y={right.top}>
+        <Label x={lean(RIGHT + NODE, right.top) + 18} y={right.top}>
           <div className="display signal big">+{nShare}</div>
           <div className="mono muted">XLM per finisher</div>
         </Label>
-        <Label x={RIGHT + NODE + 18} y={right.bottom} className="below">
+        <Label x={lean(RIGHT + NODE, right.bottom) + 18} y={right.bottom} className="below">
           <div className="display">{nFinished}</div>
           <div className="mono muted">Finished · stake back</div>
         </Label>
