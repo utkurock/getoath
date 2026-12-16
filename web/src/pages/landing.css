@@ -102,7 +102,7 @@
 }
 
 .steps {
-  padding: 120px 0 120px;
+  padding-block: 120px;
 }
 
 .steps .section-title {
@@ -158,18 +158,13 @@
   }
 }
 
-.split-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 24px 48px;
-  align-items: end;
-  margin-bottom: 36px;
+/* A grid item with auto margins sizes to its content: hold the page width instead. */
+.split > .wrap {
+  width: 100%;
 }
 
-.split-head p {
-  max-width: 420px;
-  margin: 0 0 6px;
-  color: var(--muted-dark);
+.split-head {
+  margin-bottom: 36px;
 }
 
 .split .section-title {
@@ -296,7 +291,7 @@
 }
 
 .proof {
-  padding: 102px 0;
+  padding-block: 102px;
 }
 
 .proof-grid {
@@ -360,11 +355,11 @@
 }
 
 /* Tablets keep the phone beside the headline; phones stack them. */
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   /* The diagram drops its label gutters off-screen; the labels become a grid under it. */
   .flow svg {
-    width: 140%;
-    margin-left: -20%;
+    width: 128%;
+    margin-left: -14%;
   }
   .flow-labels {
     position: static;
@@ -387,6 +382,9 @@
   .flow-label .display.big {
     font-size: 40px;
   }
+}
+
+@media (max-width: 700px) {
   .hero-grid {
     grid-template-columns: 1fr;
     min-height: 0;
@@ -398,15 +396,12 @@
     margin-top: 40px;
   }
   .hero-phone .iphone {
-    width: min(75vw, 304px);
+    width: min(56vw, 236px);
   }
 }
 
 @media (max-width: 900px) {
   .proof-grid {
-    grid-template-columns: 1fr;
-  }
-  .split-head {
     grid-template-columns: 1fr;
   }
   .proof-grid {
@@ -423,7 +418,10 @@
     grid-auto-columns: min(78%, 320px);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    padding-bottom: 8px;
+    /* The row runs to the screen edges; cards still snap in line with the page margin. */
+    margin-inline: calc(-1 * clamp(20px, 5vw, 56px));
+    padding: 0 clamp(20px, 5vw, 56px) 8px;
+    scroll-padding-inline: clamp(20px, 5vw, 56px);
     scrollbar-width: none;
   }
   .steps-grid::-webkit-scrollbar {
@@ -447,6 +445,71 @@
   }
   .cta .footer {
     margin-top: 64px;
+  }
+}
+
+.steps-progress {
+  display: none;
+}
+
+/* On a phone, scrolling down slides the steps past sideways while the section holds still (the
+   pinning and the --p, --f and --d values come from useScrollTrack). */
+@media (max-width: 900px) {
+  .steps.pinned {
+    --card: min(84vw, 360px, 50svh);
+    padding: 0;
+  }
+  .steps.pinned .steps-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 24px;
+  }
+  .steps.pinned .section-title {
+    opacity: 1;
+    transform: none;
+    margin-bottom: 24px;
+    padding-inline: clamp(20px, 5vw, 56px);
+  }
+  .steps.pinned .steps-grid {
+    display: flex;
+    gap: 14px;
+    width: max-content;
+    margin: 0;
+    padding: 0 calc((100vw - var(--card)) / 2);
+    overflow: visible;
+    will-change: transform;
+  }
+  .steps.pinned .step {
+    flex: 0 0 var(--card);
+    opacity: calc(0.3 + 0.7 * var(--f, 1));
+    transform: scale(calc(0.86 + 0.14 * var(--f, 1)));
+    transition: none;
+  }
+  .steps.pinned .step-art {
+    aspect-ratio: 1 / 1.08;
+  }
+  .steps.pinned .step-art > * {
+    transform: translateX(calc(var(--d, 0) * 36px)) rotate(calc(var(--d, 0) * 5deg));
+    transition: none;
+  }
+  .steps.pinned .steps-progress {
+    display: block;
+    width: 120px;
+    height: 3px;
+    margin: 26px auto 0;
+    background: var(--line);
+  }
+  .steps.pinned .steps-progress span {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
   }
 }
 

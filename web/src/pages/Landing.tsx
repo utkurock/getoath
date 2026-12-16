@@ -8,7 +8,7 @@ import { type Pool, api } from "../lib/api";
 import { config } from "../lib/config";
 import { clock, goalBadge, xlmShort } from "../lib/format";
 import { nextClose, useNow } from "../lib/hooks";
-import { scrollToSection, useReveal } from "../lib/motion";
+import { scrollToSection, useReveal, useScrollTrack } from "../lib/motion";
 import "./landing.css";
 
 // Example pool used to explain the split.
@@ -143,52 +143,7 @@ export function Landing() {
         <PoolTicker />
       </div>
 
-      <section className="steps wrap" id="how">
-        <h2 className="display section-title reveal">
-          Three steps. <span className="signal">One deadline.</span>
-        </h2>
-        <div className="steps-grid">
-          {[
-            {
-              n: "01",
-              title: "Commit",
-              text: "Pick 5K, 10K, 15K or 20K steps and stake on it. Your XLM locks until the day ends.",
-              art: (
-                <IPhone statusBar={false}>
-                  <CommitScreen />
-                </IPhone>
-              ),
-            },
-            {
-              n: "02",
-              title: "Move",
-              text: "Walk or run before 23:59 UTC. Your iPhone counts the steps and proves them.",
-              art: (
-                <IPhone>
-                  <TodayScreen />
-                </IPhone>
-              ),
-            },
-            {
-              n: "03",
-              title: "Settle",
-              text: "Finish: stake back plus a share. Miss: it goes to the finishers.",
-              art: (
-                <IPhone>
-                  <SettledScreen share={share} />
-                </IPhone>
-              ),
-            },
-          ].map((step, i) => (
-            <article className="step reveal" style={delay(i * 120)} key={step.n}>
-              <div className="step-art">{step.art}</div>
-              <div className="step-n">{step.n}</div>
-              <h3 className="display">{step.title}</h3>
-              <p>{step.text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      <StepsSection />
 
       <section className="split dark slant-both" id="split">
         <div className="wrap" style={{ position: "relative" }}>
@@ -201,10 +156,6 @@ export function Landing() {
                 Miss it, and it pays the <span className="burn on-reveal">finishers.</span>
               </h2>
             </div>
-            <p className="reveal" style={delay(120)}>
-              {burned} missed stakes = {missed.toLocaleString("en-US")} XLM. After the {config.feePercent}% fee,{" "}
-              {afterFee.toLocaleString("en-US")} XLM is split between the {EXAMPLE.finished} finishers.
-            </p>
           </div>
           <SplitFlow committed={EXAMPLE.committed} finished={EXAMPLE.finished} stake={EXAMPLE.stake} feePercent={config.feePercent} />
         </div>
@@ -265,5 +216,72 @@ export function Landing() {
         </footer>
       </div>
     </div>
+  );
+}
+
+/**
+ * How it works in three cards. On a phone the section holds still while you scroll and the cards
+ * slide past sideways, one coming to the front at a time.
+ */
+function StepsSection() {
+  const pin = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  useScrollTrack(pin, stage, track);
+
+  return (
+    <section className="steps wrap" id="how">
+      <div className="steps-pin" ref={pin}>
+        <div className="steps-stage" ref={stage}>
+          <h2 className="display section-title reveal">
+            Three steps. <span className="signal">One deadline.</span>
+          </h2>
+          <div className="steps-grid" ref={track}>
+            {[
+              {
+                n: "01",
+                title: "Commit",
+                text: "Pick 5K, 10K, 15K or 20K steps and stake on it. Your XLM locks until the day ends.",
+                art: (
+                  <IPhone statusBar={false}>
+                    <CommitScreen />
+                  </IPhone>
+                ),
+              },
+              {
+                n: "02",
+                title: "Move",
+                text: "Walk or run before 23:59 UTC. Your iPhone counts the steps and proves them.",
+                art: (
+                  <IPhone>
+                    <TodayScreen />
+                  </IPhone>
+                ),
+              },
+              {
+                n: "03",
+                title: "Settle",
+                text: "Finish: stake back plus a share. Miss: it goes to the finishers.",
+                art: (
+                  <IPhone>
+                    <SettledScreen share={share} />
+                  </IPhone>
+                ),
+              },
+            ].map((step, i) => (
+              <article className="step reveal" style={delay(i * 120)} key={step.n}>
+                <div className="step-art">{step.art}</div>
+                <div className="step-n">{step.n}</div>
+                <h3 className="display">{step.title}</h3>
+                <p>{step.text}</p>
+              </article>
+            ))}
+          </div>
+          <div className="steps-progress" aria-hidden="true">
+            <span />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

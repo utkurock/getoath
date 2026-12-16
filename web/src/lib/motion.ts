@@ -73,3 +73,67 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
 export function scrollToSection(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
+
+/**
+ * Pins `stage` while its `pin` scrolls past and turns that vertical scroll into the horizontal
+ * travel of `track`, on screens matching `query`. Sets on the stage --p (0..1, progress) and on
+ * each card --f (1 when centred, 0 a card away) and --d (its signed distance from the centre), and
+ * adds `pinned` to the pin's parent while active. With reduced motion, or off those screens,
+ * nothing is pinned and the track is left as the page styles it.
+ */
+export function useScrollTrack(
+  pin: RefObject<HTMLElement | null>,
+  stage: RefObject<HTMLElement | null>,
+  track: RefObject<HTMLElement | null>,
+  query = "(max-width: 900px)",
+) {
+  useEffect(() => {
+    const p = pin.current;
+    const s = stage.current;
+    const t = track.current;
+    if (!p || !s || !t) return;
+    const mq = window.matchMedia(query);
+    let frame = 0;
+
+    const reset = () => {
+      p.parentElement?.classList.remove("pinned");
+      p.style.height = "";
+      t.style.transform = "";
+    };
+
+    const update = () => {
+      frame = 0;
+      if (!mq.matches || prefersReducedMotion()) return reset();
+      p.parentElement?.classList.add("pinned");
+      const travel = Math.max(t.scrollWidth - s.clientWidth, 0);
+      // Each px of sideways travel takes about two of scrolling, so the cards drift rather than dart.
+      p.style.height = `${s.offsetHeight + travel * 2.2}px`;
+      const box = p.getBoundingClientRect();
+      const progress = Math.min(Math.max(-box.top / Math.max(box.height - s.offsetHeight, 1), 0), 1);
+      t.style.transform = `translate3d(${(-progress * travel).toFixed(1)}px, 0, 0)`;
+      s.style.setProperty("--p", progress.toFixed(4));
+      const mid = s.clientWidth / 2;
+      for (const card of Array.from(t.children) as HTMLElement[]) {
+        const r = card.getBoundingClientRect();
+        const d = Math.min(Math.max((r.left + r.width / 2 - mid) / r.width, -1), 1);
+        card.style.setProperty("--d", d.toFixed(3));
+        card.style.setProperty("--f", (1 - Math.abs(d)).toFixed(3));
+      }
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    mq.addEventListener("change", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      mq.removeEventListener("change", schedule);
+      reset();
+    };
+  }, [pin, stage, track, query]);
+}
