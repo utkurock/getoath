@@ -205,12 +205,6 @@ export function Landing() {
             <h2 className="display reveal">
               <span className="nowrap">Show up or</span> <span className="signal nowrap">pay up.</span>
             </h2>
-            <div className="actions reveal" style={delay(200)}>
-              <TestFlightButton />
-              <Link className="btn ghost" to="/app">
-                Browse pools
-              </Link>
-            </div>
             <SiteFooter />
           </div>
         </footer>
