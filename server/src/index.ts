@@ -26,12 +26,18 @@ function every(name: string, ms: number, task: () => Promise<void>) {
   void tick();
 }
 
-every("indexer", 5_000, () => syncEvents(db, chain, cfg.startLedger));
-every("keeper", 60_000, async () => {
-  await ensurePools(db, chain, admin);
-  await settlePools(db, chain, verifier);
-  pruneExpired(db);
-});
+// The keeper starts after the indexer's first pass, so pools an earlier run created are known
+// before it creates any.
+void syncEvents(db, chain, cfg.startLedger)
+  .catch((err) => console.error("indexer:", err instanceof Error ? err.message : err))
+  .finally(() => {
+    every("indexer", 5_000, () => syncEvents(db, chain, cfg.startLedger));
+    every("keeper", 60_000, async () => {
+      await ensurePools(db, chain, admin);
+      await settlePools(db, chain, verifier);
+      pruneExpired(db);
+    });
+  });
 
 serve({ fetch: createApp({ db, chain, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
