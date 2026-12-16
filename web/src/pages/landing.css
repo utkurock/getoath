@@ -462,12 +462,13 @@
   .steps.pinned .steps-stage {
     position: sticky;
     top: 0;
+    /* The visible height: once the browser bars fold away, svh would leave a gap under the cards. */
     height: 100svh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-top: 24px;
   }
   .steps.pinned .section-title {
     opacity: 1;

@@ -105,7 +105,12 @@ export function useScrollTrack(
       frame = 0;
       if (!mq.matches || prefersReducedMotion()) return reset();
       p.parentElement?.classList.add("pinned");
-      const travel = Math.max(t.scrollWidth - s.clientWidth, 0);
+      // From the first card centred to the last. Measured on the cards, not t.scrollWidth: Safari
+      // reports that too wide here, and the last card slid away with the others.
+      const cards = t.children;
+      const first = cards[0] as HTMLElement | undefined;
+      const last = cards[cards.length - 1] as HTMLElement | undefined;
+      const travel = first && last ? Math.max(last.offsetLeft - first.offsetLeft, 0) : 0;
       // Each px of sideways travel takes about two of scrolling, so the cards drift rather than dart.
       p.style.height = `${s.offsetHeight + travel * 2.2}px`;
       const box = p.getBoundingClientRect();
