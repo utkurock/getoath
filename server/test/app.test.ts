@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { after, before, mock, test } from "node:test";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { createApp } from "../src/app.js";
 import { EntryState, Kind } from "../src/chain.js";
 import { now, openDb } from "../src/db.js";
 import type { AppAttestConfig } from "../src/config.js";
+import type { Market } from "../src/markets.js";
 import { makeAssertion, makeAttestation, testRoot } from "./attest-fixture.js";
 
 // Pools close at 23:59 UTC; pin the clock to tomorrow's midday so fixtures never straddle
@@ -14,11 +15,15 @@ const DAY_MS = 86_400_000;
 before(() => mock.timers.enable({ apis: ["Date"], now: Date.now() - (Date.now() % DAY_MS) + DAY_MS + DAY_MS / 2 }));
 after(() => mock.timers.reset());
 
-function setup(appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" }) {
+function setup(
+  appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" },
+  { usdc = false } = {},
+) {
   const db = openDb(":memory:");
   const calls: string[] = [];
   let entry: EntryState | undefined = EntryState.Committed;
   const chain = {
+    contractId: "CXLM",
     read: async () => false,
     entry: async () => entry,
     pool: async () => {
@@ -29,7 +34,22 @@ function setup(appAttest: AppAttestConfig = { mode: "optional", appId: null, env
       return { hash: `tx-${calls.length}`, value: undefined };
     },
   };
-  const app = createApp({ db, chain: chain as never, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot });
+  // A USDC contract, when asked for, records its calls as "usdc <method> <first argument>".
+  const usdcChain = {
+    contractId: "CUSDC",
+    read: async () => false,
+    entry: async () => entry,
+    pool: async () => {
+      throw new Error("unused");
+    },
+    invoke: async (_signer: Keypair, method: string, ...args: xdr.ScVal[]) => {
+      calls.push(`usdc ${method} ${args[0] ? scValToNative(args[0]) : ""}`);
+      return { hash: `tx-${calls.length}`, value: undefined };
+    },
+  };
+  const markets: Market[] = [{ asset: "XLM", chain: chain as never, startLedger: 0 }];
+  if (usdc) markets.push({ asset: "USDC", chain: usdcChain as never, startLedger: 0 });
+  const app = createApp({ db, markets, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot });
 
   const t = now();
   const closesAt = t + 3600;
@@ -246,4 +266,45 @@ test("the root names the API instead of a 404", async () => {
   const res = await setup().call("GET", "/");
   assert.equal(res.status, 200);
   assert.equal(((await res.json()) as { name: string }).name, "OATH API");
+});
+
+test("a USDC pool is served under its own id and attested in the USDC contract", async () => {
+  const s = setup(undefined, { usdc: true });
+  const t = now();
+  const closesAt = t + 3600;
+  s.db.prepare(`insert into pools values (1000000005, '5K Steps', ?, 5000, '10000000', ?, ?, ?, 1000, 1, 0, 0)`).run(
+    Kind.Steps,
+    t - 86_400,
+    closesAt,
+    closesAt + 1800,
+  );
+  s.db.prepare("insert into entries values (1000000005, ?, 'committed', null, ?, ?)").run(s.account.publicKey(), t - 7200, t - 7200);
+
+  const linked = await link(s);
+  assert.equal(linked.status, 200);
+  const address = s.account.publicKey();
+  assert.deepEqual(s.calls, ["set_linked", `usdc set_linked ${address}`]);
+
+  const pool = (await (await s.call("GET", "/pools/1000000005")).json()) as Record<string, unknown>;
+  assert.deepEqual([pool.asset, pool.contractId, pool.chainId], ["USDC", "CUSDC", 5]);
+  const xlmPool = (await (await s.call("GET", "/pools/1")).json()) as Record<string, unknown>;
+  assert.deepEqual([xlmPool.asset, xlmPool.contractId, xlmPool.chainId], ["XLM", "CXLM", 1]);
+
+  const proof = {
+    poolId: 1000000005,
+    nonce: "n0000000000000009",
+    startedAt: t - 3600,
+    endedAt: t - 100,
+    meters: 0,
+    steps: 6_000,
+    splits: [],
+    motion: { automotiveSeconds: 0, cyclingSeconds: 0 },
+  };
+  assert.deepEqual(await (await s.signed("/proofs", proof)).json(), { accepted: true, txHash: "tx-3" });
+  assert.equal(s.calls.at(-1), "usdc attest 5");
+});
+
+test("pool ids no contract covers are not found", async () => {
+  const s = setup();
+  assert.equal((await s.call("GET", "/pools/1000000005")).status, 404);
 });

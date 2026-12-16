@@ -5,13 +5,16 @@ import { Chain } from "./chain.js";
 import { loadConfig } from "./config.js";
 import { openDb } from "./db.js";
 import { catchUp, syncEvents } from "./indexer.js";
-import { ensurePools, pruneExpired, settlePools } from "./keeper.js";
+import { ensurePools, linkMarket, pruneExpired, settlePools } from "./keeper.js";
+import type { Market } from "./markets.js";
 
 const cfg = loadConfig();
 const db = openDb(cfg.dbPath);
 const admin = Keypair.fromSecret(cfg.adminSecret);
 const verifier = Keypair.fromSecret(cfg.verifierSecret);
-const chain = new Chain(cfg.rpcUrl, cfg.networkPassphrase, cfg.contractId, verifier.publicKey());
+const chain = (contractId: string) => new Chain(cfg.rpcUrl, cfg.networkPassphrase, contractId, verifier.publicKey());
+const markets: Market[] = [{ asset: "XLM", chain: chain(cfg.contractId), startLedger: cfg.startLedger }];
+if (cfg.usdc) markets.push({ asset: "USDC", chain: chain(cfg.usdc.contractId), startLedger: cfg.usdc.startLedger });
 
 /** Runs `task` every `ms`, never overlapping with itself. */
 function every(name: string, ms: number, task: () => Promise<void>) {
@@ -31,7 +34,7 @@ function every(name: string, ms: number, task: () => Promise<void>) {
 async function start() {
   for (;;) {
     try {
-      await catchUp(db, chain, cfg.startLedger);
+      for (const market of markets) await catchUp(db, market);
       break;
     } catch (err) {
       console.error("indexer:", err instanceof Error ? err.message : err);
@@ -39,16 +42,19 @@ async function start() {
     }
   }
   every("indexer", 5_000, async () => {
-    await syncEvents(db, chain, cfg.startLedger);
+    for (const market of markets) await syncEvents(db, market);
+  });
+  every("links", 60_000, async () => {
+    for (const market of markets) await linkMarket(db, market, verifier);
   });
   every("keeper", 60_000, async () => {
-    await ensurePools(db, chain, admin);
-    await settlePools(db, chain, verifier);
+    await ensurePools(db, markets, admin);
+    await settlePools(db, markets, verifier);
     pruneExpired(db);
   });
 }
 void start();
 
-serve({ fetch: createApp({ db, chain, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest }).fetch, port: cfg.port }, (info) =>
+serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
 );

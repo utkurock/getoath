@@ -14,6 +14,8 @@ export interface Config {
   networkPassphrase: string;
   contractId: string;
   startLedger: number;
+  /** The USDC pool contract, when one is deployed. */
+  usdc: { contractId: string; startLedger: number } | null;
   adminSecret: string;
   verifierSecret: string;
   appAttest: AppAttestConfig;
@@ -49,6 +51,9 @@ export function loadConfig(): Config {
     networkPassphrase: process.env.STELLAR_NETWORK_PASSPHRASE ?? "Test SDF Network ; September 2015",
     contractId: required("POOL_CONTRACT_ID"),
     startLedger: Number(required("POOL_START_LEDGER")),
+    usdc: process.env.USDC_POOL_CONTRACT_ID
+      ? { contractId: process.env.USDC_POOL_CONTRACT_ID, startLedger: Number(required("USDC_POOL_START_LEDGER")) }
+      : null,
     adminSecret: required("ADMIN_SECRET"),
     verifierSecret: required("VERIFIER_SECRET"),
     appAttest: appAttestConfig(),

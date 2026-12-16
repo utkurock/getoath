@@ -1,6 +1,7 @@
-import type { Chain, ChainPool } from "./chain.js";
+import type { ChainPool } from "./chain.js";
 import { Kind } from "./chain.js";
 import { type Db, now } from "./db.js";
+import { type Market, locate, poolKey } from "./markets.js";
 
 export interface PoolRow {
   id: number;
@@ -17,8 +18,10 @@ export interface PoolRow {
   swept: number;
 }
 
-export async function refreshPool(db: Db, chain: Chain, id: number): Promise<PoolRow> {
-  const p: ChainPool = await chain.pool(id);
+/** Reads pool `chainId` from the market's contract into the row of its API id. */
+export async function refreshPool(db: Db, market: Market, chainId: number): Promise<PoolRow> {
+  const id = poolKey(market, chainId);
+  const p: ChainPool = await market.chain.pool(chainId);
   db.prepare(
     `insert into pools (id, name, kind, goal, stake, opens_at, closes_at, settles_at, fee_bps, committed, finished, swept)
      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -59,9 +62,13 @@ export function shareOf(p: PoolRow): bigint {
   return (burned - fee) / BigInt(p.finished);
 }
 
-export function poolJson(p: PoolRow, t = now()) {
+export function poolJson(p: PoolRow, markets: Market[], t = now()) {
+  const { market, chainId } = locate(markets, p.id)!;
   return {
     id: p.id,
+    asset: market.asset,
+    contractId: market.chain.contractId,
+    chainId,
     name: p.name,
     kind: KIND_NAMES[p.kind],
     goal: p.goal,

@@ -6,31 +6,21 @@
  *
  * Reuses ADMIN_SECRET / VERIFIER_SECRET / TREASURY_ADDRESS from an existing .env,
  * otherwise creates and funds fresh testnet keys.
+ *
+ *   npm run deploy -- --usdc
+ *
+ * Deploys a second contract, staking Circle's testnet USDC, with the same admin and verifier.
  */
-import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  Address,
-  Asset,
-  BASE_FEE,
-  Keypair,
-  Operation,
-  TransactionBuilder,
-  nativeToScVal,
-  rpc,
-  scValToNative,
-  xdr,
-} from "@stellar/stellar-sdk";
+import { Asset, Keypair } from "@stellar/stellar-sdk";
+import { PASSPHRASE, RPC_URL, USDC, deployPool, fund, holdsUsdc, poolWasm, server, trustUsdc } from "./testnet.js";
 
-const RPC_URL = process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org";
-const PASSPHRASE = "Test SDF Network ; September 2015";
 const FEE_BPS = 1_000; // 10% of missed stakes
 const PROOF_WINDOW = 30 * 60; // seconds after close to submit proofs
-const WASM = resolve(process.argv[2] ?? "../contracts/target/wasm32v1-none/release/oath_pool.wasm");
+const USDC_POOLS = process.argv.includes("--usdc");
+const WASM = resolve(process.argv.slice(2).find((a) => a.endsWith(".wasm")) ?? "../contracts/target/wasm32v1-none/release/oath_pool.wasm");
 const ENV = resolve(".env");
-
-const server = new rpc.Server(RPC_URL);
 
 function readEnv(): Record<string, string> {
   if (!existsSync(ENV)) return {};
@@ -42,78 +32,58 @@ function readEnv(): Record<string, string> {
   );
 }
 
-async function fund(kp: Keypair) {
-  const res = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
-  if (!res.ok && res.status !== 400) throw new Error(`friendbot ${res.status}`);
-}
-
-async function submit(signer: Keypair, op: xdr.Operation) {
-  const account = await server.getAccount(signer.publicKey());
-  const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(op)
-    .setTimeout(120)
-    .build();
-  const tx = await server.prepareTransaction(raw);
-  tx.sign(signer);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status !== "PENDING") throw new Error(`send ${sent.status}`);
-  const res = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
-  if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`tx ${sent.hash} ${res.status}`);
-  return scValToNative(res.returnValue!);
-}
-
 async function main() {
-  if (!existsSync(WASM)) throw new Error(`Build the contract first: ${WASM} not found`);
+  const wasm = await poolWasm(WASM);
   const env = readEnv();
   const admin = env.ADMIN_SECRET ? Keypair.fromSecret(env.ADMIN_SECRET) : Keypair.random();
   const verifier = env.VERIFIER_SECRET ? Keypair.fromSecret(env.VERIFIER_SECRET) : Keypair.random();
-  const treasury = env.TREASURY_ADDRESS ?? Keypair.random().publicKey();
   await Promise.all([fund(admin), fund(verifier)]);
-  if (!env.TREASURY_ADDRESS) await fund(Keypair.fromPublicKey(treasury));
 
-  console.log("uploading wasm…");
-  const wasmHash = (await submit(admin, Operation.uploadContractWasm({ wasm: readFileSync(WASM) }))) as Buffer;
+  let next: Record<string, string>;
+  if (USDC_POOLS) {
+    if (!env.ADMIN_SECRET || !env.POOL_CONTRACT_ID) throw new Error("Deploy the XLM pools first: npm run deploy");
+    // The treasury takes the fee in USDC, so it needs a trustline. A new one is made when none is set.
+    let treasury = env.USDC_TREASURY_ADDRESS;
+    if (!treasury) {
+      const account = Keypair.random();
+      await fund(account);
+      await trustUsdc(account);
+      treasury = account.publicKey();
+    }
+    if (!(await holdsUsdc(treasury))) throw new Error(`USDC_TREASURY_ADDRESS ${treasury} has no USDC trustline`);
 
-  console.log("creating contract…");
-  const token = Asset.native().contractId(PASSPHRASE);
-  const contractId = (await submit(
-    admin,
-    Operation.createCustomContract({
-      address: new Address(admin.publicKey()),
-      wasmHash,
-      salt: randomBytes(32),
-      constructorArgs: [
-        new Address(admin.publicKey()).toScVal(),
-        new Address(verifier.publicKey()).toScVal(),
-        new Address(treasury).toScVal(),
-        new Address(token).toScVal(),
-        nativeToScVal(FEE_BPS, { type: "u32" }),
-        nativeToScVal(PROOF_WINDOW, { type: "u64" }),
-      ],
-    }),
-  )) as string;
-  const { sequence } = await server.getLatestLedger();
+    console.log("deploying USDC contract…");
+    const contractId = await deployPool({ wasm, asset: USDC, admin, verifier, treasury, feeBps: FEE_BPS, proofWindow: PROOF_WINDOW });
+    const { sequence } = await server.getLatestLedger();
+    next = { ...env, USDC_POOL_CONTRACT_ID: contractId, USDC_POOL_START_LEDGER: String(sequence - 10), USDC_TREASURY_ADDRESS: treasury };
+    console.log(`\ncontract   ${contractId}  (USDC)`);
+    console.log(`treasury   ${treasury}`);
+  } else {
+    const treasury = env.TREASURY_ADDRESS ?? Keypair.random().publicKey();
+    if (!env.TREASURY_ADDRESS) await fund(Keypair.fromPublicKey(treasury));
 
-  const next = {
-    WEB_ORIGINS: "https://getoath.run,http://localhost:5173",
-    ...env,
-    STELLAR_RPC_URL: RPC_URL,
-    STELLAR_NETWORK_PASSPHRASE: PASSPHRASE,
-    POOL_CONTRACT_ID: contractId,
-    POOL_START_LEDGER: String(sequence - 10),
-    ADMIN_SECRET: admin.secret(),
-    VERIFIER_SECRET: verifier.secret(),
-    TREASURY_ADDRESS: treasury,
-  };
+    console.log("deploying contract…");
+    const contractId = await deployPool({ wasm, asset: Asset.native(), admin, verifier, treasury, feeBps: FEE_BPS, proofWindow: PROOF_WINDOW });
+    const { sequence } = await server.getLatestLedger();
+    next = {
+      WEB_ORIGINS: "https://getoath.run,http://localhost:5173",
+      ...env,
+      STELLAR_RPC_URL: RPC_URL,
+      STELLAR_NETWORK_PASSPHRASE: PASSPHRASE,
+      POOL_CONTRACT_ID: contractId,
+      POOL_START_LEDGER: String(sequence - 10),
+      ADMIN_SECRET: admin.secret(),
+      VERIFIER_SECRET: verifier.secret(),
+      TREASURY_ADDRESS: treasury,
+    };
+    console.log(`\ncontract   ${contractId}`);
+    console.log(`treasury   ${treasury}`);
+  }
   writeFileSync(ENV, Object.entries(next).map(([k, v]) => `${k}=${v}`).join("\n") + "\n", { mode: 0o600 });
 
-  console.log(`\ncontract   ${contractId}`);
   console.log(`admin      ${admin.publicKey()}`);
   console.log(`verifier   ${verifier.publicKey()}`);
-  console.log(`treasury   ${treasury}`);
   console.log(`\nwrote ${ENV}`);
-  console.log(`web:  VITE_POOL_CONTRACT_ID=${contractId}`);
-  console.log(`ios:  OATH_POOL_CONTRACT_ID = ${contractId}`);
 }
 
 main().catch((err) => {

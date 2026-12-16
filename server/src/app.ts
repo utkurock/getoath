@@ -4,7 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { AttestError, type AttestSettings, verifyAssertion, verifyAttestation } from "./appattest.js";
-import { type Chain, ContractError, EntryState, arg } from "./chain.js";
+import { ContractError, EntryState, arg } from "./chain.js";
 import type { AppAttestConfig } from "./config.js";
 import {
   hashToken,
@@ -17,12 +17,14 @@ import {
 } from "./crypto.js";
 import { type Db, now } from "./db.js";
 import { TEMPLATES } from "./keeper.js";
+import { type Market, locate } from "./markets.js";
 import { checkProof, parseProof } from "./proof.js";
 import { type PoolRow, getPool, poolJson, refreshPool } from "./pools.js";
 
 export interface AppDeps {
   db: Db;
-  chain: Pick<Chain, "invoke" | "read" | "entry" | "pool">;
+  /** One per asset; XLM first. */
+  markets: Market[];
   verifier: Keypair;
   webOrigins: string[];
   appAttest: AppAttestConfig;
@@ -58,7 +60,7 @@ async function readJson(c: Context): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
-export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRoot }: AppDeps) {
+export function createApp({ db, markets, verifier, webOrigins, appAttest, attestRoot }: AppDeps) {
   const app = new Hono();
 
   app.use("*", cors({ origin: webOrigins, allowMethods: ["GET", "POST"], allowHeaders: ["Content-Type", "Authorization"] }));
@@ -153,11 +155,13 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
     if (!row || row.address !== address) fail(401, "no_session");
   }
 
-  async function poolOrFetch(id: number): Promise<PoolRow> {
+  /** A pool by API id, with the market it lives in. */
+  async function poolOrFetch(id: number): Promise<{ pool: PoolRow; market: Market; chainId: number }> {
+    const found = locate(markets, id) ?? fail(404, "pool_not_found");
     const cached = getPool(db, id);
-    if (cached) return cached;
+    if (cached) return { pool: cached, ...found };
     try {
-      return await refreshPool(db, chain as Chain, id);
+      return { pool: await refreshPool(db, found.market, found.chainId), ...found };
     } catch (err) {
       if (err instanceof ContractError && err.code === 1) fail(404, "pool_not_found");
       throw err;
@@ -182,10 +186,10 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
          order by closes_at, id`,
       )
       .all(t - 2 * 86_400, ...current) as unknown as PoolRow[];
-    return c.json({ now: t, pools: rows.map((p) => poolJson(p, t)) });
+    return c.json({ now: t, pools: rows.filter((p) => locate(markets, p.id)).map((p) => poolJson(p, markets, t)) });
   });
 
-  app.get("/pools/:id{[0-9]+}", async (c) => c.json(poolJson(await poolOrFetch(Number(c.req.param("id"))))));
+  app.get("/pools/:id{[0-9]+}", async (c) => c.json(poolJson((await poolOrFetch(Number(c.req.param("id")))).pool, markets)));
 
   // ---- accounts --------------------------------------------------------------
 
@@ -200,8 +204,8 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
          where e.address = ? order by p.closes_at desc, p.id desc limit 60`,
       )
       .all(address) as unknown as (PoolRow & { state: string; paid: string | null; committed_at: number | null })[];
-    const entries = rows.map((r) => {
-      const pool = poolJson(r, t);
+    const entries = rows.filter((r) => locate(markets, r.id)).map((r) => {
+      const pool = poolJson(r, markets, t);
       const result =
         r.state === "committed" ? (pool.status === "settled" ? "burned" : "pending") : "kept";
       return { poolId: r.id, state: r.state, paid: r.paid, committedAt: r.committed_at, result, pool };
@@ -257,8 +261,10 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
        on conflict (address) do update set public_key = excluded.public_key, linked_at = excluded.linked_at,
          attest_key_id = excluded.attest_key_id, attest_public_key = excluded.attest_public_key, attest_counter = 0`,
     ).run(address as string, publicKey as string, now(), attested?.keyId ?? null, attested?.publicKey ?? null);
-    if (!(await chain.read<boolean>("is_linked", arg.address(address)))) {
-      await chain.invoke(verifier, "set_linked", arg.address(address), arg.bool(true));
+    for (const { chain } of markets) {
+      if (!(await chain.read<boolean>("is_linked", arg.address(address)))) {
+        await chain.invoke(verifier, "set_linked", arg.address(address), arg.bool(true));
+      }
     }
     return c.json({ linked: true });
   });
@@ -269,7 +275,7 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
     if (!verifyAccountMessage(address, `oath:unlink:${address}:${timestamp}`, signature)) fail(401, "bad_signature");
     db.prepare("delete from devices where address = ?").run(address);
     db.prepare("delete from sessions where address = ?").run(address);
-    await chain.invoke(verifier, "set_linked", arg.address(address), arg.bool(false));
+    for (const { chain } of markets) await chain.invoke(verifier, "set_linked", arg.address(address), arg.bool(false));
     return c.json({ linked: false });
   });
 
@@ -354,14 +360,14 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
     const proof = parseProof(payload);
     if (!proof) return fail(400, "bad_proof");
 
-    const pool = await poolOrFetch(proof.poolId);
+    const { pool, market, chainId } = await poolOrFetch(proof.poolId);
     const accepted = db.prepare("select tx_hash from proofs where pool_id = ? and address = ? and accepted = 1").get(
       proof.poolId,
       address,
     ) as { tx_hash: string } | undefined;
     if (accepted) return c.json({ accepted: true, txHash: accepted.tx_hash });
 
-    const entry = await chain.entry(proof.poolId, address);
+    const entry = await market.chain.entry(chainId, address);
     if (entry !== EntryState.Committed) return fail(409, "not_committed");
     const indexed = db
       .prepare("select committed_at from entries where pool_id = ? and address = ?")
@@ -404,7 +410,7 @@ export function createApp({ db, chain, verifier, webOrigins, appAttest, attestRo
     }
     if (!verdict.ok) return c.json({ accepted: false, reason: verdict.reason });
 
-    const { hash } = await chain.invoke(verifier, "attest", arg.u32(proof.poolId), arg.address(address));
+    const { hash } = await market.chain.invoke(verifier, "attest", arg.u32(chainId), arg.address(address));
     db.prepare("update proofs set accepted = 1, tx_hash = ? where id = ?").run(hash, proofId);
     db.prepare(
       `insert into entries (pool_id, address, state, updated_at) values (?, ?, 'finished', ?)
