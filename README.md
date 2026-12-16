@@ -1,35 +1,91 @@
-# OATH
+<p align="center">
+  <img src="docs/images/landing.png" alt="OATH.RUN landing page: Run it or burn it, next to the iPhone app's Today screen" width="100%">
+</p>
 
-**Run it or burn it.** Daily distance pools on Stellar.
+<h1 align="center">OATH</h1>
 
-Commit to a distance, stake XLM, and move before 23:59 UTC. Everyone who
-finishes gets their stake back plus an even split of the stakes of everyone
-who didn't.
+<p align="center">
+  <b>Run it or burn it.</b> Daily step pools on Stellar.<br>
+  <a href="https://getoath.run">getoath.run</a> · Stellar <b>testnet</b>
+</p>
 
-- Site & web app: https://getoath.run
-- Network: Stellar **testnet**
+Stake XLM on today's steps and move before 23:59 UTC. Everyone who reaches the goal gets their
+stake back plus an even split of the stakes of everyone who didn't.
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/steps.png" alt="Three steps: commit, move, settle" width="100%">
+</p>
+
+1. **Commit.** Pick one of today's pools. Committing locks its stake in the pool contract until the day ends.
+2. **Move.** Walk or run before 23:59 UTC. The iPhone app reads the steps from Apple Health and submits a
+   signed summary; the API checks it and attests the finish on-chain.
+3. **Settle.** Once the proof window closes, finishers are paid their stake plus
+   `(missed stakes − 10% protocol fee) ÷ finishers`. If nobody finishes, the stakes go to the treasury.
+
+### Today's pools
+
+A keeper opens four pools every day at 00:00 UTC. Each closes at 23:59 UTC.
+
+| Pool      | Goal         | Stake  |
+| --------- | ------------ | ------ |
+| 5K Steps  | 5,000 steps  | 10 XLM |
+| 10K Steps | 10,000 steps | 20 XLM |
+| 15K Steps | 15,000 steps | 30 XLM |
+| 20K Steps | 20,000 steps | 50 XLM |
+
+### The split
+
+<p align="center">
+  <img src="docs/images/split.png" alt="Example pool: 31 of 128 miss, 1,550 XLM of missed stakes, 14.38 XLM extra per finisher" width="100%">
+</p>
+
+In this example 128 people commit 50 XLM each and 97 finish. The 31 missed stakes make 1,550 XLM;
+after the 10% fee, 1,395 XLM is shared between the 97 finishers, 14.38 XLM each on top of their own 50.
+
+## Web app
+
+The web app browses pools, commits and follows today from a bigger screen. It connects any Stellar wallet
+through [Stellar Wallets Kit](https://stellarwalletskit.dev) (Varial, xBull, Lobstr, Albedo, Hana and more).
+Only a linked phone can record steps, so a wallet can commit once its iPhone is linked.
+
+<p align="center">
+  <img src="docs/images/app-connect.png" alt="Connect page: No wallet. No oath." width="49%">
+  <img src="docs/images/app-pools.png" alt="Today's pools in the web app" width="49%">
+</p>
+
+On a phone the site and the web app have their own layout, with the app's places in a tab bar.
+
+<p align="center">
+  <img src="docs/images/mobile-landing.png" alt="Landing page on a phone" width="30%">
+  &nbsp;
+  <img src="docs/images/mobile-pools.png" alt="Today's pools on a phone" width="30%">
+  &nbsp;
+  <img src="docs/images/mobile-pool.png" alt="A pool on a phone" width="30%">
+</p>
+
+## Architecture
+
+```mermaid
+flowchart LR
+  phone["iPhone app<br/>Apple Health steps"] -- "signed proof" --> api["API<br/>proof checks · indexer · keeper"]
+  web["Web app"] -- "commit, signed in the wallet" --> contract[("Soroban<br/>pool contract")]
+  phone -- "commit" --> contract
+  api -- "create pools · link phones · attest finishes · pay out" --> contract
+  contract -- "events" --> api
+  web -- "pools, entries, progress" --> api
+```
 
 ## Repository
 
-| Path         | What                                                                  |
-| ------------ | --------------------------------------------------------------------- |
-| `contracts/` | Soroban pool contract (Rust)                                          |
+| Path         | What                                                                 |
+| ------------ | -------------------------------------------------------------------- |
+| `contracts/` | Soroban pool contract (Rust)                                         |
 | `server/`    | API: device linking, activity proofs, daily pool keeper (TypeScript) |
-| `web/`       | Landing page and web app (Vite + React)                               |
-| `ios/`       | iPhone app: records and proves activity (SwiftUI)                     |
-
-## How a pool works
-
-1. **Commit.** A pool has a goal (meters or steps), a fixed stake and a
-   deadline. Committing locks the stake in the pool contract.
-2. **Move.** The iPhone app records the activity and submits a signed
-   summary. The API checks it and attests the finish on-chain.
-3. **Settle.** After the proof window closes, finishers are paid their stake
-   plus `(missed stakes − 10% protocol fee) ÷ finishers`. If nobody finishes,
-   the stakes go to the treasury.
-
-The web app can browse pools, commit and follow progress, but only a linked
-phone can record an activity.
+| `web/`       | Landing page and web app (Vite + React)                              |
+| `ios/`       | iPhone app: records and proves activity (SwiftUI)                    |
+| `docs/`      | Screenshots for this README                                          |
 
 ## Development
 
