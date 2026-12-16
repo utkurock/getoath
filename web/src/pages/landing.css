@@ -3,35 +3,6 @@
   overflow-x: clip;
 }
 
-.landing .wrap {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding-inline: clamp(20px, 5vw, 56px);
-}
-
-.landing nav {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 22px;
-}
-
-.landing nav ul {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-weight: 500;
-  font-size: 15px;
-}
-
-.landing nav ul a {
-  text-decoration: none;
-}
 
 .hero {
   position: relative;
@@ -384,19 +355,8 @@
   margin: 0 0 24px;
 }
 
-.footer {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
+.cta .footer {
   margin-top: 110px;
-  padding-top: 24px;
-  border-top: 1px solid #333;
-}
-
-.footer a {
-  text-decoration: none;
 }
 
 /* Tablets keep the phone beside the headline; phones stack them. */
@@ -475,9 +435,6 @@
   .step-art {
     aspect-ratio: 4 / 5;
   }
-  .landing nav ul li:not(:last-child) {
-    display: none;
-  }
   .steps,
   .proof {
     padding-block: 56px 72px;
@@ -488,7 +445,7 @@
   .steps .section-title {
     margin-bottom: 32px;
   }
-  .footer {
+  .cta .footer {
     margin-top: 64px;
   }
 }
@@ -616,15 +573,25 @@
 }
 
 /* Live pool band under the hero. */
-.ticker {
+/*
+ * A band sits on a section's slanted edge. The edges drop 7vw across the full width, so the band
+ * turns by atan(0.07) ≈ 4° and centres on the edge's midpoint, 3.5vw in: it covers the edge from
+ * end to end on any screen, whatever lies on either side.
+ */
+.edge {
   position: relative;
+}
+
+.ticker {
+  position: absolute;
   z-index: 2;
-  margin: calc(-5vw - 18px) -3vw 0;
+  left: -3vw;
+  right: -3vw;
   padding: 14px 0;
   overflow: hidden;
   background: var(--signal);
   color: var(--white);
-  transform: rotate(-2deg);
+  rotate: -4deg;
   font-family: var(--display);
   font-weight: 800;
   font-style: italic;
@@ -662,10 +629,17 @@
 }
 
 /* The closing band crosses the footer's slanted top edge and runs the other way. */
-.ticker.closing {
-  margin: 0 -3vw calc(-3.5vw - 44px);
+.ticker.on-bottom {
+  bottom: 3.5vw;
+  translate: 0 50%;
 }
 
+.ticker.on-top {
+  top: 3.5vw;
+  translate: 0 -50%;
+}
+
+/* The closing band runs the other way. */
 .ticker.closing .ticker-track {
   animation-direction: reverse;
 }
@@ -714,7 +688,6 @@
   .ticker {
     font-size: 18px;
     padding: 10px 0;
-    margin-top: calc(-7vw - 10px);
   }
 }
 

@@ -1,15 +1,14 @@
 import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { Logo } from "../components/Logo";
-import { CommitScreen, IPhone, PoolsScreen, RunScreen, SettledScreen, WalletScreen } from "../components/Phone";
+import { Link, useLocation } from "react-router";
+import { CommitScreen, IPhone, PoolsScreen, SettledScreen, TodayScreen, WalletScreen } from "../components/Phone";
+import { SectionLink, SiteFooter, SiteNav } from "../components/Site";
 import { SplitFlow } from "../components/SplitFlow";
 import { Topo } from "../components/Topo";
 import { type Pool, api } from "../lib/api";
 import { config } from "../lib/config";
 import { clock, goalBadge, xlmShort } from "../lib/format";
 import { nextClose, useNow } from "../lib/hooks";
-import { useReveal } from "../lib/motion";
-import { ThemeSwitch } from "../lib/theme";
+import { scrollToSection, useReveal } from "../lib/motion";
 import "./landing.css";
 
 // Example pool used to explain the split.
@@ -33,7 +32,7 @@ function TestFlightButton({ className = "btn light" }: { className?: string }) {
   );
 }
 
-const FALLBACK = ["10K Daily · 50 XLM", "5K Daily · 20 XLM", "21K Half Sunday · 200 XLM"];
+const FALLBACK = ["5K Steps · 10 XLM", "10K Steps · 20 XLM", "15K Steps · 30 XLM", "20K Steps · 50 XLM"];
 
 /** A slanted orange band that scrolls `items` past, forever. */
 function Ticker({ items, className = "" }: { items: string[]; className?: string }) {
@@ -65,19 +64,35 @@ function PoolTicker() {
   const items = pools.length
     ? pools.map((p) => `${goalBadge(p.kind, p.goal)} ${p.name.replace(/^\d+K\s*/i, "")} · ${xlmShort(p.stake)} XLM · ${p.committed} in`)
     : FALLBACK;
-  return <Ticker items={items} />;
+  return <Ticker className="on-bottom" items={items} />;
 }
 
 /** The closing band: when today's pools close, and how long is left. */
 function ClosingTicker() {
   const now = useNow();
-  return <Ticker className="closing" items={["Today's pools close at 23:59 UTC", `${clock(nextClose(now) - now)} left`]} />;
+  return (
+    <Ticker
+      className="on-top closing"
+      items={["Today's pools close at 23:59 UTC", `${clock(nextClose(now) - now)} left`]}
+    />
+  );
 }
 
 export function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useReveal(root);
+
+  // Arriving with a section to show, from the menu on another page or an old /#split link: glide
+  // there once the page has laid out, and keep the address clean.
+  const { state } = useLocation();
+  useEffect(() => {
+    const section = (state as { section?: string } | null)?.section ?? window.location.hash.slice(1);
+    if (!section) return;
+    if (window.location.hash) history.replaceState(history.state, "", "/");
+    const frame = requestAnimationFrame(() => scrollToSection(section));
+    return () => cancelAnimationFrame(frame);
+  }, [state]);
 
   // Cursor parallax for the hero contours.
   function onMove(e: MouseEvent<HTMLElement>) {
@@ -92,58 +107,41 @@ export function Landing() {
 
   return (
     <div className="landing" ref={root}>
-      <header className="hero dark slant-bottom" onMouseMove={onMove}>
-        <Topo opacity={0.08} animated />
-        <nav className="wrap rise" style={delay(0)}>
-          <Logo />
-          <ul>
-            <li>
-              <a href="#how">How it works</a>
-            </li>
-            <li>
-              <a href="#split">The split</a>
-            </li>
-            <li>
-              <a href="#proof">Proof</a>
-            </li>
-            <li>
-              <Link className="btn light small" to="/app">
-                Open web app
-              </Link>
-            </li>
-          </ul>
-        </nav>
-        <div className="wrap hero-grid">
-          <div>
-            <h1 className="display">
-              <span className="line">
-                <span style={delay(180)}>Run it or</span>
-              </span>
-              <span className="line">
-                <span style={delay(300)}>
-                  <span className="burn">burn it.</span>
+      <div className="edge">
+        <header className="hero dark slant-bottom" onMouseMove={onMove}>
+          <Topo opacity={0.08} animated />
+          <SiteNav className="rise" style={delay(0)} />
+          <div className="wrap hero-grid">
+            <div>
+              <h1 className="display">
+                <span className="line">
+                  <span style={delay(180)}>Run it or</span>
                 </span>
-              </span>
-            </h1>
-            <p className="rise" style={delay(480)}>
-              Stake XLM on today's distance. Finish, and split the stakes of everyone who didn't.
-            </p>
-            <div className="actions rise" style={delay(580)}>
-              <TestFlightButton />
-              <a className="btn ghost" href="#how">
-                See how it works
-              </a>
+                <span className="line">
+                  <span style={delay(300)}>
+                    <span className="burn">burn it.</span>
+                  </span>
+                </span>
+              </h1>
+              <p className="rise" style={delay(480)}>
+                Stake XLM on today's steps. Hit your goal, and split the stakes of everyone who didn't.
+              </p>
+              <div className="actions rise" style={delay(580)}>
+                <TestFlightButton />
+                <SectionLink className="btn ghost" id="how">
+                  See how it works
+                </SectionLink>
+              </div>
+            </div>
+            <div className="hero-phone rise" style={delay(400)}>
+              <IPhone>
+                <TodayScreen live />
+              </IPhone>
             </div>
           </div>
-          <div className="hero-phone rise" style={delay(400)}>
-            <IPhone dark>
-              <RunScreen live />
-            </IPhone>
-          </div>
-        </div>
-      </header>
-
-      <PoolTicker />
+        </header>
+        <PoolTicker />
+      </div>
 
       <section className="steps wrap" id="how">
         <h2 className="display section-title reveal">
@@ -154,7 +152,7 @@ export function Landing() {
             {
               n: "01",
               title: "Commit",
-              text: "Pick a distance and a stake. Your XLM locks until the day ends.",
+              text: "Pick 5K, 10K, 15K or 20K steps and stake on it. Your XLM locks until the day ends.",
               art: (
                 <IPhone statusBar={false}>
                   <CommitScreen />
@@ -164,10 +162,10 @@ export function Landing() {
             {
               n: "02",
               title: "Move",
-              text: "Run or walk before 23:59 UTC. The iPhone app proves it.",
+              text: "Walk or run before 23:59 UTC. Your iPhone counts the steps and proves them.",
               art: (
-                <IPhone dark>
-                  <RunScreen />
+                <IPhone>
+                  <TodayScreen />
                 </IPhone>
               ),
             },
@@ -197,7 +195,7 @@ export function Landing() {
           <div className="split-head">
             <div>
               <div className="mono muted reveal">
-                The split · example pool · 10K Daily · {EXAMPLE.stake} XLM stake
+                The split · example pool · 20K Steps · {EXAMPLE.stake} XLM stake
               </div>
               <h2 className="display section-title reveal">
                 Miss it, and it pays the <span className="burn on-reveal">finishers.</span>
@@ -237,7 +235,7 @@ export function Landing() {
             <div className="card dark reveal" style={{ ...delay(100), borderColor: "var(--ink)" }}>
               <div className="mono signal">iPhone app · source of truth</div>
               <h3 className="display">Records and proves</h3>
-              <p style={{ margin: 0 }}>GPS, Apple Health and motion. Your route never leaves the phone.</p>
+              <p style={{ margin: 0 }}>Steps from Apple Health and motion, checked on the phone.</p>
             </div>
             <div className="card reveal" style={delay(220)}>
               <div className="mono">Web app · the big screen</div>
@@ -248,30 +246,24 @@ export function Landing() {
         </div>
       </section>
 
-      <ClosingTicker />
-
-      <footer className="cta dark" onMouseMove={onMove}>
-        <Topo seed={4} opacity={0.08} animated />
-        <div className="wrap" style={{ position: "relative" }}>
-          <h2 className="display reveal">
-            <span className="nowrap">Show up or</span> <span className="signal nowrap">pay up.</span>
-          </h2>
-          <div className="actions reveal" style={delay(200)}>
-            <TestFlightButton />
-            <Link className="btn ghost" to="/app">
-              Browse pools
-            </Link>
+      <div className="edge">
+        <ClosingTicker />
+        <footer className="cta dark" onMouseMove={onMove}>
+          <Topo seed={4} opacity={0.08} animated />
+          <div className="wrap" style={{ position: "relative" }}>
+            <h2 className="display reveal">
+              <span className="nowrap">Show up or</span> <span className="signal nowrap">pay up.</span>
+            </h2>
+            <div className="actions reveal" style={delay(200)}>
+              <TestFlightButton />
+              <Link className="btn ghost" to="/app">
+                Browse pools
+              </Link>
+            </div>
+            <SiteFooter />
           </div>
-          <div className="footer mono">
-            <span>OATH · built on Stellar · testnet</span>
-            <ThemeSwitch />
-            <span>
-              <Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> ·{" "}
-              <a href="mailto:hello@getoath.run">Contact</a>
-            </span>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   );
 }

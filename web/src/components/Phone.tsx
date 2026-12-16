@@ -17,9 +17,9 @@ const MUTED_DARK = "var(--muted-dark)";
 const SECONDARY = "var(--muted)";
 const SIGNAL = "var(--signal)";
 
-// The story the screens tell: today's 10K Daily is under way after a payout yesterday.
-const BALANCE = "9,944.38";
-const POOL = { name: "10K Daily", goal: 10, stake: 50, committed: 128, finished: 84 };
+// The story the screens tell: today's 20K Steps is under way after a payout yesterday.
+const BALANCE = "9,954.38";
+const POOL = { name: "20K Steps", goal: 20_000, stake: 50, committed: 128, finished: 84 };
 
 // ---- primitives ------------------------------------------------------------------------------
 
@@ -138,19 +138,15 @@ function useTicker(live: boolean): number {
   return t;
 }
 
-/** Today's run, played at 8x so the numbers move: 5:48 / km from 6.42 km. */
-function useRun(live: boolean) {
+/** Today's steps, sped up so the count moves, and the real countdown to 23:59 UTC. */
+function useSteps(live: boolean) {
   const t = useTicker(live);
-  const km = Math.min(6.42 + (t * 8) / 348, 9.99);
   const now = Math.floor(Date.now() / 1000);
   return {
-    km,
-    elapsed: 37 * 60 + 14 + t * 8,
+    steps: Math.min(14_230 + t * 9, POOL.goal - 1),
     left: live ? clock(nextClose(now) - now) : "05:12:44",
   };
 }
-
-const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // ---- device ----------------------------------------------------------------------------------
 
@@ -432,7 +428,7 @@ function PoolPulse() {
 
 /** Today: the oath under way on a running track, the countdown, then the pool's pulse. */
 export function TodayScreen({ live = false }: { live?: boolean }) {
-  const run = useRun(live);
+  const day = useSteps(live);
   return (
     <>
       <TabPage>
@@ -450,28 +446,31 @@ export function TodayScreen({ live = false }: { live?: boolean }) {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <M style={{ color: MUTED_DARK }}>{POOL.name}</M>
             <span style={{ display: "flex", alignItems: "center", gap: pt(6), color: SIGNAL }}>
-              <LiveMark blink={live} />
-              <M>Live</M>
+              <LiveMark />
+              <M>Ready</M>
             </span>
           </div>
           <div style={{ position: "relative", height: pt(190), display: "grid", placeItems: "center" }}>
-            <TrackProgress progress={run.km / POOL.goal} animate={live} />
+            <TrackProgress progress={day.steps / POOL.goal} animate={live} />
             <div style={{ position: "relative", display: "grid", justifyItems: "center", gap: pt(2) }}>
               <D size={72} style={tabular}>
-                {run.km.toFixed(2)}
+                {day.steps.toLocaleString("en-US")}
               </D>
-              <M>km of {POOL.goal.toFixed(2)}</M>
+              <M>steps of {POOL.goal.toLocaleString("en-US")}</M>
             </div>
           </div>
           <div style={{ display: "grid", gap: pt(2) }}>
             <D size={40} style={tabular}>
-              {run.left}
+              {day.left}
             </D>
             <M style={{ color: MUTED_DARK }}>Left · {POOL.stake} XLM at risk</M>
           </div>
-          <SlantButton bg="#fff" fg="var(--night)">
-            Resume run
-          </SlantButton>
+          {/* As on the phone: proving opens once the goal is met. */}
+          <div style={{ opacity: 0.45 }}>
+            <SlantButton bg="#fff" fg="var(--night)">
+              Prove steps
+            </SlantButton>
+          </div>
         </div>
         <PoolPulse />
       </TabPage>
@@ -482,9 +481,9 @@ export function TodayScreen({ live = false }: { live?: boolean }) {
 
 function UpNext() {
   const pools = [
-    { badge: "5K", name: "Daily", stake: 20 },
-    { badge: "21K", name: "Half Sunday", stake: 200, tomorrow: true },
-    { badge: "10K", name: "Daily", stake: 50, tomorrow: true },
+    { badge: "5K", name: "Steps", stake: 10 },
+    { badge: "10K", name: "Steps", stake: 20 },
+    { badge: "15K", name: "Steps", stake: 30 },
   ];
   return (
     <div style={{ display: "grid", gap: pt(10) }}>
@@ -510,11 +509,6 @@ function UpNext() {
             <D size={18}>{p.name}</D>
             <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between" }}>
               <M size={11}>{p.stake} XLM</M>
-              {p.tomorrow && (
-                <M size={10} style={{ color: SECONDARY }}>
-                  Tmrw
-                </M>
-              )}
             </div>
           </div>
         ))}
@@ -588,7 +582,7 @@ export function SettledScreen({ share }: { share: number }) {
 
 // ---- pools -----------------------------------------------------------------------------------
 
-function PoolCard({ badge, name, stake, goal, inPool = false, tomorrow = false }: { badge: string; name: string; stake: number; goal: string; inPool?: boolean; tomorrow?: boolean }) {
+function PoolCard({ badge, name, stake, goal, inPool = false }: { badge: string; name: string; stake: number; goal: string; inPool?: boolean }) {
   return (
     <div style={{ display: "flex", height: pt(112), border: `${pt(2)} solid var(--ink)`, background: "var(--surface)" }}>
       <div
@@ -614,11 +608,6 @@ function PoolCard({ badge, name, stake, goal, inPool = false, tomorrow = false }
             {stake} XLM
           </M>
         </div>
-        {tomorrow && (
-          <M size={11} style={{ color: SECONDARY }}>
-            Tomorrow
-          </M>
-        )}
         {inPool && (
           <M size={11} style={{ color: "var(--paper)", background: "var(--ink)", padding: `${pt(6)} ${pt(12)}`, clipPath: slant(6) }}>
             You're in
@@ -635,11 +624,10 @@ export function PoolsScreen() {
     <>
       <TabPage gap={14} background="var(--surface)">
         <D size={54}>Today's pools</D>
-        <PoolCard badge="10K" name="10K Daily" stake={50} goal="10.00 km" inPool />
-        <PoolCard badge="5K" name="5K Daily" stake={20} goal="5.00 km" />
-        <PoolCard badge="21K" name="Half Sunday" stake={200} goal="21.10 km" tomorrow />
-        <PoolCard badge="5K" name="5K Daily" stake={20} goal="5.00 km" tomorrow />
-        <PoolCard badge="10K" name="10K Daily" stake={50} goal="10.00 km" tomorrow />
+        <PoolCard badge="20K" name="20K Steps" stake={50} goal="20,000 steps" inPool />
+        <PoolCard badge="5K" name="5K Steps" stake={10} goal="5,000 steps" />
+        <PoolCard badge="10K" name="10K Steps" stake={20} goal="10,000 steps" />
+        <PoolCard badge="15K" name="15K Steps" stake={30} goal="15,000 steps" />
       </TabPage>
       <TabBar active="pools" />
     </>
@@ -695,9 +683,9 @@ export function CommitScreen() {
             <M>Closes 23:59</M>
           </div>
           <D size={70} style={{ marginTop: pt(8) }}>
-            5K
+            10K
             <br />
-            Daily
+            Steps
           </D>
           <M>342 in · pot 6,840 XLM</M>
         </div>
@@ -715,7 +703,7 @@ export function CommitScreen() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: pt(10) }}>
           <OutcomeCard
-            label="5.00 km"
+            label="10,000 steps"
             title={
               <>
                 Stake
@@ -769,174 +757,14 @@ export function CommitScreen() {
   );
 }
 
-// ---- run -------------------------------------------------------------------------------------
-
-/** A dark, muted map with the route so far and the runner pinging at its end. */
-function RunMap({ live }: { live: boolean }) {
-  const route = "36,318 112,298 146,238 150,176 238,160 300,140";
-  return (
-    <svg viewBox="0 0 393 359" preserveAspectRatio="xMidYMid slice" style={{ display: "block", width: "100%", height: "100%" }}>
-      <rect width="393" height="359" fill="#1c1c1e" />
-      <path d="M236 236 340 220 366 300 262 318Z" fill="#1d2a21" />
-      <path d="M-10 332C80 314 140 354 222 346S352 320 410 332V380H-10Z" fill="#16212c" />
-      <g stroke="#29292c" strokeWidth="5" transform="rotate(-12 196 180)">
-        {Array.from({ length: 14 }, (_, i) => (
-          <line key={`v${i}`} x1={-120 + i * 46} y1={-120} x2={-120 + i * 46} y2={480} />
-        ))}
-        {Array.from({ length: 16 }, (_, i) => (
-          <line key={`h${i}`} x1={-120} y1={-120 + i * 40} x2={520} y2={-120 + i * 40} />
-        ))}
-      </g>
-      <g fill="none" stroke="#38383c" strokeWidth="10">
-        <path d="M-20 214C120 194 240 226 420 168" />
-        <path d="M152-20C162 120 128 240 170 380" />
-      </g>
-      <polyline
-        className={live ? "mock-draw" : undefined}
-        pathLength={100}
-        points={route}
-        fill="none"
-        stroke="#fff"
-        strokeWidth={4}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <circle cx={300} cy={140} r={8} fill={SIGNAL} opacity={0.35} className={live ? "mock-ping" : undefined} />
-      <circle cx={300} cy={140} r={8} fill={SIGNAL} />
-    </svg>
-  );
-}
-
-/** Pace per km, faster higher, the latest split in orange. */
-function PaceChart({ live }: { live: boolean }) {
-  const paces = [358, 351, 344, 349, 340, 336];
-  const [lo, hi] = [330, 362];
-  const W = 353;
-  const H = 72;
-  const x = (i: number) => 12 + (i * (W - 24)) / (paces.length - 1);
-  const y = (p: number) => 6 + ((p - lo) / (hi - lo)) * (H - 12);
-  return (
-    <svg viewBox={`0 0 ${W} 90`} style={{ width: "100%", display: "block", overflow: "visible" }}>
-      {paces.map((_, i) => (
-        <line key={i} x1={x(i)} x2={x(i)} y1={0} y2={H} stroke="#fff" strokeOpacity={0.12} strokeDasharray="2 3" />
-      ))}
-      <line x1={0} x2={W} y1={H} y2={H} stroke="#fff" strokeOpacity={0.25} />
-      <polyline
-        className={live ? "mock-draw" : undefined}
-        pathLength={100}
-        points={paces.map((p, i) => `${x(i)},${y(p)}`).join(" ")}
-        fill="none"
-        stroke="#fff"
-        strokeWidth={2}
-      />
-      {paces.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p)} r={4} fill={i === paces.length - 1 ? SIGNAL : "#fff"} />
-      ))}
-      {paces.map((_, i) => (
-        <text key={i} x={x(i)} y={86} textAnchor="middle" fill={MUTED_DARK} style={{ font: "10px var(--body)" }}>
-          {i + 1}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
-function MapChip({ children }: { children: ReactNode }) {
-  return (
-    <SlantBox
-      inset={8}
-      glass
-      fill="rgba(14,14,14,0.45)"
-      style={{ padding: `${pt(9)} ${pt(14)}`, display: "flex", alignItems: "center", gap: pt(6) }}
-    >
-      {children}
-    </SlantBox>
-  );
-}
-
-/** The run: a full-bleed map, the distance, pace and the glass controls over the tab bar. `live` makes it tick. */
-export function RunScreen({ live = false }: { live?: boolean }) {
-  const run = useRun(live);
-  return (
-    <>
-      <div style={{ position: "absolute", inset: 0, display: "grid", alignContent: "start", gap: pt(16) }}>
-        <div style={{ position: "relative", height: pt(359), clipPath: slantBottom(28) }}>
-          <RunMap live={live} />
-          <div style={{ position: "absolute", top: pt(67), left: pt(16), right: pt(16), display: "flex", justifyContent: "space-between" }}>
-            <MapChip>
-              <LiveMark blink={live} />
-              <M>{POOL.name} · Recording</M>
-            </MapChip>
-            <MapChip>
-              <M>GPS locked</M>
-            </MapChip>
-          </div>
-        </div>
-        <div style={{ padding: `0 ${pt(20)}`, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-          <D size={110} style={tabular}>
-            {run.km.toFixed(2)}
-          </D>
-          <M style={{ textAlign: "right", paddingBottom: pt(10) }}>
-            km
-            <br />
-            of {POOL.goal.toFixed(2)}
-          </M>
-        </div>
-        <div style={{ padding: `0 ${pt(20)}`, display: "grid", gap: pt(6) }}>
-          <div style={{ display: "flex", justifyContent: "space-between", color: MUTED_DARK }}>
-            <M>Pace per km</M>
-            <M>min / km</M>
-          </div>
-          <PaceChart live={live} />
-        </div>
-        <div style={{ padding: `0 ${pt(20)}`, display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-          {[
-            [minutes(run.elapsed), "Time"],
-            [(POOL.goal - run.km).toFixed(2), "Km to go"],
-          ].map(([value, label]) => (
-            <div key={label} style={{ display: "grid", gap: pt(2) }}>
-              <D size={38} style={tabular}>
-                {value}
-              </D>
-              <M size={11} style={{ color: MUTED_DARK }}>
-                {label}
-              </M>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div
-        style={{
-          position: "absolute",
-          zIndex: 10,
-          left: pt(16),
-          right: pt(16),
-          bottom: pt(34 + 70 + 8),
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: pt(12),
-        }}
-      >
-        <SlantButton bg="#fff" fg="var(--night)">
-          Pause
-        </SlantButton>
-        <SlantButton bg={SIGNAL} fg="#fff">
-          Finish
-        </SlantButton>
-      </div>
-      <TabBar active="run" overDark />
-    </>
-  );
-}
-
 // ---- wallet ----------------------------------------------------------------------------------
 
 const ACTIVITY = [
-  { kind: "staked", title: "Staked", detail: "10K Daily · Dec 16, 7:42 AM", amount: "−50.00" },
-  { kind: "payout", title: "Payout", detail: "10K Daily · Dec 16, 12:00 AM", amount: "+64.38" },
-  { kind: "staked", title: "Staked", detail: "10K Daily · Dec 15, 6:58 AM", amount: "−50.00" },
-  { kind: "burned", title: "Burned", detail: "5K Daily · Dec 14, 12:00 AM", amount: "Lost" },
-  { kind: "staked", title: "Staked", detail: "5K Daily · Dec 13, 8:15 PM", amount: "−20.00" },
+  { kind: "staked", title: "Staked", detail: "20K Steps · Dec 16, 7:42 AM", amount: "−50.00" },
+  { kind: "payout", title: "Payout", detail: "20K Steps · Dec 16, 12:00 AM", amount: "+64.38" },
+  { kind: "staked", title: "Staked", detail: "20K Steps · Dec 15, 6:58 AM", amount: "−50.00" },
+  { kind: "burned", title: "Burned", detail: "5K Steps · Dec 14, 12:00 AM", amount: "Lost" },
+  { kind: "staked", title: "Staked", detail: "5K Steps · Dec 13, 8:15 PM", amount: "−10.00" },
 ] as const;
 
 function ActivityIcon({ kind }: { kind: (typeof ACTIVITY)[number]["kind"] }) {
@@ -1026,7 +854,7 @@ export function WalletScreen() {
           {[
             ["50", "In play", "var(--ink)"],
             ["+14.38", "Won", SIGNAL],
-            ["−20", "Burned", "var(--ink)"],
+            ["−10", "Burned", "var(--ink)"],
           ].map(([value, label, color], i) => (
             <div key={label} style={{ flex: 1, display: "flex", alignItems: "center" }}>
               {i > 0 && <span style={{ width: pt(1), height: pt(40), background: "var(--line)" }} />}
