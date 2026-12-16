@@ -1,7 +1,15 @@
 import { config } from "./config";
 
+export type Asset = "XLM" | "USDC";
+
 export interface Pool {
+  /** The API's id. USDC pools have ids of their own, above a billion. */
   id: number;
+  /** What the pool stakes; each asset has its own pool contract. */
+  asset: Asset;
+  contractId: string;
+  /** The pool's id in its contract. */
+  chainId: number;
   name: string;
   kind: "run" | "walk" | "run_walk" | "steps";
   goal: number;

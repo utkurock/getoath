@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Logo } from "../../components/Logo";
 import { Topo } from "../../components/Topo";
-import { xlm, shortAddress } from "../../lib/format";
+import { money, shortAddress } from "../../lib/format";
 import { useWallet } from "../../lib/wallet";
 import { ConnectSteps } from "./ConnectSteps";
 import { WalletPicker } from "./WalletPicker";
@@ -16,7 +16,7 @@ const NAV = [
 ] as const;
 
 export function AppLayout() {
-  const { address, balance } = useWallet();
+  const { address, balances } = useWallet();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const browsing = pathname.startsWith("/app/pools");
@@ -42,8 +42,9 @@ export function AppLayout() {
             <>
               <div className="mono muted">{shortAddress(address)}</div>
               <div className="display" style={{ fontSize: 30 }}>
-                {balance === null ? "—" : `${xlm(balance)} XLM`}
+                {balances === null ? "—" : `${money(balances.XLM)} XLM`}
               </div>
+              {balances?.USDC != null && <div className="mono muted">{money(balances.USDC)} USDC</div>}
             </>
           ) : (
             <Link className="btn light small" to="/app">

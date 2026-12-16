@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { type Entry, type Live, type Pool, api } from "../../lib/api";
-import { goalBadge, goalText, xlmShort } from "../../lib/format";
+import { goalBadge, goalText, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
 
@@ -68,10 +68,12 @@ export function PoolCard({ pool, entry, live }: { pool: Pool; entry?: Entry; liv
       <div className="info">
         <div className="title">
           <span className="display">{pool.name}</span>
-          <span className="mono strong">{xlmShort(pool.stake)} XLM</span>
+          <span className="mono strong">
+            {moneyShort(pool.stake)} {pool.asset}
+          </span>
         </div>
         <span className="mono muted">
-          {day === "Today" ? `${pool.committed} in · pot ${xlmShort(pool.pot)} XLM` : day}
+          {day === "Today" ? `${pool.committed} in · pot ${moneyShort(pool.pot)} ${pool.asset}` : day}
         </span>
         {entry && (
           <span className="tag">

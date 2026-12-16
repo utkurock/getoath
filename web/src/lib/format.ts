@@ -1,7 +1,7 @@
 const STROOPS = 10_000_000n;
 
-/** Formats a stroop amount (string or bigint) as XLM. */
-export function xlm(stroops: string | bigint, decimals = 2): string {
+/** Formats an amount in seven-decimal units (stroops for XLM; USDC on Stellar has seven too). */
+export function money(stroops: string | bigint, decimals = 2): string {
   const v = BigInt(stroops);
   const sign = v < 0n ? "-" : "";
   const abs = v < 0n ? -v : v;
@@ -11,10 +11,10 @@ export function xlm(stroops: string | bigint, decimals = 2): string {
   return sign + n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-/** Whole-XLM amounts drop the decimals: 6400 → "6,400". */
-export function xlmShort(stroops: string | bigint): string {
+/** Whole amounts drop the decimals: 6400 → "6,400". */
+export function moneyShort(stroops: string | bigint): string {
   const v = BigInt(stroops);
-  return v % STROOPS === 0n ? Number(v / STROOPS).toLocaleString("en-US") : xlm(v);
+  return v % STROOPS === 0n ? Number(v / STROOPS).toLocaleString("en-US") : money(v);
 }
 
 export function clock(seconds: number): string {

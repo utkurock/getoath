@@ -1,19 +1,19 @@
-import { Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
+import { Address, Asset, BASE_FEE, Contract, Operation, TransactionBuilder, nativeToScVal, rpc, type Transaction } from "@stellar/stellar-sdk";
+import type { Pool } from "./api";
 import { config } from "./config";
 import { walletError, walletKit } from "./walletKit";
 
 const server = new rpc.Server(config.rpcUrl);
+const USDC = new Asset(config.usdc.code, config.usdc.issuer);
 
-const CONTRACT_ERRORS: Record<number, string> = {
-  4: "Link your iPhone before entering a pool.",
-  5: "This pool is not open for commits.",
-  6: "You are already in this pool.",
-};
-
-function friendly(message: string): string {
-  const code = /Error\(Contract, #(\d+)\)/.exec(message)?.[1];
-  if (code && CONTRACT_ERRORS[Number(code)]) return CONTRACT_ERRORS[Number(code)]!;
-  if (/balance|underfunded|insufficient/i.test(message)) return "Not enough XLM for this stake.";
+/** Why a commit failed. 10 and 13 come from the token contract moving the stake. */
+function friendly(message: string, pool: Pool): string {
+  const code = Number(/Error\(Contract, #(\d+)\)/.exec(message)?.[1]);
+  if (code === 4) return "Link your iPhone before entering a pool.";
+  if (code === 5) return "This pool is not open for commits.";
+  if (code === 6) return "You are already in this pool.";
+  if (code === 13 || /trustline/i.test(message)) return `Add ${pool.asset} to your wallet first.`;
+  if (code === 10 || /balance|underfunded|insufficient/i.test(message)) return `Not enough ${pool.asset} for this stake.`;
   return "The transaction failed. Try again.";
 }
 
@@ -68,12 +68,12 @@ export async function disconnectWallet(): Promise<void> {
   await kit.disconnect().catch(() => undefined);
 }
 
-/** Commits the connected account to a pool. The stake leaves the wallet in this transaction. */
-export async function commitToPool(address: string, poolId: number): Promise<string> {
+/** Commits the connected account to a pool, in the pool's own contract. The stake leaves the wallet in this transaction. */
+export async function commitToPool(address: string, pool: Pool): Promise<string> {
   const account = await server.getAccount(address);
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase })
     .addOperation(
-      new Contract(config.contractId).call("commit", new Address(address).toScVal(), nativeToScVal(poolId, { type: "u32" })),
+      new Contract(pool.contractId).call("commit", new Address(address).toScVal(), nativeToScVal(pool.chainId, { type: "u32" })),
     )
     .setTimeout(120)
     .build();
@@ -82,34 +82,67 @@ export async function commitToPool(address: string, poolId: number): Promise<str
   try {
     prepared = await server.prepareTransaction(tx);
   } catch (err) {
-    throw new Error(friendly(String(err instanceof Error ? err.message : err)));
+    throw new Error(friendly(String(err instanceof Error ? err.message : err), pool));
   }
+  return signAndSend(address, prepared);
+}
 
+/** Adds a USDC trustline, so the account can hold USDC and enter USDC pools. */
+export async function addUsdc(address: string): Promise<string> {
+  const account = await server.getAccount(address);
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: config.networkPassphrase })
+    .addOperation(Operation.changeTrust({ asset: USDC }))
+    .setTimeout(120)
+    .build();
+  return signAndSend(address, tx);
+}
+
+async function signAndSend(address: string, tx: Transaction): Promise<string> {
   const kit = await walletKit();
   let signedTxXdr: string;
   try {
-    ({ signedTxXdr } = await kit.signTransaction(prepared.toXDR(), { networkPassphrase: config.networkPassphrase, address }));
+    ({ signedTxXdr } = await kit.signTransaction(tx.toXDR(), { networkPassphrase: config.networkPassphrase, address }));
   } catch (err) {
     throw walletError(err, "Signing was declined.");
   }
 
   const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, config.networkPassphrase));
-  if (sent.status !== "PENDING") throw new Error(friendly(sent.status));
+  if (sent.status !== "PENDING") throw new Error("The transaction failed. Try again.");
   const res = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
   if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("The transaction failed. Try again.");
   return sent.hash;
 }
 
-/** Native XLM balance in stroops, or null when the account does not exist yet. */
-export async function nativeBalance(address: string): Promise<string | null> {
+export interface Balances {
+  /** In stroops. */
+  XLM: string;
+  /** In seven-decimal units, or null without a USDC trustline. */
+  USDC: string | null;
+}
+
+/** The account's XLM and USDC, or null when the account does not exist yet. */
+export async function balances(address: string): Promise<Balances | null> {
   const res = await fetch(`${config.horizonUrl}/accounts/${address}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Could not load balance.");
-  const body = (await res.json()) as { balances: { asset_type: string; balance: string }[] };
-  return toStroops(body.balances.find((b) => b.asset_type === "native")?.balance ?? "0").toString();
+  const body = (await res.json()) as { balances: HorizonBalance[] };
+  const usdc = body.balances.find(isUsdc);
+  return {
+    XLM: toStroops(body.balances.find((b) => b.asset_type === "native")?.balance ?? "0").toString(),
+    USDC: usdc ? toStroops(usdc.balance).toString() : null,
+  };
 }
 
-/** Horizon's decimal XLM ("12.5000000") in stroops. */
+interface HorizonBalance {
+  asset_type: string;
+  asset_code?: string;
+  asset_issuer?: string;
+  balance: string;
+}
+const isUsdc = (b: { asset_code?: string; asset_issuer?: string }) =>
+  b.asset_code === config.usdc.code && b.asset_issuer === config.usdc.issuer;
+
+/** Horizon's seven-decimal amounts ("12.5000000") in stroops. */
 function toStroops(amount: string): bigint {
   const [whole = "0", frac = ""] = amount.split(".");
   return BigInt(whole) * 10_000_000n + BigInt(frac.padEnd(7, "0").slice(0, 7));
@@ -122,24 +155,40 @@ export interface Transfer {
   date: number;
   /** Signed change in stroops. */
   amount: bigint;
+  asset: Pool["asset"];
 }
 
-/** Plain XLM movements on the account (funding and payments), newest first. */
+/** Plain XLM and USDC movements on the account (funding and payments), newest first. */
 export async function transfers(address: string): Promise<Transfer[]> {
   const res = await fetch(`${config.horizonUrl}/accounts/${address}/operations?order=desc&limit=30`);
   if (res.status === 404) return [];
   if (!res.ok) throw new Error("Could not load activity.");
   const body = (await res.json()) as {
     _embedded: {
-      records: { id: string; type: string; created_at: string; amount?: string; starting_balance?: string; to?: string; asset_type?: string }[];
+      records: {
+        id: string;
+        type: string;
+        created_at: string;
+        amount?: string;
+        starting_balance?: string;
+        to?: string;
+        asset_type?: string;
+        asset_code?: string;
+        asset_issuer?: string;
+      }[];
     };
   };
   return body._embedded.records.flatMap((r): Transfer[] => {
     const date = Math.floor(Date.parse(r.created_at) / 1000);
-    if (r.type === "create_account") return [{ id: r.id, kind: "funded", date, amount: toStroops(r.starting_balance ?? "0") }];
-    if (r.type === "payment" && r.asset_type === "native") {
+    if (r.type === "create_account") {
+      return [{ id: r.id, kind: "funded", date, amount: toStroops(r.starting_balance ?? "0"), asset: "XLM" }];
+    }
+    const asset = r.asset_type === "native" ? "XLM" : isUsdc(r) ? "USDC" : null;
+    if (r.type === "payment" && asset) {
       const amount = toStroops(r.amount ?? "0");
-      return r.to === address ? [{ id: r.id, kind: "received", date, amount }] : [{ id: r.id, kind: "sent", date, amount: -amount }];
+      return r.to === address
+        ? [{ id: r.id, kind: "received", date, amount, asset }]
+        : [{ id: r.id, kind: "sent", date, amount: -amount, asset }];
     }
     return [];
   });

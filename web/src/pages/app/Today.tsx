@@ -3,7 +3,7 @@ import { SplitGrid } from "../../components/SplitGrid";
 import { Topo } from "../../components/Topo";
 import { Track } from "../../components/Track";
 import type { Entry, Live, Pool } from "../../lib/api";
-import { ago, clock, goalBadge, km, xlm, xlmShort } from "../../lib/format";
+import { ago, clock, goalBadge, km, money, moneyShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { useCountUp, useInView } from "../../lib/motion";
 import { PageHead, dayLabel, openPools, progressOf, useAccount, useLive, usePools } from "./shared";
@@ -22,10 +22,11 @@ export function Today() {
   const kept = entries.filter((e) => e.result === "kept").length;
   const burned = entries.filter((e) => e.result === "burned").length;
   const upNext = openPools(pools.data ?? []).filter((p) => !entries.some((e) => e.poolId === p.id));
-  // With nothing on the line, today's biggest pot takes the empty side of the page.
+  // With nothing on the line, today's busiest pool takes the empty side of the page. Pots in
+  // different assets don't compare, so the most people in decides.
   const featured = upNext
     .filter((p) => p.status === "open")
-    .reduce<Pool | undefined>((best, p) => (!best || BigInt(p.pot) > BigInt(best.pot) ? p : best), undefined);
+    .reduce<Pool | undefined>((best, p) => (!best || p.committed > best.committed ? p : best), undefined);
 
   return (
     <>
@@ -96,7 +97,7 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
       <div className="stats">
         <div>
           <div className="display">{clock(pool.closesAt - now)}</div>
-          <div className="mono muted">{done ? "Left · stake coming back" : `Left · ${xlmShort(pool.stake)} XLM at risk`}</div>
+          <div className="mono muted">{done ? "Left · stake coming back" : `Left · ${moneyShort(pool.stake)} ${pool.asset} at risk`}</div>
         </div>
         {!done && (
           <div>
@@ -151,7 +152,7 @@ function PoolPulse({ entry }: { entry: Entry }) {
           <div className="mono muted">Finished</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div className="display signal">+{xlm(share)}</div>
+          <div className="display signal">+{money(share)}</div>
           <div className="mono muted">{entry.state === "committed" ? "If you finish" : "Your share"}</div>
         </div>
       </div>
@@ -182,7 +183,9 @@ function ResultSummary({ entry }: { entry: Entry }) {
             {kept ? "+" : "−"}
             {amount}
           </div>
-          <div className="mono">{kept ? `XLM on top of your ${xlmShort(pool.stake)}` : "XLM split between the finishers"}</div>
+          <div className="mono">
+            {kept ? `${pool.asset} on top of your ${moneyShort(pool.stake)}` : `${pool.asset} split between the finishers`}
+          </div>
         </div>
       </div>
       <div className="result-body">
@@ -194,18 +197,22 @@ function ResultSummary({ entry }: { entry: Entry }) {
           <dl className="kv">
             <div>
               <dt>Stake returned</dt>
-              <dd>{xlm(pool.stake)} XLM</dd>
+              <dd>
+                {money(pool.stake)} {pool.asset}
+              </dd>
             </div>
             <div>
               <dt>Share of missed stakes</dt>
-              <dd>+{xlm(bonus)} XLM</dd>
+              <dd>
+                +{money(bonus)} {pool.asset}
+              </dd>
             </div>
             <div>
               <dt>
                 <b>Paid to your wallet</b>
               </dt>
               <dd>
-                <b>{entry.paid ? `${xlm(entry.paid)} XLM` : "Paying…"}</b>
+                <b>{entry.paid ? `${money(entry.paid)} ${pool.asset}` : "Paying…"}</b>
               </dd>
             </div>
           </dl>
@@ -220,7 +227,7 @@ function FeaturedPool({ pool, now }: { pool: Pool; now: number }) {
   return (
     <Link className="featured dark" to={`/app/pools/${pool.id}`}>
       <div className="featured-body">
-        <div className="mono signal">{BigInt(pool.pot) > 0n ? "Biggest pot today" : "Open now · be the first in"}</div>
+        <div className="mono signal">{pool.committed > 0 ? "Busiest pool today" : "Open now · be the first in"}</div>
         <div className="featured-title">
           <span className="display featured-badge">{goalBadge(pool.kind, pool.goal)}</span>
           <span className="display">{pool.name.replace(/^\d+K\s*/i, "")}</span>
@@ -231,15 +238,17 @@ function FeaturedPool({ pool, now }: { pool: Pool; now: number }) {
             <div className="mono muted">In</div>
           </div>
           <div>
-            <div className="display">{xlmShort(pool.pot)}</div>
-            <div className="mono muted">XLM pot</div>
+            <div className="display">{moneyShort(pool.pot)}</div>
+            <div className="mono muted">{pool.asset} pot</div>
           </div>
           <div>
             <div className="display">{clock(pool.closesAt - now)}</div>
             <div className="mono muted">Left</div>
           </div>
         </div>
-        <span className="btn light">Commit {xlmShort(pool.stake)} XLM</span>
+        <span className="btn light">
+          Commit {moneyShort(pool.stake)} {pool.asset}
+        </span>
       </div>
     </Link>
   );
@@ -248,11 +257,13 @@ function FeaturedPool({ pool, now }: { pool: Pool; now: number }) {
 /** Other open pools, one card each, with what all of them hold. */
 function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
   const entrants = pools.reduce((n, p) => n + p.committed, 0);
-  const pot = pools.reduce((sum, p) => sum + BigInt(p.pot), 0n);
+  const pots = (["XLM", "USDC"] as const)
+    .filter((asset) => pools.some((p) => p.asset === asset))
+    .map((asset) => `${moneyShort(pools.filter((p) => p.asset === asset).reduce((sum, p) => sum + BigInt(p.pot), 0n))} ${asset}`);
   return (
     <section style={{ marginTop: 28 }}>
       <div className="mono muted" style={{ marginBottom: 10 }}>
-        Up next · {pools.length} pools · {entrants} in · {xlmShort(pot)} XLM in pots
+        Up next · {pools.length} pools · {entrants} in · {pots.join(" + ")} in pots
       </div>
       <div className="up-next">
         {pools.map((pool) => (
@@ -264,7 +275,9 @@ function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
               {pool.name.replace(/^\d+K\s*/i, "")}
             </span>
             <span className="foot mono">
-              <span>{xlmShort(pool.stake)} XLM</span>
+              <span>
+                {moneyShort(pool.stake)} {pool.asset}
+              </span>
               {dayLabel(pool.closesAt, now) !== "Today" && <span className="muted">Tmrw</span>}
             </span>
           </Link>

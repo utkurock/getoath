@@ -1,9 +1,10 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { connectWallet, disconnectWallet, nativeBalance } from "./stellar";
+import { type Balances, balances as loadBalances, connectWallet, disconnectWallet } from "./stellar";
 
 interface WalletState {
   address: string | null;
-  balance: string | null;
+  /** XLM and USDC, or null before the account is funded. */
+  balances: Balances | null;
   session: string | null;
   /** Connects the wallet picked from listWallets(). */
   connect: (walletId: string) => Promise<void>;
@@ -19,14 +20,14 @@ const sessionKey = (address: string) => `oath.session.${address}`;
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(() => localStorage.getItem(ADDRESS_KEY));
-  const [balance, setBalance] = useState<string | null>(null);
+  const [balances, setBalances] = useState<Balances | null>(null);
   const [session, setSessionState] = useState<string | null>(() =>
     address ? localStorage.getItem(sessionKey(address)) : null,
   );
 
   const refreshBalance = useCallback(async () => {
-    if (!address) return setBalance(null);
-    setBalance(await nativeBalance(address).catch(() => null));
+    if (!address) return setBalances(null);
+    setBalances(await loadBalances(address).catch(() => null));
   }, [address]);
 
   useEffect(() => {
@@ -38,7 +39,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const value = useMemo<WalletState>(
     () => ({
       address,
-      balance,
+      balances,
       session,
       async connect(walletId) {
         const next = await connectWallet(walletId);
@@ -60,7 +61,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setSessionState(token);
       },
     }),
-    [address, balance, session, refreshBalance],
+    [address, balances, session, refreshBalance],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

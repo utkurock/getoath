@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router";
 import { Topo } from "../../components/Topo";
 import { api } from "../../lib/api";
 import { config } from "../../lib/config";
-import { clock, goalBadge, goalText, xlm, xlmShort } from "../../lib/format";
+import { clock, goalBadge, goalText, money, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { commitToPool } from "../../lib/stellar";
 import { useWallet } from "../../lib/wallet";
@@ -12,7 +12,7 @@ import { useAccount } from "./shared";
 export function PoolDetail() {
   const id = Number(useParams().id);
   const now = useNow();
-  const { address, balance, refreshBalance } = useWallet();
+  const { address, balances, refreshBalance } = useWallet();
   const pool = usePoll(() => api.pool(id), 15_000, [id]);
   const account = useAccount();
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,11 @@ export function PoolDetail() {
 
   const entry = account.data?.entries.find((e) => e.poolId === p.id);
   const linked = account.data?.linked ?? false;
-  const enough = balance !== null && BigInt(balance) >= BigInt(p.stake) + 10_000_000n;
+  // Every commit also pays a network fee in XLM: keep one XLM back for it.
+  const balance = balances === null ? null : p.asset === "XLM" ? balances.XLM : balances.USDC;
+  const reserve = p.asset === "XLM" ? 10_000_000n : 0n;
+  const trusted = balance !== null;
+  const enough = trusted && BigInt(balance) >= BigInt(p.stake) + reserve && BigInt(balances!.XLM) >= 10_000_000n;
   const open = p.status === "open";
 
   async function onCommit() {
@@ -33,7 +37,7 @@ export function PoolDetail() {
     setBusy(true);
     setError(null);
     try {
-      setTxHash(await commitToPool(address, p.id));
+      setTxHash(await commitToPool(address, p));
       await Promise.all([refreshBalance(), pool.reload(), account.reload()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The transaction failed.");
@@ -76,13 +80,13 @@ export function PoolDetail() {
     action = (
       <>
         <button className="btn block" onClick={onCommit} disabled={busy || !enough}>
-          {busy ? "Confirm in your wallet…" : `Commit ${xlmShort(p.stake)} XLM`}
+          {busy ? "Confirm in your wallet…" : `Commit ${moneyShort(p.stake)} ${p.asset}`}
         </button>
         {!enough && (
           <p className="notice">
-            Not enough XLM.{" "}
+            {trusted || balances === null ? `Not enough ${p.asset}.` : "Add USDC to your wallet first."}{" "}
             <Link className="link" to="/app/wallet">
-              Fund
+              {trusted || balances === null ? "Fund" : "Add USDC"}
             </Link>
           </p>
         )}
@@ -108,7 +112,7 @@ export function PoolDetail() {
           {goalBadge(p.kind, p.goal)} {p.name.replace(/^\d+K\s*/i, "")}
         </h1>
         <div className="mono" style={{ position: "relative" }}>
-          {p.committed} in · pot {xlmShort(p.pot)} XLM
+          {p.committed} in · pot {moneyShort(p.pot)} {p.asset}
         </div>
       </section>
 
@@ -117,13 +121,13 @@ export function PoolDetail() {
           <div>
             <div className="mono">Your stake</div>
             <div className="display" style={{ fontSize: 64 }}>
-              {xlmShort(p.stake)} XLM
+              {moneyShort(p.stake)} {p.asset}
             </div>
           </div>
           <div className="mono" style={{ textAlign: "right" }}>
             Balance
             <br />
-            <b>{balance === null ? "—" : `${xlm(balance)} XLM`}</b>
+            <b>{balance === null ? "—" : `${money(balance)} ${p.asset}`}</b>
           </div>
         </div>
 

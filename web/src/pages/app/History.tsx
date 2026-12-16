@@ -1,13 +1,15 @@
 import { Link } from "react-router";
 import type { Entry } from "../../lib/api";
 import { config } from "../../lib/config";
-import { xlm, xlmShort } from "../../lib/format";
+import { money, moneyShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
-import { PageHead, useAccount } from "./shared";
+import { PageHead, useAccount, usePools } from "./shared";
 
 export function History() {
   const now = useNow();
   const account = useAccount();
+  // One pool contract per asset.
+  const contracts = new Map((usePools().data ?? []).map((p) => [p.asset, p.contractId]));
   const entries = account.data?.entries ?? [];
   const kept = entries.filter((e) => e.result === "kept").length;
   const burned = entries.filter((e) => e.result === "burned").length;
@@ -52,7 +54,9 @@ export function History() {
                     </Link>
                   </td>
                   <td>{new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}</td>
-                  <td className="num hide-sm">{xlmShort(e.pool.stake)} XLM</td>
+                  <td className="num hide-sm">
+                    {moneyShort(e.pool.stake)} {e.pool.asset}
+                  </td>
                   <td className="num hide-sm">
                     {e.pool.finished} / {e.pool.committed}
                   </td>
@@ -65,18 +69,19 @@ export function History() {
                       <span className="mono muted">{e.state === "finished" ? "Settling" : "Pending"}</span>
                     )}
                   </td>
-                  <td className="num">{e.paid ? `${xlm(e.paid)} XLM` : "—"}</td>
+                  <td className="num">{e.paid ? `${money(e.paid)} ${e.pool.asset}` : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-      <p className="mono muted" style={{ marginTop: 16 }}>
-        
-        <a className="link" href={`${config.explorer}/contract/${config.contractId}`} target="_blank" rel="noreferrer">
-          Contract
-        </a>
+      <p className="mono muted" style={{ marginTop: 16, display: "flex", gap: 16 }}>
+        {[...contracts].map(([asset, id]) => (
+          <a key={asset} className="link" href={`${config.explorer}/contract/${id}`} target="_blank" rel="noreferrer">
+            {asset} contract
+          </a>
+        ))}
       </p>
     </>
   );

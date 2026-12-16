@@ -6,7 +6,7 @@ import { SplitFlow } from "../components/SplitFlow";
 import { Topo } from "../components/Topo";
 import { type Pool, api } from "../lib/api";
 import { config } from "../lib/config";
-import { clock, goalBadge, xlmShort } from "../lib/format";
+import { clock, goalBadge, moneyShort } from "../lib/format";
 import { nextClose, useNow } from "../lib/hooks";
 import { scrollToSection, useReveal, useScrollTrack } from "../lib/motion";
 import "./landing.css";
@@ -62,7 +62,7 @@ function PoolTicker() {
     api.pools().then((r) => setPools(r.pools.filter((p) => p.status === "open")), () => undefined);
   }, []);
   const items = pools.length
-    ? pools.map((p) => `${goalBadge(p.kind, p.goal)} ${p.name.replace(/^\d+K\s*/i, "")} · ${xlmShort(p.stake)} XLM · ${p.committed} in`)
+    ? pools.map((p) => `${goalBadge(p.kind, p.goal)} ${p.name.replace(/^\d+K\s*/i, "")} · ${moneyShort(p.stake)} ${p.asset} · ${p.committed} in`)
     : FALLBACK;
   return <Ticker className="on-bottom" items={items} />;
 }
@@ -124,7 +124,7 @@ export function Landing() {
                 </span>
               </h1>
               <p className="rise" style={delay(480)}>
-                Stake XLM on today's steps. Hit your goal, and split the stakes of everyone who didn't.
+                Stake XLM or USDC on today's steps. Hit your goal, and split the stakes of everyone who didn't.
               </p>
               <div className="actions rise" style={delay(580)}>
                 <TestFlightButton />
@@ -235,7 +235,7 @@ function StepsSection() {
               {
                 n: "01",
                 title: "Commit",
-                text: "Pick 5K, 10K, 15K or 20K steps and stake on it. Your XLM locks until the day ends.",
+                text: "Pick 5K, 10K, 15K or 20K steps and stake on it. Your stake locks until the day ends.",
                 art: (
                   <IPhone statusBar={false}>
                     <CommitScreen />

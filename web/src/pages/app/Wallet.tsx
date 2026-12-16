@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Topo } from "../../components/Topo";
-import type { Entry } from "../../lib/api";
+import type { Asset, Entry } from "../../lib/api";
 import { config } from "../../lib/config";
-import { xlm } from "../../lib/format";
+import { money } from "../../lib/format";
 import { usePoll } from "../../lib/hooks";
-import { type Transfer, fundWithFriendbot, transfers } from "../../lib/stellar";
+import { type Transfer, addUsdc, fundWithFriendbot, transfers } from "../../lib/stellar";
 import { ThemeSwitch } from "../../lib/theme";
 import { useWallet } from "../../lib/wallet";
 import { PageHead, useAccount } from "./shared";
@@ -18,6 +18,7 @@ interface Activity {
   date: number;
   /** Signed change in stroops; zero for a burn, whose stake already left with the commit. */
   amount: bigint;
+  asset: Asset;
   pool?: string;
 }
 
@@ -35,9 +36,10 @@ function activityOf(entries: Entry[], moves: Transfer[]): Activity[] {
   const items: Activity[] = [...moves];
   for (const e of entries) {
     const { pool } = e;
-    items.push({ id: `stake-${pool.id}`, kind: "staked", date: e.committedAt ?? pool.opensAt, amount: -BigInt(pool.stake), pool: pool.name });
-    if (e.paid) items.push({ id: `paid-${pool.id}`, kind: "payout", date: pool.settlesAt, amount: BigInt(e.paid), pool: pool.name });
-    else if (e.result === "burned") items.push({ id: `burn-${pool.id}`, kind: "burned", date: pool.settlesAt, amount: 0n, pool: pool.name });
+    const { asset, name } = pool;
+    items.push({ id: `stake-${pool.id}`, kind: "staked", date: e.committedAt ?? pool.opensAt, amount: -BigInt(pool.stake), asset, pool: name });
+    if (e.paid) items.push({ id: `paid-${pool.id}`, kind: "payout", date: pool.settlesAt, amount: BigInt(e.paid), asset, pool: name });
+    else if (e.result === "burned") items.push({ id: `burn-${pool.id}`, kind: "burned", date: pool.settlesAt, amount: 0n, asset, pool: name });
   }
   return items.sort((a, b) => b.date - a.date);
 }
@@ -45,7 +47,7 @@ function activityOf(entries: Entry[], moves: Transfer[]): Activity[] {
 const sum = (values: bigint[]) => values.reduce((a, b) => a + b, 0n);
 
 export function Wallet() {
-  const { address, balance, refreshBalance, disconnect } = useWallet();
+  const { address, balances, refreshBalance, disconnect } = useWallet();
   const navigate = useNavigate();
   const account = useAccount();
   const moves = usePoll(address ? () => transfers(address) : null, 30_000, [address]);
@@ -55,24 +57,35 @@ export function Wallet() {
 
   const entries = account.data?.entries ?? [];
   const linked = account.data?.linked ?? false;
-  const inPlay = sum(entries.filter((e) => e.result === "pending").map((e) => BigInt(e.pool.stake)));
-  const won = sum(entries.flatMap((e) => (e.paid ? [BigInt(e.paid) - BigInt(e.pool.stake)] : [])));
-  const burned = sum(entries.filter((e) => e.result === "burned").map((e) => BigInt(e.pool.stake)));
+  // Totals per asset: XLM always, USDC once there is a USDC oath.
+  const totals = (["XLM", "USDC"] as const)
+    .filter((asset) => asset === "XLM" || entries.some((e) => e.pool.asset === asset))
+    .map((asset) => {
+      const mine = entries.filter((e) => e.pool.asset === asset);
+      return {
+        asset,
+        inPlay: sum(mine.filter((e) => e.result === "pending").map((e) => BigInt(e.pool.stake))),
+        won: sum(mine.flatMap((e) => (e.paid ? [BigInt(e.paid) - BigInt(e.pool.stake)] : []))),
+        burned: sum(mine.filter((e) => e.result === "burned").map((e) => BigInt(e.pool.stake))),
+      };
+    });
   const activity = activityOf(entries, moves.data ?? []).slice(0, 25);
 
-  async function fund() {
+  async function run(task: () => Promise<unknown>, done: string, failed: string) {
     setBusy(true);
     setMessage(null);
     try {
-      await fundWithFriendbot(address!);
+      await task();
       await Promise.all([refreshBalance(), moves.reload()]);
-      setMessage("Funded.");
+      setMessage(done);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Funding failed.");
+      setMessage(err instanceof Error ? err.message : failed);
     } finally {
       setBusy(false);
     }
   }
+  const fund = () => run(() => fundWithFriendbot(address!), "Funded.", "Funding failed.");
+  const trustUsdc = () => run(() => addUsdc(address!), "USDC added. Get some from the faucet.", "Adding USDC failed.");
 
   async function copy() {
     await navigator.clipboard.writeText(address!);
@@ -93,10 +106,18 @@ export function Wallet() {
               </div>
               <div>
                 <div className="display" style={{ fontSize: 64 }}>
-                  {balance === null ? "—" : xlm(balance)}
+                  {balances === null ? "—" : money(balances.XLM)}
                 </div>
-                <div className="mono muted">{balance === null ? "Not funded" : "XLM"}</div>
+                <div className="mono muted">{balances === null ? "Not funded" : "XLM"}</div>
               </div>
+              {balances?.USDC != null && (
+                <div>
+                  <div className="display" style={{ fontSize: 36 }}>
+                    {money(balances.USDC)}
+                  </div>
+                  <div className="mono muted">USDC</div>
+                </div>
+              )}
               <button className="address mono" onClick={copy} aria-label="Copy address">
                 {address.slice(0, 6)}…{address.slice(-6)}
                 <CopyIcon />
@@ -105,6 +126,16 @@ export function Wallet() {
                 <button className="btn light" onClick={fund} disabled={busy}>
                   {busy ? "…" : "Get XLM"}
                 </button>
+                {balances !== null &&
+                  (balances.USDC === null ? (
+                    <button className="btn light" onClick={trustUsdc} disabled={busy}>
+                      Add USDC
+                    </button>
+                  ) : (
+                    <a className="btn light" href={config.usdc.faucet} target="_blank" rel="noreferrer">
+                      Get USDC
+                    </a>
+                  ))}
                 <a className="btn ghost" href={`${config.explorer}/account/${address}`} target="_blank" rel="noreferrer">
                   Explorer
                 </a>
@@ -122,11 +153,13 @@ export function Wallet() {
             <span className="mono">{linked ? "Manage" : "Link iPhone"} →</span>
           </Link>
 
-          <section className="wallet-summary" aria-label="Totals">
-            <Stat label="In play" value={xlmWhole(inPlay)} />
-            <Stat label="Won" value={`+${xlmWhole(won)}`} signal />
-            <Stat label="Burned" value={`${burned > 0n ? "−" : ""}${xlmWhole(burned)}`} />
-          </section>
+          {totals.map(({ asset, inPlay, won, burned }) => (
+            <section key={asset} className="wallet-summary" aria-label={`Totals in ${asset}`}>
+              <Stat label={`In play · ${asset}`} value={moneyWhole(inPlay)} />
+              <Stat label={`Won · ${asset}`} value={`+${moneyWhole(won)}`} signal />
+              <Stat label={`Burned · ${asset}`} value={`${burned > 0n ? "−" : ""}${moneyWhole(burned)}`} />
+            </section>
+          ))}
 
           <section className="panel" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <div className="mono muted">Appearance</div>
@@ -167,7 +200,9 @@ export function Wallet() {
                   </span>
                 </span>
                 <span className={item.kind === "payout" ? "amount signal" : "amount"}>
-                  {item.kind === "burned" ? "Lost" : `${item.amount > 0n ? "+" : "−"}${xlm(item.amount < 0n ? -item.amount : item.amount)}`}
+                  {item.kind === "burned"
+                    ? "Lost"
+                    : `${item.amount > 0n ? "+" : "−"}${money(item.amount < 0n ? -item.amount : item.amount)}${item.asset === "XLM" ? "" : ` ${item.asset}`}`}
                 </span>
               </li>
             ))}
@@ -179,8 +214,8 @@ export function Wallet() {
 }
 
 /** Whole amounts drop the decimals, as on the phone. */
-function xlmWhole(stroops: bigint): string {
-  return xlm(stroops, stroops % 10_000_000n === 0n ? 0 : 2);
+function moneyWhole(stroops: bigint): string {
+  return money(stroops, stroops % 10_000_000n === 0n ? 0 : 2);
 }
 
 function Stat({ label, value, signal = false }: { label: string; value: string; signal?: boolean }) {
