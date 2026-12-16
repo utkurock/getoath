@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Logo } from "../../components/Logo";
 import { Topo } from "../../components/Topo";
 import { xlm, shortAddress } from "../../lib/format";
@@ -18,6 +18,7 @@ const NAV = [
 export function AppLayout() {
   const { address, balance } = useWallet();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const browsing = pathname.startsWith("/app/pools");
 
   if (!address && !browsing) return <Connect />;
@@ -26,7 +27,8 @@ export function AppLayout() {
     <div className="app">
       <aside className="side dark">
         <div className="logo">
-          <Logo to="/app" />
+          {/* One click goes to Today; a second, quick one leaves the app for the landing page. */}
+          <Logo to="/app" onDoubleClick={() => navigate("/")} />
         </div>
         <nav aria-label="Web app">
           {NAV.map(([to, label]) => (
