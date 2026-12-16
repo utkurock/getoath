@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { Kind } from "../src/chain.js";
+import { EVENT_PAGE, Kind } from "../src/chain.js";
 import { openDb } from "../src/db.js";
+import { catchUp } from "../src/indexer.js";
 import { ensurePools } from "../src/keeper.js";
 
 const DAY = 86_400;
@@ -108,4 +109,67 @@ test("a pool created on-chain but never recorded is adopted instead of created a
     (db.prepare("select pool_id from schedule where template = '10k-steps'").get() as { pool_id: number }).pool_id,
     7,
   );
+});
+
+const indexPool = (db: ReturnType<typeof openDb>, id: number, name: string, goal: number, stake: string) => {
+  const closesAt = at(0, 0) + DAY - 60;
+  db.prepare(`insert into pools values (?, ?, ?, ?, ?, ?, ?, ?, 1000, 0, 0, 0)`).run(
+    id,
+    name,
+    Kind.Steps,
+    goal,
+    stake,
+    at(0, 0),
+    closesAt,
+    closesAt + 1800,
+  );
+};
+const bookedFor = (db: ReturnType<typeof openDb>, template: string) =>
+  (db.prepare("select pool_id from schedule where template = ?").get(template) as { pool_id: number } | undefined)?.pool_id;
+
+test("a pool with the template's name but another stake is not adopted", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  indexPool(db, 8, "15K Steps", 15_000, "100000000");
+
+  await ensurePools(db, chain as never, Keypair.random(), at(0));
+  assert.equal(chain.pools.length, 4);
+  assert.notEqual(bookedFor(db, "15k-steps"), 8);
+});
+
+test("a booked pool that does not fit its template is replaced by one that does", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  indexPool(db, 8, "15K Steps", 15_000, "100000000");
+  indexPool(db, 17, "15K Steps", 15_000, "300000000");
+  db.prepare("insert into schedule (day, template, pool_id) values ('2026-12-16', '15k-steps', 8)").run();
+
+  await ensurePools(db, chain as never, Keypair.random(), at(0));
+  assert.equal(bookedFor(db, "15k-steps"), 17);
+  assert.equal(chain.pools.filter((p) => p.name === "15K Steps").length, 0);
+});
+
+test("a booked pool the indexer has not read yet is left alone", async () => {
+  const db = openDb(":memory:");
+  const chain = fakeChain();
+  db.prepare("insert into schedule (day, template, pool_id) values ('2026-12-16', '5k-steps', 42)").run();
+
+  await ensurePools(db, chain as never, Keypair.random(), at(0));
+  assert.equal(bookedFor(db, "5k-steps"), 42);
+  assert.equal(chain.pools.length, 3);
+});
+
+test("catching up reads event pages until a short one", async () => {
+  const db = openDb(":memory:");
+  const pages = [EVENT_PAGE, EVENT_PAGE, 3];
+  const asked: unknown[] = [];
+  const chain = {
+    events: async (from: unknown) => {
+      asked.push(from);
+      const n = pages.shift() ?? 0;
+      return { cursor: `c${asked.length}`, events: Array.from({ length: n }, () => ({ name: "noise", topics: [], data: {} })) };
+    },
+  };
+  await catchUp(db, chain as never, 100);
+  assert.deepEqual(asked, [{ startLedger: 100 }, { cursor: "c1" }, { cursor: "c2" }]);
 });

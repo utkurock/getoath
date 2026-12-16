@@ -35,14 +35,28 @@ export async function ensurePools(db: Db, chain: Chain, admin: Keypair, t = now(
   if (closesAt <= t) return;
   const day = dayKey(dayStart);
   for (const tpl of TEMPLATES) {
-    const exists = db.prepare("select 1 from schedule where day = ? and template = ?").get(day, tpl.key);
-    if (exists) continue;
+    const stake = String(tpl.stakeXlm * STROOPS);
+    // The pool must be the template's own: same name, kind, goal and stake, closing today.
+    const fits = "name = ? and kind = ? and goal = ? and stake = ? and closes_at = ?";
+    const fitArgs = [tpl.name, tpl.kind, tpl.goal, stake, closesAt] as const;
+
+    const booked = db.prepare("select pool_id from schedule where day = ? and template = ?").get(day, tpl.key) as
+      | { pool_id: number }
+      | undefined;
+    if (booked) {
+      const indexed = db.prepare("select 1 from pools where id = ?").get(booked.pool_id);
+      const right = db.prepare(`select 1 from pools where id = ? and ${fits}`).get(booked.pool_id, ...fitArgs);
+      // Not indexed yet, or the right pool: nothing to do. Otherwise it is some other pool; book the right one.
+      if (!indexed || right) continue;
+      db.prepare("delete from schedule where day = ? and template = ?").run(day, tpl.key);
+      console.log(`keeper: pool ${booked.pool_id} does not fit ${tpl.key} ${day}; booking again`);
+    }
 
     // A pool this keeper created on-chain whose id never reached the schedule (the process stopped
     // between the two) is adopted from the indexed pools, not created a second time.
     const orphan = db
-      .prepare("select id from pools where name = ? and closes_at = ? and id not in (select pool_id from schedule) order by id limit 1")
-      .get(tpl.name, closesAt) as { id: number } | undefined;
+      .prepare(`select id from pools where ${fits} and id not in (select pool_id from schedule) order by id limit 1`)
+      .get(...fitArgs) as { id: number } | undefined;
     if (orphan) {
       db.prepare("insert into schedule (day, template, pool_id) values (?, ?, ?)").run(day, tpl.key, orphan.id);
       console.log(`keeper: adopted pool ${orphan.id} as ${tpl.key} ${day}`);

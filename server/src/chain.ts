@@ -11,6 +11,9 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 
+/** Events read per request to the RPC. */
+export const EVENT_PAGE = 200;
+
 export enum Kind {
   Run = 0,
   Walk = 1,
@@ -112,7 +115,7 @@ export class Chain {
 
   async events(from: { cursor: string } | { startLedger: number }): Promise<{ cursor: string; events: ChainEvent[] }> {
     const filters = [{ type: "contract" as const, contractIds: [this.contractId] }];
-    const res = await this.server.getEvents({ ...from, filters, limit: 200 } as rpc.Api.GetEventsRequest);
+    const res = await this.server.getEvents({ ...from, filters, limit: EVENT_PAGE } as rpc.Api.GetEventsRequest);
     return {
       cursor: res.cursor,
       events: res.events.map((e) => ({

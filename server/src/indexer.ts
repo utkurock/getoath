@@ -1,4 +1,4 @@
-import type { Chain, ChainEvent } from "./chain.js";
+import { type Chain, type ChainEvent, EVENT_PAGE } from "./chain.js";
 import { type Db, getMeta, now, setMeta } from "./db.js";
 import { refreshPool } from "./pools.js";
 
@@ -36,8 +36,8 @@ function apply(db: Db, e: ChainEvent): number | undefined {
   }
 }
 
-/** Follows the pool contract's events into the local database. */
-export async function syncEvents(db: Db, chain: Chain, startLedger: number): Promise<void> {
+/** Follows the pool contract's events into the local database. Returns how many it read. */
+export async function syncEvents(db: Db, chain: Chain, startLedger: number): Promise<number> {
   const cursor = getMeta(db, CURSOR);
   const { cursor: next, events } = await chain.events(cursor ? { cursor } : { startLedger });
 
@@ -55,4 +55,10 @@ export async function syncEvents(db: Db, chain: Chain, startLedger: number): Pro
     throw err;
   }
   for (const id of touched) await refreshPool(db, chain, id);
+  return events.length;
+}
+
+/** Reads pages of events until one comes back short: the database then knows everything on chain. */
+export async function catchUp(db: Db, chain: Chain, startLedger: number): Promise<void> {
+  while ((await syncEvents(db, chain, startLedger)) >= EVENT_PAGE);
 }
