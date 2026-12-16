@@ -6,7 +6,8 @@ import stellarsdk
 @Observable
 final class AppModel {
     private(set) var keyPair: KeyPair?
-    private(set) var balance: Decimal?
+    /// XLM and USDC; nil before the account is funded.
+    private(set) var balances: Balances?
     private(set) var pools: [Pool] = []
     private(set) var account: AccountInfo?
     private(set) var transfers: [WalletActivity] = []
@@ -42,23 +43,37 @@ final class AppModel {
         for e in entries {
             let pool = e.pool
             let staked = Date(timeIntervalSince1970: TimeInterval(e.committedAt ?? pool.opensAt))
-            items.append(WalletActivity(id: "stake-\(pool.id)", kind: .staked, title: "Staked", date: staked, amount: -pool.stakeXLM, detail: pool.name))
+            items.append(WalletActivity(id: "stake-\(pool.id)", kind: .staked, title: "Staked", date: staked, amount: -pool.stakeAmount, asset: pool.asset, detail: pool.name))
             let settled = Date(timeIntervalSince1970: TimeInterval(pool.settlesAt))
             if let paid = e.paid {
-                items.append(WalletActivity(id: "paid-\(pool.id)", kind: .payout, title: "Payout", date: settled, amount: XLM.decimal(paid), detail: pool.name))
+                items.append(WalletActivity(id: "paid-\(pool.id)", kind: .payout, title: "Payout", date: settled, amount: Amount.decimal(paid), asset: pool.asset, detail: pool.name))
             } else if e.result == .burned {
-                items.append(WalletActivity(id: "burn-\(pool.id)", kind: .burned, title: "Burned", date: settled, amount: 0, detail: pool.name))
+                items.append(WalletActivity(id: "burn-\(pool.id)", kind: .burned, title: "Burned", date: settled, amount: 0, asset: pool.asset, detail: pool.name))
             }
         }
         return items.sorted { $0.date > $1.date }
     }
 
-    /// Totals for the wallet summary, in XLM.
-    var inPlay: Decimal { entries.filter { $0.result == .pending }.reduce(0) { $0 + $1.pool.stakeXLM } }
-    var won: Decimal {
-        entries.compactMap { e in e.paid.map { XLM.decimal($0) - e.pool.stakeXLM } }.reduce(0, +)
+    /// Totals for the wallet summary, one set per asset.
+    struct Totals {
+        let inPlay: Decimal
+        let won: Decimal
+        let burned: Decimal
     }
-    var burned: Decimal { entries.filter { $0.result == .burned }.reduce(0) { $0 + $1.pool.stakeXLM } }
+
+    func totals(in asset: Asset) -> Totals {
+        let mine = entries.filter { $0.pool.asset == asset }
+        return Totals(
+            inPlay: mine.filter { $0.result == .pending }.reduce(0) { $0 + $1.pool.stakeAmount },
+            won: mine.compactMap { e in e.paid.map { Amount.decimal($0) - e.pool.stakeAmount } }.reduce(0, +),
+            burned: mine.filter { $0.result == .burned }.reduce(0) { $0 + $1.pool.stakeAmount }
+        )
+    }
+
+    /// XLM always; USDC once there is a USDC oath.
+    var assetsInPlay: [Asset] {
+        Asset.allCases.filter { asset in asset == .XLM || entries.contains { $0.pool.asset == asset } }
+    }
 
     var lastSettled: Entry? {
         entries.first { $0.pool.status == .settled }
@@ -77,11 +92,11 @@ final class AppModel {
         async let pools = try? api.pools()
         if let address {
             async let account = try? api.account(address)
-            async let balance = try? Stellar.balance(of: address)
+            async let balances = try? Stellar.balances(of: address)
             async let transfers = try? Stellar.transfers(of: address)
             if let a = await account { self.account = a }
             // nil: request failed, keep the last value. .some(nil): account not funded yet.
-            if case .some(let b) = await balance { self.balance = b }
+            if case .some(let b) = await balances { self.balances = b }
             if let t = await transfers { self.transfers = t }
         }
         if let p = await pools { self.pools = p }
@@ -107,6 +122,12 @@ final class AppModel {
         await refresh()
     }
 
+    func addUSDC() async throws {
+        guard let keyPair else { return }
+        try await Stellar.addUSDC(with: keyPair)
+        await refresh()
+    }
+
     func signOut() {
         recorder.reset()
         AccountKey.remove()
@@ -114,7 +135,7 @@ final class AppModel {
         AppAttest.reset()
         keyPair = nil
         account = nil
-        balance = nil
+        balances = nil
         onboarded = false
     }
 
@@ -148,7 +169,7 @@ final class AppModel {
 
     func commit(to pool: Pool) async throws {
         guard let keyPair else { return }
-        try await Stellar.commit(poolId: pool.id, with: keyPair)
+        try await Stellar.commit(to: pool, with: keyPair)
         pendingCommits.insert(pool.id)
         await refresh()
         // The indexer sees the commit within a few seconds.

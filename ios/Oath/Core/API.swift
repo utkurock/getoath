@@ -1,10 +1,18 @@
 import Foundation
 
+/// What a pool stakes. Each asset has its own pool contract.
+enum Asset: String, Codable, CaseIterable { case XLM, USDC }
+
 struct Pool: Codable, Identifiable, Hashable {
     enum Kind: String, Codable { case run, walk, run_walk, steps }
     enum Status: String, Codable { case upcoming, open, proving, settled }
 
+    /// The API's id. USDC pools have ids of their own, above a billion.
     let id: Int
+    let asset: Asset
+    let contractId: String
+    /// The pool's id in its contract.
+    let chainId: Int
     let name: String
     let kind: Kind
     let goal: Int
@@ -20,7 +28,9 @@ struct Pool: Codable, Identifiable, Hashable {
     let status: Status
 
     var isSteps: Bool { kind == .steps }
-    var stakeXLM: Decimal { XLM.decimal(stake) }
+    var stakeAmount: Decimal { Amount.decimal(stake) }
+    /// "20 XLM", "2 USDC".
+    var stakeText: String { "\(Amount.short(stake)) \(asset.rawValue)" }
 
 
     var badge: String { "\(goal / 1000)K" }
@@ -53,7 +63,8 @@ struct ProofResult: Codable {
     let txHash: String?
 }
 
-enum XLM {
+/// Amounts in seven-decimal units: stroops for XLM, and USDC on Stellar has seven too.
+enum Amount {
     static func decimal(_ stroops: String) -> Decimal {
         (Decimal(string: stroops) ?? 0) / 10_000_000
     }
@@ -219,7 +230,8 @@ struct WalletActivity: Identifiable, Hashable {
     let kind: Kind
     let title: String
     let date: Date
-    /// Signed XLM change; zero for events that move nothing (a burned stake was already staked).
+    /// Signed change; zero for events that move nothing (a burned stake was already staked).
     let amount: Decimal
+    var asset: Asset = .XLM
     var detail: String? = nil
 }

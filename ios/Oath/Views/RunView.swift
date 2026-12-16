@@ -109,7 +109,7 @@ struct RunView: View {
                 .padding(.horizontal, 20)
 
                 HStack {
-                    Mono("\(XLM.short(pool.stake)) XLM at risk")
+                    Mono("\(pool.stakeText) at risk")
                     Spacer()
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         Mono("\(clock(Double(pool.closesAt) - ctx.date.timeIntervalSince1970, hours: true)) left").foregroundStyle(Color.signal)

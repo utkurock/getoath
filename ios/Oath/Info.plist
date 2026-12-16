@@ -36,7 +36,5 @@
 	</array>
 	<key>OATHApiURL</key>
 	<string>$(OATH_API_URL)</string>
-	<key>OATHPoolContractID</key>
-	<string>$(OATH_POOL_CONTRACT_ID)</string>
 </dict>
 </plist>

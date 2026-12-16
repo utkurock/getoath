@@ -7,8 +7,8 @@ struct ResultSummary: View {
     private var kept: Bool { entry.result == .kept }
     @State private var shown = 0.0
     private var bonus: Decimal {
-        if let paid = entry.paid { return XLM.decimal(paid) - entry.pool.stakeXLM }
-        return XLM.decimal(entry.pool.share)
+        if let paid = entry.paid { return Amount.decimal(paid) - entry.pool.stakeAmount }
+        return Amount.decimal(entry.pool.share)
     }
 
     var body: some View {
@@ -21,7 +21,7 @@ struct ResultSummary: View {
                     Display(kept ? "Oath kept." : "Stake burned.", size: 48, rise: true)
                     CountingNumber(value: shown, decimals: 2, prefix: kept ? "+" : "−", size: 76)
                         .foregroundStyle(Color.signal)
-                    Mono(kept ? "XLM on top of your \(XLM.short(entry.pool.stake))" : "XLM split between the finishers")
+                    Mono(kept ? "\(entry.pool.asset.rawValue) on top of your \(Amount.short(entry.pool.stake))" : "\(entry.pool.asset.rawValue) split between the finishers")
                 }
                 .foregroundStyle(.white)
                 .padding(20)
@@ -35,9 +35,9 @@ struct ResultSummary: View {
                     Mono("□ \(entry.pool.committed - entry.pool.finished) burned", size: 11)
                 }
                 if kept {
-                    Row(label: "Stake returned", value: "\(XLM.format(entry.pool.stakeXLM)) XLM")
-                    Row(label: "Share of missed stakes", value: "+\(XLM.format(bonus)) XLM")
-                    Row(label: "Paid to your wallet", value: entry.paid.map { "\(XLM.format(XLM.decimal($0))) XLM" } ?? "Paying…", bold: true)
+                    Row(label: "Stake returned", value: "\(Amount.format(entry.pool.stakeAmount)) \(entry.pool.asset.rawValue)")
+                    Row(label: "Share of missed stakes", value: "+\(Amount.format(bonus)) \(entry.pool.asset.rawValue)")
+                    Row(label: "Paid to your wallet", value: entry.paid.map { "\(Amount.format(Amount.decimal($0))) \(entry.pool.asset.rawValue)" } ?? "Paying…", bold: true)
                 }
             }
             .padding(16)
@@ -45,7 +45,7 @@ struct ResultSummary: View {
         .background(Color.surface)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
         .onAppear {
-            let target = NSDecimalNumber(decimal: kept ? bonus : entry.pool.stakeXLM).doubleValue
+            let target = NSDecimalNumber(decimal: kept ? bonus : entry.pool.stakeAmount).doubleValue
             withAnimation(.easeOut(duration: 1.4).delay(0.3)) { shown = target }
         }
     }

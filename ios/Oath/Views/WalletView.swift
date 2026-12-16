@@ -24,7 +24,7 @@ struct WalletView: View {
                         .buttonStyle(SlantButtonStyle(background: .signal, height: 52))
                 }
 
-                summary.rise(0.15)
+                ForEach(model.assetsInPlay, id: \.self) { asset in summary(asset).rise(0.15) }
 
                 if showSecret, let seed = model.keyPair?.secretSeed {
                     VStack(alignment: .leading, spacing: 6) {
@@ -79,10 +79,17 @@ struct WalletView: View {
                         .background(Color.signal, in: Slant(inset: 4))
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Display(model.balance.map { XLM.format($0) } ?? "—", size: 56)
+                    Display(model.balances.map { Amount.format($0.xlm) } ?? "—", size: 56)
                         .contentTransition(.numericText())
-                        .animation(.snappy, value: model.balance)
+                        .animation(.snappy, value: model.balances)
                     Mono("XLM", size: 12).foregroundStyle(Color.mutedDark)
+                }
+                if let usdc = model.balances?.usdc {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Display(Amount.format(usdc), size: 32)
+                            .contentTransition(.numericText())
+                        Mono("USDC", size: 12).foregroundStyle(Color.mutedDark)
+                    }
                 }
                 if let address = model.address {
                     Button {
@@ -103,6 +110,17 @@ struct WalletView: View {
                     Button("Link web") { scanning = true }
                         .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
                 }
+                if let balances = model.balances {
+                    if balances.usdc == nil {
+                        Button(busy ? "…" : "Add USDC") {
+                            run { try await model.addUSDC(); message = "USDC added. Get some from the faucet." }
+                        }
+                        .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
+                    } else {
+                        Link("Get USDC", destination: Config.usdcFaucetURL)
+                            .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
+                    }
+                }
             }
             .foregroundStyle(.white)
             .padding(20)
@@ -111,14 +129,16 @@ struct WalletView: View {
         .clipShape(SlantBottom(drop: 18))
     }
 
-    /// What is riding, won and lost across pools.
-    private var summary: some View {
-        HStack(spacing: 0) {
-            stat("In play", model.inPlay, color: .ink)
+    /// What is riding, won and lost across the pools of one asset.
+    private func summary(_ asset: Asset) -> some View {
+        let t = model.totals(in: asset)
+        let unit = asset == .XLM ? "" : " · \(asset.rawValue)"
+        return HStack(spacing: 0) {
+            stat("In play\(unit)", t.inPlay, color: .ink)
             rule
-            stat("Won", model.won, color: .signal, sign: "+")
+            stat("Won\(unit)", t.won, color: .signal, sign: "+")
             rule
-            stat("Burned", model.burned, color: .ink, sign: model.burned > 0 ? "−" : "")
+            stat("Burned\(unit)", t.burned, color: .ink, sign: t.burned > 0 ? "−" : "")
         }
         .padding(.vertical, 14)
         .background(Color.surface)
@@ -131,7 +151,7 @@ struct WalletView: View {
 
     private func stat(_ label: String, _ value: Decimal, color: Color, sign: String = "") -> some View {
         VStack(spacing: 4) {
-            Display("\(sign)\(XLM.format(value, decimals: value == value.rounded(0) ? 0 : 2))", size: 26)
+            Display("\(sign)\(Amount.format(value, decimals: value == value.rounded(0) ? 0 : 2))", size: 26)
                 .foregroundStyle(color)
             Mono(label, size: 10).foregroundStyle(.secondary)
         }
@@ -259,7 +279,7 @@ private struct ActivityRow: View {
     private var amountText: String {
         if item.kind == .burned { return "Lost" }
         let sign = item.amount > 0 ? "+" : "−"
-        return "\(sign)\(XLM.format(abs(item.amount)))"
+        return "\(sign)\(Amount.format(abs(item.amount)))\(item.asset == .XLM ? "" : " \(item.asset.rawValue)")"
     }
 }
 

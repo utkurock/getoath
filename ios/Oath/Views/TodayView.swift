@@ -10,9 +10,9 @@ struct TodayView: View {
                 HStack {
                     Display("Oath", size: 34)
                     Spacer()
-                    Mono(model.balance.map { "\(XLM.format($0)) XLM" } ?? "—", size: 14)
+                    Mono(model.balances.map { "\(Amount.format($0.xlm)) XLM" } ?? "—", size: 14)
                         .contentTransition(.numericText())
-                        .animation(.snappy, value: model.balance)
+                        .animation(.snappy, value: model.balances)
                         .bold()
                         .glassChip()
                 }
@@ -104,7 +104,7 @@ private struct OathCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Countdown(until: pool.closesAt)
-                Mono(done ? "Left · stake coming back" : "Left · \(XLM.short(pool.stake)) XLM at risk")
+                Mono(done ? "Left · stake coming back" : "Left · \(pool.stakeText) at risk")
                     .foregroundStyle(Color.mutedDark)
             }
 
@@ -186,7 +186,7 @@ private struct PoolPulse: View {
         let finishers = pool.finished + (entry.state == .committed ? 1 : 0)
         let missed = max(pool.committed - finishers, 0)
         guard finishers > 0 else { return 0 }
-        let burned = pool.stakeXLM * Decimal(missed)
+        let burned = pool.stakeAmount * Decimal(missed)
         let afterFee = burned - burned * Decimal(pool.feeBps) / 10_000
         return (afterFee / Decimal(finishers)).rounded(2)
     }
@@ -200,7 +200,7 @@ private struct PoolPulse: View {
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Display("+\(XLM.format(share))", size: 40).foregroundStyle(Color.signal)
+                    Display("+\(Amount.format(share))", size: 40).foregroundStyle(Color.signal)
                     Mono(entry.state == .committed ? "If you finish" : "Your share", size: 11).foregroundStyle(.secondary)
                 }
             }
@@ -261,7 +261,7 @@ private struct UpNext: View {
                 .font(.display(18))
             Spacer(minLength: 0)
             HStack {
-                Mono("\(XLM.short(pool.stake)) XLM", size: 11)
+                Mono(pool.stakeText, size: 11)
                 Spacer()
                 if tomorrow { Mono("Tmrw", size: 10).foregroundStyle(.secondary) }
             }

@@ -55,7 +55,7 @@ private struct PoolCard: View {
                 HStack {
                     Display(pool.name, size: 26)
                     Spacer()
-                    Mono("\(XLM.short(pool.stake)) XLM", size: 13).bold()
+                    Mono(pool.stakeText, size: 13).bold()
                 }
                 if day == "Tomorrow" {
                     Mono(day, size: 11).foregroundStyle(.secondary)
@@ -100,7 +100,11 @@ struct PoolDetailView: View {
     @State private var error: String?
 
     private var entry: Entry? { model.entry(for: pool) }
-    private var enough: Bool { (model.balance ?? 0) >= pool.stakeXLM + 1 }
+    /// The stake, plus one XLM kept back for network fees.
+    private var enough: Bool {
+        guard let balances = model.balances, let held = balances.of(pool.asset) else { return false }
+        return held >= pool.stakeAmount + (pool.asset == .XLM ? 1 : 0) && balances.xlm >= 1
+    }
 
     var body: some View {
         ScrollView {
@@ -116,7 +120,7 @@ struct PoolDetailView: View {
                         }
                         Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 70, rise: true)
                             .padding(.top, 8)
-                        Mono("\(pool.committed) in · pot \(XLM.short(pool.pot)) XLM")
+                        Mono("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)")
                     }
                     .foregroundStyle(.white)
                     .padding(24)
@@ -129,12 +133,12 @@ struct PoolDetailView: View {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
                             Mono("Your stake", size: 11)
-                            Display("\(XLM.short(pool.stake)) XLM", size: 54)
+                            Display(pool.stakeText, size: 54)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Mono("Balance", size: 11)
-                            Mono(model.balance.map { "\(XLM.format($0)) XLM" } ?? "—").bold()
+                            Mono(model.balances?.of(pool.asset).map { "\(Amount.format($0)) \(pool.asset.rawValue)" } ?? "—").bold()
                         }
                     }
                     HStack(spacing: 10) {
@@ -188,13 +192,15 @@ struct PoolDetailView: View {
                 Text("LINK THIS PHONE FIRST").font(.display(22)).frame(maxWidth: .infinity, minHeight: 64)
                     .background(Color.paper2, in: Slant(inset: 16))
             } else {
-                Button(busy ? "Committing…" : "Commit \(XLM.short(pool.stake)) XLM") { commit() }
+                Button(busy ? "Committing…" : "Commit \(pool.stakeText)") { commit() }
                     .buttonStyle(SlantButtonStyle())
                     .disabled(busy || !enough)
                     .opacity(enough ? 1 : 0.4)
             }
             Mono(!enough && !model.isIn(pool) && pool.status == .open && model.linked
-                 ? "Not enough XLM"
+                 ? (model.balances != nil && model.balances?.of(pool.asset) == nil
+                    ? "Add USDC in Wallet first"
+                    : "Not enough \(pool.asset.rawValue)")
                  : "Locked until settlement · no way out", size: 10)
                 .foregroundStyle(.secondary)
         }

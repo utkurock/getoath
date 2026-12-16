@@ -46,7 +46,7 @@ struct OnboardingView: View {
                     }
                     Spacer()
                     Display("Run it\nor\nburn it.", size: 92, rise: true)
-                    Text("Stake XLM. Finish or lose it.")
+                    Text("Stake XLM or USDC. Finish or lose it.")
                         .rise(0.4)
                         .font(.body(18))
                         .padding(.bottom, 64)
