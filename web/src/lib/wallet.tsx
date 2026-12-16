@@ -1,11 +1,12 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { connectFreighter, nativeBalance } from "./stellar";
+import { connectWallet, disconnectWallet, nativeBalance } from "./stellar";
 
 interface WalletState {
   address: string | null;
   balance: string | null;
   session: string | null;
-  connect: () => Promise<void>;
+  /** Connects the wallet picked from listWallets(). */
+  connect: (walletId: string) => Promise<void>;
   disconnect: () => void;
   refreshBalance: () => Promise<void>;
   setSession: (token: string | null) => void;
@@ -39,13 +40,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       address,
       balance,
       session,
-      async connect() {
-        const next = await connectFreighter();
+      async connect(walletId) {
+        const next = await connectWallet(walletId);
         localStorage.setItem(ADDRESS_KEY, next);
         setAddress(next);
         setSessionState(localStorage.getItem(sessionKey(next)));
       },
       disconnect() {
+        void disconnectWallet();
         localStorage.removeItem(ADDRESS_KEY);
         setAddress(null);
         setSessionState(null);

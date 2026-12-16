@@ -1,6 +1,6 @@
-import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { Address, BASE_FEE, Contract, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
 import { config } from "./config";
+import { walletError, walletKit } from "./walletKit";
 
 const server = new rpc.Server(config.rpcUrl);
 
@@ -17,16 +17,55 @@ function friendly(message: string): string {
   return "The transaction failed. Try again.";
 }
 
-export async function connectFreighter(): Promise<string> {
-  const connected = await isConnected();
-  if (!connected.isConnected) throw new Error("Install the Freighter wallet extension to continue.");
-  const access = await requestAccess();
-  if (access.error || !access.address) throw new Error(access.error?.message ?? "Wallet access was declined.");
-  const network = await getNetworkDetails();
-  if (network.networkPassphrase !== config.networkPassphrase) {
-    throw new Error("Switch Freighter to Testnet, then connect again.");
+export interface WalletOption {
+  id: string;
+  name: string;
+  icon: string;
+  /** Installed in this browser, or reachable from here. */
+  available: boolean;
+  /** Where to get it when it isn't. */
+  url: string;
+}
+
+/** The most used Stellar wallets, most used first; the rest follow in the kit's order. */
+const POPULAR = ["varial", "metamask", "xbull", "lobstr", "albedo", "hana", "rabet"];
+const rank = (id: string) => {
+  const i = POPULAR.indexOf(id);
+  return i === -1 ? POPULAR.length : i;
+};
+
+/** The Stellar wallets on offer: those this browser can use first, then by popularity. */
+export async function listWallets(): Promise<WalletOption[]> {
+  const kit = await walletKit();
+  const wallets = await kit.refreshSupportedWallets();
+  return wallets
+    .map((w) => ({ id: w.id, name: w.name, icon: w.icon, available: w.isAvailable, url: w.url }))
+    .sort((a, b) => Number(b.available) - Number(a.available) || rank(a.id) - rank(b.id));
+}
+
+/** Asks the chosen wallet for its account. Any Stellar wallet the kit supports will do, on testnet. */
+export async function connectWallet(walletId: string): Promise<string> {
+  const kit = await walletKit();
+  kit.setWallet(walletId);
+  let address: string;
+  try {
+    ({ address } = await kit.fetchAddress());
+  } catch (err) {
+    throw walletError(err, "The wallet did not share an account.");
   }
-  return access.address;
+  // Not every wallet reports its network; when it does, it has to be testnet.
+  const network = await kit.getNetwork().catch(() => null);
+  if (network?.networkPassphrase && network.networkPassphrase !== config.networkPassphrase) {
+    await kit.disconnect().catch(() => undefined);
+    throw new Error("Switch your wallet to Testnet, then connect again.");
+  }
+  return address;
+}
+
+/** Forgets the wallet the kit remembered. */
+export async function disconnectWallet(): Promise<void> {
+  const kit = await walletKit();
+  await kit.disconnect().catch(() => undefined);
 }
 
 /** Commits the connected account to a pool. The stake leaves the wallet in this transaction. */
@@ -46,10 +85,15 @@ export async function commitToPool(address: string, poolId: number): Promise<str
     throw new Error(friendly(String(err instanceof Error ? err.message : err)));
   }
 
-  const signed = await signTransaction(prepared.toXDR(), { networkPassphrase: config.networkPassphrase, address });
-  if (signed.error) throw new Error(signed.error.message ?? "Signing was declined.");
+  const kit = await walletKit();
+  let signedTxXdr: string;
+  try {
+    ({ signedTxXdr } = await kit.signTransaction(prepared.toXDR(), { networkPassphrase: config.networkPassphrase, address }));
+  } catch (err) {
+    throw walletError(err, "Signing was declined.");
+  }
 
-  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signed.signedTxXdr, config.networkPassphrase));
+  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, config.networkPassphrase));
   if (sent.status !== "PENDING") throw new Error(friendly(sent.status));
   const res = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
   if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error("The transaction failed. Try again.");

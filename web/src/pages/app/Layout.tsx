@@ -4,14 +4,15 @@ import { Logo } from "../../components/Logo";
 import { Topo } from "../../components/Topo";
 import { xlm, shortAddress } from "../../lib/format";
 import { useWallet } from "../../lib/wallet";
+import { ConnectSteps } from "./ConnectSteps";
+import { WalletPicker } from "./WalletPicker";
 import "./app.css";
 
+// Three places; history and the phone link live inside Wallet and Today.
 const NAV = [
   ["/app", "Today"],
   ["/app/pools", "Pools"],
-  ["/app/history", "History"],
   ["/app/wallet", "Wallet"],
-  ["/app/link", "Linked phone"],
 ] as const;
 
 export function AppLayout() {
@@ -49,7 +50,7 @@ export function AppLayout() {
           )}
         </div>
       </aside>
-      <main className="main">
+      <main className="main page-in" key={pathname}>
         <Outlet />
       </main>
     </div>
@@ -58,68 +59,41 @@ export function AppLayout() {
 
 function Connect() {
   const { connect } = useWallet();
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  async function onConnect() {
-    setBusy(true);
-    setError(null);
-    try {
-      await connect();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const [picking, setPicking] = useState(false);
 
   return (
-    <div className="split-screen" style={{ background: "var(--surface)" }}>
-      <section className="left dark">
+    <div className="connect page-in">
+      <section className="connect-left dark">
         <Topo />
         <div style={{ position: "relative" }}>
           <Logo />
         </div>
-        <div style={{ position: "relative", marginTop: "auto", marginBottom: "auto" }}>
-          <div className="mono signal">Step 01 / 03 · Connect your wallet</div>
+        <div className="connect-copy">
+          <div className="mono signal">Web app · Stellar testnet</div>
           <h1 className="display">
             No wallet.
             <br />
-            No oath.
+            <span className="signal">No oath.</span>
           </h1>
+          <p>Connect the Stellar account your iPhone uses, then follow pools, commit and watch today from the big screen.</p>
         </div>
       </section>
-      <section className="right">
-        <ol className="steps-list">
-          <li>
-            <span className="mono">01</span>
-            <span>
-              <a href="https://www.freighter.app" target="_blank" rel="noreferrer">Freighter</a> on Testnet.
-            </span>
-          </li>
-          <li>
-            <span className="mono">02</span>
-            <span>Same account as your iPhone.</span>
-          </li>
-          <li>
-            <span className="mono">03</span>
-            <span>Connect, then link your phone.</span>
-          </li>
-        </ol>
-        <button className="btn block" onClick={onConnect} disabled={busy}>
-          {busy ? "Connecting…" : "Connect Stellar wallet"}
-        </button>
-        {error && (
-          <p className="notice error" role="alert">
-            {error}
+
+      <section className="connect-right">
+        <div className="connect-panel">
+          <ConnectSteps />
+          <button className="btn block" onClick={() => setPicking(true)}>
+            Connect Stellar wallet
+          </button>
+          <p style={{ textAlign: "center", margin: 0 }}>
+            <Link className="link" to="/app/pools">
+              Browse pools first
+            </Link>
           </p>
-        )}
-        <p style={{ textAlign: "center" }}>
-          <Link className="link" to="/app/pools">
-            Browse pools first
-          </Link>
-        </p>
+        </div>
       </section>
+      {picking && <WalletPicker onPick={connect} onClose={() => setPicking(false)} />}
     </div>
   );
 }
+
