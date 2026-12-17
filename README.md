@@ -99,7 +99,12 @@ API, run in process with `APP_ATTEST=optional` as for the simulator: Ada's 60 st
 On the web app's connect page, **Try the demo account** (or [getoath.run/app/demo](https://getoath.run/app/demo)) opens
 the whole app without a wallet or an iPhone, signed in as a testnet account that is already playing: today's oath with
 its progress, the pools, the payouts, the wallet's activity, and each day's walk with a map, pace and splits the way
-a running app shows it. The demo account only watches; it cannot commit, and it lasts until the app is closed.
+a running app shows it. It lasts until the app is closed.
+
+Visitors can also commit the demo account to an open XLM pool from the pool's page (`POST /demo/join`). Its key stays
+on the API, which signs the commit; it replaces the account's own plan for that day, and the verifier attests its
+finish an hour later. It is one account for everyone, so it still joins only one pool a day: once someone has put it
+in a pool, the others see it there.
 
 The crowd went live on testnet on 17 December 2026, and a contract cannot open pools in the past, so the demo
 account's two weeks before that are simulated in the web app (`web/src/lib/demo.ts`): fourteen daily pools, each

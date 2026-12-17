@@ -16,7 +16,7 @@ Notes for coding agents working in this repository. Read [README.md](README.md) 
 | `server/src/faucet.ts`     | Testnet faucet: XLM, and USDC bought on the DEX, once a day per account    |
 | `server/src/indexer.ts`    | Follows contract events into SQLite                                        |
 | `server/scripts/`          | `deploy.ts`, `upgrade.ts` (live contracts), `demo.ts` (cycle without a phone) |
-| `web/src/`                 | Landing page and web app, with a read-only demo account (Vite, React, MapLibre) |
+| `web/src/`                 | Landing page and web app, with a demo account (Vite, React, MapLibre)          |
 | `ios/Oath/`                | SwiftUI app: Apple Health steps, Secure Enclave key, signed proofs         |
 
 ## Commands
