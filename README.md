@@ -96,7 +96,7 @@ API, run in process with `APP_ATTEST=optional` as for the simulator: Ada's 60 st
 
 ## Sample account and the testnet crowd
 
-[getoath.run/demo](https://getoath.run/demo) shows a sample account without a wallet or an iPhone: its pools,
+[getoath.run/app/demo](https://getoath.run/app/demo) shows a sample account in the web app, without a wallet or an iPhone: its pools,
 stakes, payouts and Stellar activity, and each day's walk with a map, pace and splits, the way a running app shows it.
 
 The account is one of 80 testnet house wallets the API runs (`server/src/crowd.ts`) so the pools are never empty.

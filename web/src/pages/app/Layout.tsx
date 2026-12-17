@@ -8,18 +8,20 @@ import { ConnectSteps } from "./ConnectSteps";
 import { WalletPicker } from "./WalletPicker";
 import "./app.css";
 
-// Three places; history and the phone link live inside Wallet and Today.
+// Four places; history and the phone link live inside Wallet and Today. Demo is a sample account.
 const NAV = [
   ["/app", "Today"],
   ["/app/pools", "Pools"],
   ["/app/wallet", "Wallet"],
+  ["/app/demo", "Demo"],
 ] as const;
 
 export function AppLayout() {
   const { address, balances } = useWallet();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const browsing = pathname.startsWith("/app/pools");
+  // Pools and the sample account need no wallet.
+  const browsing = pathname.startsWith("/app/pools") || pathname.startsWith("/app/demo");
 
   if (!address && !browsing) return <Connect />;
 
@@ -93,7 +95,7 @@ function Connect() {
               Browse pools first
             </Link>
             {" · "}
-            <Link className="link" to="/demo">
+            <Link className="link" to="/app/demo">
               See a sample account
             </Link>
           </p>

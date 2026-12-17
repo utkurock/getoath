@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { SiteFooter, SiteNav } from "../../components/Site";
 import { Topo } from "../../components/Topo";
 import { type Entry, api } from "../../lib/api";
 import { config } from "../../lib/config";
@@ -7,13 +6,12 @@ import { money, moneyShort, shortAddress } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { balances, transfers } from "../../lib/stellar";
 import { ActivityList, activityOf } from "../app/activity";
-import "../app/app.css";
 import { RouteMap } from "./RouteMap";
 import { type Walk, duration, istanbulTime, pace, walkOf, walkTitle } from "./walks";
 import "./demo.css";
 
 /**
- * A sample account anyone can look at without a wallet or an iPhone: one of the testnet crowd's
+ * A sample account anyone can look at in the web app without a wallet or an iPhone: one of the testnet crowd's
  * wallets, with its real pools, stakes and payouts, and the walks behind them drawn like a
  * running app's feed.
  */
@@ -35,11 +33,10 @@ export default function Demo() {
   const walkedKm = walks.reduce((sum, w) => sum + (w.walk?.route.meters ?? 0), 0) / 1000;
 
   return (
-    <div className="demo page-in">
-      <header className="demo-hero dark">
+    <div className="demo">
+      <section className="demo-hero dark">
         <Topo seed={11} opacity={0.12} />
-        <SiteNav />
-        <div className="wrap demo-hero-body">
+        <div className="demo-hero-body">
           <div className="mono signal">Sample account · Stellar testnet</div>
           <h1 className="display">
             Deniz <span className="signal">keeps oaths</span>
@@ -64,52 +61,44 @@ export default function Demo() {
             <Stat label="Balance · XLM" value={balance.data ? money(balance.data.XLM, 0) : "—"} />
           </div>
         </div>
-      </header>
+      </section>
 
-      <main className="wrap demo-body">
-        <p className="notice demo-note">
-          Deniz is one of 80 testnet wallets that keep the pools busy. Every pool, stake and payout below is a real
-          testnet transaction; the walks, maps and step counts are simulated, because a real user's route never leaves
-          their phone.
-        </p>
+      <p className="notice demo-note">
+        Deniz is one of 80 testnet wallets that keep the pools busy. Every pool, stake and payout below is a real
+        testnet transaction; the walks, maps and step counts are simulated, because a real user's route never leaves
+        their phone.
+      </p>
 
-        {demo.error && !address && <p className="notice error">The sample account is not running on this server.</p>}
+      {demo.error && !address && <p className="notice error">The sample account is not running on this server.</p>}
 
-        <div className="demo-grid">
-          <section aria-label="Walks">
-            <div className="activity-head">
-              <h2 className="display">Walks</h2>
-              <span className="mono muted">One pool a day</span>
-            </div>
-            {address && account.data && entries.length === 0 && (
-              <p className="muted">Deniz joins a pool later today. The first walk shows up here once it is underway.</p>
+      <div className="demo-grid">
+        <section aria-label="Walks">
+          <div className="activity-head">
+            <h2 className="display">Walks</h2>
+            <span className="mono muted">One pool a day</span>
+          </div>
+          {address && account.data && entries.length === 0 && (
+            <p className="muted">Deniz joins a pool later today. The first walk shows up here once it is underway.</p>
+          )}
+          <div className="walk-feed">
+            {walks.map(({ entry, walk }) => (
+              <WalkCard key={entry.poolId} entry={entry} walk={walk} />
+            ))}
+          </div>
+        </section>
+
+        <aside aria-label="Account activity" className="demo-side">
+          <div className="activity-head">
+            <h2 className="display">Activity</h2>
+            {address && (
+              <a className="mono link" href={`${config.explorer}/account/${address}`} target="_blank" rel="noreferrer">
+                Explorer →
+              </a>
             )}
-            <div className="walk-feed">
-              {walks.map(({ entry, walk }) => (
-                <WalkCard key={entry.poolId} entry={entry} walk={walk} />
-              ))}
-            </div>
-          </section>
-
-          <aside aria-label="Account activity" className="demo-side">
-            <div className="activity-head">
-              <h2 className="display">Activity</h2>
-              {address && (
-                <a className="mono link" href={`${config.explorer}/account/${address}`} target="_blank" rel="noreferrer">
-                  Explorer →
-                </a>
-              )}
-            </div>
-            <ActivityList items={activityOf(entries, moves.data ?? []).slice(0, 30)} />
-          </aside>
-        </div>
-      </main>
-
-      <footer className="demo-footer dark">
-        <div className="wrap">
-          <SiteFooter />
-        </div>
-      </footer>
+          </div>
+          <ActivityList items={activityOf(entries, moves.data ?? []).slice(0, 30)} />
+        </aside>
+      </div>
     </div>
   );
 }
