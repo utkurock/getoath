@@ -262,6 +262,30 @@ test("the pool list shows only what the keeper opened from its current templates
   assert.equal((await call("GET", "/pools/2")).status, 200);
 });
 
+test("a pool lists everyone in it, in the order they joined", async () => {
+  const { db, call, closesAt } = setup();
+  db.prepare(`insert into pools values (4, '5K Steps', ?, 5000, '100000000', ?, ?, ?, 1000, 3, 1, 1)`).run(
+    Kind.Steps,
+    closesAt - 3 * 86_400,
+    closesAt - 2 * 86_400,
+    closesAt - 2 * 86_400 + 1800,
+  );
+  const add = db.prepare("insert into entries values (4, ?, ?, ?, ?, 0)");
+  add.run("GB", "committed", null, 200);
+  add.run("GA", "paid", "190000000", 100);
+  add.run("GC", "finished", null, 300);
+
+  const { entries } = (await (await call("GET", "/pools/4/entries")).json()) as { entries: { address: string; result: string; paid: string | null }[] };
+  assert.deepEqual(
+    entries.map((e) => [e.address, e.result, e.paid]),
+    [
+      ["GA", "kept", "190000000"],
+      ["GB", "burned", null],
+      ["GC", "kept", null],
+    ],
+  );
+});
+
 test("the root names the API instead of a 404", async () => {
   const res = await setup().call("GET", "/");
   assert.equal(res.status, 200);

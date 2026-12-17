@@ -194,6 +194,24 @@ export function createApp({ db, markets, verifier, webOrigins, appAttest, attest
 
   app.get("/pools/:id{[0-9]+}", async (c) => c.json(poolJson((await poolOrFetch(Number(c.req.param("id")))).pool, markets)));
 
+  /** Everyone in a pool, in the order they joined, with how they did. All of it is public on-chain. */
+  app.get("/pools/:id{[0-9]+}/entries", async (c) => {
+    const { pool } = await poolOrFetch(Number(c.req.param("id")));
+    const rows = db
+      .prepare("select address, state, paid, committed_at from entries where pool_id = ? order by committed_at, address")
+      .all(pool.id) as { address: string; state: string; paid: string | null; committed_at: number | null }[];
+    const settled = poolJson(pool, markets).status === "settled";
+    return c.json({
+      entries: rows.map((r) => ({
+        address: r.address,
+        state: r.state,
+        paid: r.paid,
+        committedAt: r.committed_at,
+        result: r.state === "committed" ? (settled ? "burned" : "pending") : "kept",
+      })),
+    });
+  });
+
   // ---- accounts --------------------------------------------------------------
 
   app.get("/accounts/:address", (c) => {
