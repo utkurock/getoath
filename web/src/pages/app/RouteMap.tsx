@@ -195,7 +195,7 @@ function snapshot(points: [number, number][], theme: Theme, width: number, heigh
           if (url) resolve(url);
           else reject(new Error("map timed out"));
         };
-        const timer = setTimeout(() => done(null), 20_000);
+        const timer = setTimeout(() => done(null), 15_000);
         map.once("load", () => {
           addRoute(map, points, theme);
           map.once("idle", () => done(map.getCanvas().toDataURL("image/png")));
@@ -214,33 +214,56 @@ function currentTheme(): Theme {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-/** The map of one walk, drawn when it scrolls near the screen. */
+/** The theme in use, following the system and the app's own switch (data-theme on <html>). */
+function useTheme(): Theme {
+  const [theme, setTheme] = useState(currentTheme);
+  useEffect(() => {
+    const update = () => setTheme(currentTheme());
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", update);
+    const switched = new MutationObserver(update);
+    switched.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      media.removeEventListener("change", update);
+      switched.disconnect();
+    };
+  }, []);
+  return theme;
+}
+
+/** The map of one walk, drawn when it scrolls near the screen, again when the theme changes. */
 export function RouteMap({ points }: { points: [number, number][] }) {
   const box = useRef<HTMLDivElement>(null);
   const [src, setSrc] = useState<string | null>(null);
+  const theme = useTheme();
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const theme = currentTheme();
-    const width = Math.round(el.clientWidth);
-    const height = Math.round(el.clientHeight);
-    const key = `${theme}:${width}x${height}:${points.length}:${points[0]?.join()}`;
-    const ready = drawn.get(key);
-    if (ready) return setSrc(ready);
-
     let alive = true;
+    // Measured once the card is on screen and laid out; a box with no size waits for the next look.
+    const draw = (): boolean => {
+      const width = Math.round(el.clientWidth);
+      const height = Math.round(el.clientHeight);
+      if (!width || !height) return false;
+      const key = `${theme}:${width}x${height}:${points.length}:${points[0]?.join()}`;
+      const ready = drawn.get(key);
+      if (ready) {
+        setSrc(ready);
+        return true;
+      }
+      snapshot(points, theme, width, height).then(
+        (url) => {
+          drawn.set(key, url);
+          if (alive) setSrc(url);
+        },
+        () => undefined,
+      );
+      return true;
+    };
     const seen = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        seen.disconnect();
-        snapshot(points, theme, width, height).then(
-          (url) => {
-            drawn.set(key, url);
-            if (alive) setSrc(url);
-          },
-          () => undefined,
-        );
+        if (entries.some((e) => e.isIntersecting) && draw()) seen.disconnect();
       },
       { rootMargin: "400px" },
     );
@@ -249,7 +272,7 @@ export function RouteMap({ points }: { points: [number, number][] }) {
       alive = false;
       seen.disconnect();
     };
-  }, [points]);
+  }, [points, theme]);
 
   return (
     <div ref={box} className="route-map">

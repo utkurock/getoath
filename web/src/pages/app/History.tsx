@@ -28,7 +28,7 @@ export function History() {
       </p>
 
       {demo && entries.some((e) => walkOf(e, now)) && (
-        <section aria-label="Walks" style={{ maxWidth: 760, marginBottom: 32 }}>
+        <section aria-label="Walks" style={{ marginBottom: 32 }}>
           <div className="activity-head">
             <h2 className="display">Walks</h2>
             <span className="mono muted">Simulated routes · last 20</span>
