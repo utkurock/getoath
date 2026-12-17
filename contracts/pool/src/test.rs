@@ -160,6 +160,26 @@ fn commit_requires_user_auth_and_link() {
 }
 
 #[test]
+fn one_pool_a_day() {
+    let s = setup(2, 0);
+    let first = s.create(XLM);
+    let second = s.create(2 * XLM);
+    s.pool.commit(&s.user(0), &first);
+    assert_eq!(s.pool.try_commit(&s.user(0), &second), Err(Ok(code(Error::OnePoolADay))));
+    // Others are not held back, and the next day is a new day.
+    s.pool.commit(&s.user(1), &second);
+    let tomorrow = s.pool.create_pool(
+        &String::from_str(&s.env, "10K Daily"),
+        &Kind::Steps,
+        &10_000,
+        &XLM,
+        &OPENS,
+        &(CLOSES + 86_400),
+    );
+    s.pool.commit(&s.user(0), &tomorrow);
+}
+
+#[test]
 fn unlinking_blocks_new_commits() {
     let s = setup(1, 0);
     let id = s.create(XLM);

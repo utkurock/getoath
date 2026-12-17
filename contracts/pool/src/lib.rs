@@ -13,6 +13,7 @@ use soroban_sdk::{
 };
 
 const DAY_LEDGERS: u32 = 17_280;
+const DAY_SECONDS: u64 = 86_400;
 const TTL_THRESHOLD: u32 = DAY_LEDGERS * 30;
 const TTL_EXTEND_TO: u32 = DAY_LEDGERS * 60;
 const BPS: i128 = 10_000;
@@ -34,6 +35,8 @@ pub enum Error {
     NotSettled = 9,
     NothingToClaim = 10,
     AlreadySwept = 11,
+    /// The account is already in another pool that closes the same UTC day.
+    OnePoolADay = 12,
 }
 
 #[contracttype]
@@ -101,6 +104,8 @@ enum DataKey {
     Pool(u32),
     Entry(u32, Address),
     Linked(Address),
+    /// The pool an account joined on a UTC day (days since 1970), kept until that day is over.
+    Day(Address, u64),
 }
 
 #[contractevent]
@@ -284,6 +289,13 @@ impl OathPool {
         if env.storage().persistent().has(&key) {
             panic_with_error!(&env, Error::AlreadyCommitted);
         }
+        // One pool a day: the day is the UTC day the pool closes on.
+        let day = DataKey::Day(user.clone(), pool.closes_at / DAY_SECONDS);
+        if env.storage().temporary().has(&day) {
+            panic_with_error!(&env, Error::OnePoolADay);
+        }
+        env.storage().temporary().set(&day, &pool_id);
+        env.storage().temporary().extend_ttl(&day, DAY_LEDGERS * 2, DAY_LEDGERS * 2);
 
         token::Client::new(&env, &cfg.token).transfer(&user, &env.current_contract_address(), &pool.stake);
 

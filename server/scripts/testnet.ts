@@ -72,6 +72,12 @@ export interface PoolDeploy {
   proofWindow: number;
 }
 
+/** Puts new code under a deployed pool contract; its pools, entries and balance stay. */
+export async function upgradePool(admin: Keypair, contractId: string, wasm: Buffer): Promise<void> {
+  const wasmHash = (await submit(admin, Operation.uploadContractWasm({ wasm }))) as Buffer;
+  await submit(admin, Operation.invokeContractFunction({ contract: contractId, function: "upgrade", args: [xdr.ScVal.scvBytes(wasmHash)] }));
+}
+
 /** Uploads the pool contract and creates an instance staking `asset`. Returns its id. */
 export async function deployPool(d: PoolDeploy): Promise<string> {
   const wasmHash = (await submit(d.admin, Operation.uploadContractWasm({ wasm: d.wasm }))) as Buffer;
