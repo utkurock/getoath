@@ -16,6 +16,7 @@ import {
   verifyDevice,
 } from "./crypto.js";
 import { type Db, now } from "./db.js";
+import { DemoError } from "./crowd.js";
 import { type FaucetAsset, FaucetError, type FaucetLike } from "./faucet.js";
 import { TEMPLATES } from "./keeper.js";
 import { type Market, locate } from "./markets.js";
@@ -31,10 +32,15 @@ export interface AppDeps {
   appAttest: AppAttestConfig;
   /** Overrides Apple's root certificate in tests. */
   attestRoot?: string;
-  /** The testnet crowd's sample account, shown on the web app's demo page. */
-  demo?: string | null;
+  /** The testnet crowd's sample account, which visitors can watch and put in a pool. */
+  demo?: DemoLike | null;
   /** Testnet XLM and USDC for visitors; no faucet when unset. */
   faucet?: FaucetLike | null;
+}
+
+export interface DemoLike {
+  readonly demo: string;
+  joinDemo(poolId: number): Promise<{ hash: string }>;
 }
 
 interface DeviceRow {
@@ -176,7 +182,19 @@ export function createApp({ db, markets, verifier, webOrigins, appAttest, attest
   // The API has no page of its own: the root names it and points to the site.
   app.get("/", (c) => c.json({ name: "OATH API", site: "https://getoath.run", health: "/health", pools: "/pools" }));
   app.get("/health", (c) => c.json({ ok: true }));
-  app.get("/demo", (c) => (demo ? c.json({ address: demo }) : fail(404, "no_demo")));
+  app.get("/demo", (c) => (demo ? c.json({ address: demo.demo }) : fail(404, "no_demo")));
+
+  app.post("/demo/join", async (c) => {
+    if (!demo) fail(404, "no_demo");
+    const { poolId } = await readJson(c);
+    if (!Number.isSafeInteger(poolId)) fail(400, "bad_request");
+    try {
+      return c.json(await demo!.joinDemo(poolId as number));
+    } catch (err) {
+      if (err instanceof DemoError) fail(409, err.code);
+      throw err;
+    }
+  });
 
   /** Testnet XLM or USDC, once a day for each account and asset. */
   app.post("/faucet", async (c) => {

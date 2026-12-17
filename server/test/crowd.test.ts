@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { CROWD_SIZE, Crowd, crowdKeys, finishRate, planFor, type DayPool } from "../src/crowd.js";
-import { openDb, setMeta } from "../src/db.js";
+import { CROWD_SIZE, Crowd, DemoError, crowdKeys, finishRate, planFor, type DayPool } from "../src/crowd.js";
+import { ContractError } from "../src/chain.js";
+import { type Db, openDb, setMeta } from "../src/db.js";
 import type { Market } from "../src/markets.js";
 
 const DAY = 86_400;
@@ -58,16 +59,7 @@ test("the crowd commits when due, then the verifier attests the planned finisher
   const verifier = Keypair.random();
   const crowd = new Crowd(db, market, verifier, SEED);
   setMeta(db, `crowd_ready_${crowd.demo}`, String(CROWD_SIZE));
-  for (const [i, p] of pools.entries()) {
-    db.prepare(
-      `insert into pools (id, name, kind, goal, stake, opens_at, closes_at, settles_at, fee_bps, committed, finished, swept)
-       values (?, 'Steps', 3, ?, '100000000', ?, ?, ?, 1000, 0, 0, 0)`,
-    ).run(p.id, p.goal, p.opensAt, p.closesAt, p.closesAt + 1800);
-    db.prepare("insert into schedule (day, template, pool_id) values ('2026-12-16', ?, ?)").run(
-      ["5k-steps", "10k-steps", "15k-steps", "20k-steps"][i]!,
-      p.id,
-    );
-  }
+  seedDay(db);
   const plans = crowd.wallets.map((_, i) => planFor(SEED, "2026-12-16", i, pools)!);
 
   // Before anyone is due, nothing happens.
@@ -98,4 +90,56 @@ test("the crowd commits when due, then the verifier attests the planned finisher
     calls.map((c) => [c.signer, c.method, c.args]),
     finishers.map((i) => [verifier.publicKey(), "attest", [plans[i]!.poolId, crowd.wallets[i]!.publicKey()]]),
   );
+});
+
+function seedDay(db: Db) {
+  for (const [i, p] of pools.entries()) {
+    db.prepare(
+      `insert into pools (id, name, kind, goal, stake, opens_at, closes_at, settles_at, fee_bps, committed, finished, swept)
+       values (?, 'Steps', 3, ?, '100000000', ?, ?, ?, 1000, 0, 0, 0)`,
+    ).run(p.id, p.goal, p.opensAt, p.closesAt, p.closesAt + 1800);
+    db.prepare("insert into schedule (day, template, pool_id) values ('2026-12-16', ?, ?)").run(
+      ["5k-steps", "10k-steps", "15k-steps", "20k-steps"][i]!,
+      p.id,
+    );
+  }
+}
+
+test("a visitor puts the demo account in a pool, and it finishes an hour later", async () => {
+  const db = openDb(":memory:");
+  const calls: { signer: string; method: string; args: unknown[] }[] = [];
+  let reject: ContractError | null = null;
+  const chain = {
+    invoke: async (signer: Keypair, method: string, ...args: xdr.ScVal[]) => {
+      if (reject) throw reject;
+      calls.push({ signer: signer.publicKey(), method, args: args.map((a) => scValToNative(a)) });
+      return { hash: "tx", value: undefined };
+    },
+  };
+  const market: Market = { asset: "XLM", chain: chain as never, startLedger: 0 };
+  const verifier = Keypair.random();
+  const crowd = new Crowd(db, market, verifier, SEED);
+  setMeta(db, `crowd_ready_${crowd.demo}`, String(CROWD_SIZE));
+  seedDay(db);
+  const noon = WEDNESDAY + 12 * 3600;
+  const code = (p: Promise<unknown>) => p.then(() => null, (err: DemoError) => err.code);
+
+  assert.equal(await code(crowd.joinDemo(1_000_000_002, noon)), "xlm_only");
+  assert.equal(await code(crowd.joinDemo(2, WEDNESDAY - 60)), "not_open");
+  reject = new ContractError(12, "OnePoolADay");
+  assert.equal(await code(crowd.joinDemo(2, noon)), "one_pool_a_day");
+  reject = null;
+
+  assert.deepEqual(await crowd.joinDemo(2, noon), { hash: "tx" });
+  assert.deepEqual(calls, [{ signer: crowd.demo, method: "commit", args: [crowd.demo, 2] }]);
+
+  // The demo account skips its own plan and is attested an hour after it joined, once.
+  db.prepare("insert into entries (pool_id, address, state, committed_at, updated_at) values (2, ?, 'committed', ?, 0)").run(crowd.demo, noon);
+  const demoCalls = () => calls.filter((c) => c.args.includes(crowd.demo));
+  calls.length = 0;
+  await crowd.tick(noon + 1800);
+  assert.deepEqual(demoCalls(), []);
+  await crowd.tick(noon + 3600);
+  await crowd.tick(noon + 3660);
+  assert.deepEqual(demoCalls(), [{ signer: verifier.publicKey(), method: "attest", args: [2, crowd.demo] }]);
 });

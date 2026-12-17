@@ -60,6 +60,6 @@ async function start() {
 }
 void start();
 
-serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd?.demo ?? null, faucet }).fetch, port: cfg.port }, (info) =>
+serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd, faucet }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
 );

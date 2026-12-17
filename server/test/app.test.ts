@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { after, before, mock, test } from "node:test";
 import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { createApp } from "../src/app.js";
+import { type DemoLike, createApp } from "../src/app.js";
 import { EntryState, Kind } from "../src/chain.js";
 import { now, openDb } from "../src/db.js";
 import { FaucetError, type FaucetLike } from "../src/faucet.js";
+import { DemoError } from "../src/crowd.js";
 import type { AppAttestConfig } from "../src/config.js";
 import type { Market } from "../src/markets.js";
 import { makeAssertion, makeAttestation, testRoot } from "./attest-fixture.js";
@@ -18,7 +19,7 @@ after(() => mock.timers.reset());
 
 function setup(
   appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" },
-  { usdc = false, faucet = null as FaucetLike | null } = {},
+  { usdc = false, faucet = null as FaucetLike | null, demo = null as DemoLike | null } = {},
 ) {
   const db = openDb(":memory:");
   const calls: string[] = [];
@@ -50,7 +51,7 @@ function setup(
   };
   const markets: Market[] = [{ asset: "XLM", chain: chain as never, startLedger: 0 }];
   if (usdc) markets.push({ asset: "USDC", chain: usdcChain as never, startLedger: 0 });
-  const app = createApp({ db, markets, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot, faucet });
+  const app = createApp({ db, markets, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot, faucet, demo });
 
   const t = now();
   const closesAt = t + 3600;
@@ -285,6 +286,29 @@ test("a pool lists everyone in it, in the order they joined", async () => {
       ["GC", "kept", null],
     ],
   );
+});
+
+test("visitors can put the demo account in a pool", async () => {
+  const joined: number[] = [];
+  const demo: DemoLike = {
+    demo: Keypair.random().publicKey(),
+    joinDemo: async (poolId) => {
+      if (joined.length > 0) throw new DemoError("one_pool_a_day");
+      joined.push(poolId);
+      return { hash: "tx" };
+    },
+  };
+  assert.equal((await setup().call("POST", "/demo/join", { poolId: 1 })).status, 404);
+  const { call } = setup(undefined, { demo });
+
+  assert.deepEqual(await (await call("GET", "/demo")).json(), { address: demo.demo });
+  assert.equal((await call("POST", "/demo/join", { poolId: "1" })).status, 400);
+  const res = await call("POST", "/demo/join", { poolId: 1 });
+  assert.deepEqual(await res.json(), { hash: "tx" });
+  const again = await call("POST", "/demo/join", { poolId: 1 });
+  assert.equal(again.status, 409);
+  assert.deepEqual(await again.json(), { error: "one_pool_a_day" });
+  assert.deepEqual(joined, [1]);
 });
 
 test("the faucet gives each account each asset once a day", async () => {
