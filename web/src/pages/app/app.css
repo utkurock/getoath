@@ -40,8 +40,32 @@
   margin-right: 14px;
 }
 
+/* The faucet sits at the bottom of the sidebar, over the account it fills. */
+.side .side-faucet {
+  margin: auto 26px 22px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted-dark);
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.side .side-faucet svg {
+  color: var(--signal);
+}
+
+.side .side-faucet:hover,
+.side .side-faucet.active {
+  color: var(--white);
+  border-color: var(--white);
+}
+
 .side .account {
-  margin-top: auto;
   padding: 0 10px;
 }
 
@@ -894,6 +918,14 @@ table.pools tr.you td {
     margin: 0;
     padding: 0;
     text-align: right;
+  }
+  .side .side-faucet {
+    margin: 0 0 0 auto;
+    padding: 8px;
+    font-size: 10px;
+  }
+  .side .side-faucet span {
+    display: none;
   }
   .side .account .mono {
     font-size: 10px;

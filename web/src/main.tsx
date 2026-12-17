@@ -1,7 +1,6 @@
 import { StrictMode, Suspense, lazy, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import { Faucet } from "./pages/Faucet";
 import { Landing } from "./pages/Landing";
 import { Legal } from "./pages/Legal";
 import "./styles.css";
@@ -24,7 +23,7 @@ createRoot(document.getElementById("root")!).render(
       <ScrollReset />
       <Routes>
         <Route path="/" element={<Landing />} />
-        <Route path="/faucet" element={<Faucet />} />
+        <Route path="/faucet" element={<Navigate to="/app/faucet" replace />} />
         <Route path="/legal" element={<Legal />} />
         <Route path="/terms" element={<Legal />} />
         <Route path="/privacy" element={<Legal />} />

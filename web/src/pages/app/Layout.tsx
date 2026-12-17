@@ -19,7 +19,8 @@ export function AppLayout() {
   const { address, balances, demo, disconnect } = useWallet();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const browsing = pathname.startsWith("/app/pools");
+  // Pools and the faucet are open without a wallet.
+  const browsing = pathname.startsWith("/app/pools") || pathname === "/app/faucet";
 
   if (!address && !browsing) return <Connect />;
 
@@ -37,6 +38,12 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <NavLink className="side-faucet mono" to="/app/faucet">
+          <svg width="12" height="15" viewBox="0 0 12 15" aria-hidden>
+            <path d="M6 0C6 0 0 6.6 0 9.6A6 6 0 0 0 12 9.6C12 6.6 6 0 6 0Z" fill="currentColor" />
+          </svg>
+          <span>Faucet</span>
+        </NavLink>
         <div className="account">
           {address ? (
             <>
@@ -109,6 +116,10 @@ function Connect() {
           <p style={{ textAlign: "center", margin: 0 }}>
             <Link className="link" to="/app/pools">
               Browse pools first
+            </Link>
+            {" · "}
+            <Link className="link" to="/app/faucet">
+              Testnet faucet
             </Link>
           </p>
         </div>

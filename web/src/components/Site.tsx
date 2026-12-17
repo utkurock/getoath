@@ -41,7 +41,7 @@ export function SiteNav({ className = "", style }: { className?: string; style?:
           <SectionLink id="proof">Proof</SectionLink>
         </li>
         <li>
-          <Link to="/faucet">Faucet</Link>
+          <Link to="/app/faucet">Faucet</Link>
         </li>
         <li>
           <Link to="/app/demo">Try the demo</Link>
@@ -68,7 +68,7 @@ export function SiteFooter({ className = "" }: { className?: string }) {
       </div>
       <ThemeSwitch />
       <nav className="footer-links mono" aria-label="Footer">
-        <Link to="/faucet">Faucet</Link>
+        <Link to="/app/faucet">Faucet</Link>
         <Link to="/app/demo">Demo</Link>
         <Link to="/legal">Terms &amp; Privacy</Link>
         <a href="https://github.com/utkurock/getoath" target="_blank" rel="noreferrer">

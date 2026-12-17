@@ -1,9 +1,14 @@
 .faucet-body {
   display: grid;
-  gap: 32px;
-  padding-block: 48px 120px;
+  gap: 28px;
 }
 
+.faucet-lead {
+  margin: 0;
+  font-size: 16px;
+}
+
+.faucet-lead,
 .faucet-form,
 .faucet-notes {
   max-width: 820px;

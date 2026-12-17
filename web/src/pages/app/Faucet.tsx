@@ -1,10 +1,10 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
-import { AssetIcon } from "../components/AssetIcon";
-import { SiteFooter, SiteNav } from "../components/Site";
-import { type Asset, api, faucetError } from "../lib/api";
-import { config } from "../lib/config";
-import "./legal.css";
+import { AssetIcon } from "../../components/AssetIcon";
+import { type Asset, api, faucetError } from "../../lib/api";
+import { config } from "../../lib/config";
+import { useWallet } from "../../lib/wallet";
+import { PageHead } from "./shared";
 import "./faucet.css";
 
 const GIFTS: { asset: Asset; amount: string; note: string }[] = [
@@ -12,9 +12,10 @@ const GIFTS: { asset: Asset; amount: string; note: string }[] = [
   { asset: "USDC", amount: "10 USDC", note: "Bought on the testnet DEX. The account needs a USDC trustline." },
 ];
 
-/** Testnet XLM and USDC for any Stellar account, once a day each, inside the site's menu and footer. */
+/** Testnet XLM and USDC for any Stellar account, once a day each. Starts with the connected wallet. */
 export function Faucet() {
-  const [address, setAddress] = useState("");
+  const wallet = useWallet();
+  const [address, setAddress] = useState(wallet.demo ? "" : (wallet.address ?? ""));
   const [busy, setBusy] = useState<Asset | null>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string; hash?: string | null } | null>(null);
 
@@ -33,19 +34,10 @@ export function Faucet() {
   }
 
   return (
-    <div className="legal page-in">
-      <header className="legal-hero dark">
-        <SiteNav />
-        <div className="wrap legal-title">
-          <div className="mono signal">Stellar testnet</div>
-          <h1 className="display">
-            Testnet <span className="signal">faucet</span>
-          </h1>
-          <p>XLM and USDC to try OATH with. Test money only: it has no value and stays on testnet.</p>
-        </div>
-      </header>
-
-      <main className="wrap faucet-body">
+    <>
+      <PageHead title="Faucet" />
+      <div className="faucet-body">
+        <p className="muted faucet-lead">XLM and USDC to try OATH with. Test money only: it has no value and stays on testnet.</p>
         <form className="faucet-form" onSubmit={(e) => drip("XLM", e)}>
           <label className="mono muted" htmlFor="faucet-address">
             Stellar account
@@ -93,19 +85,13 @@ export function Faucet() {
         <ul className="faucet-notes muted">
           <li>Once a day for each account and asset.</li>
           <li>
-            To hold USDC, add it in the <Link className="link" to="/app/wallet">web app's wallet</Link> or the iPhone app first.
+            To hold USDC, add it in your <Link className="link" to="/app/wallet">Wallet</Link> or the iPhone app first.
           </li>
           <li>
             More USDC: <a className="link" href={config.usdc.faucet} target="_blank" rel="noreferrer">Circle's testnet faucet</a>.
           </li>
         </ul>
-      </main>
-
-      <footer className="legal-footer dark">
-        <div className="wrap">
-          <SiteFooter />
-        </div>
-      </footer>
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { WalletProvider, useWallet } from "../../lib/wallet";
+import { Faucet } from "./Faucet";
 import { History } from "./History";
 import { AppLayout } from "./Layout";
 import { LinkPhone } from "./LinkPhone";
@@ -24,6 +25,7 @@ export default function WebApp() {
           <Route path="history/:id" element={<OathDetail />} />
           <Route path="wallet" element={<Wallet />} />
           <Route path="link" element={<LinkPhone />} />
+          <Route path="faucet" element={<Faucet />} />
         </Route>
       </Routes>
     </WalletProvider>
