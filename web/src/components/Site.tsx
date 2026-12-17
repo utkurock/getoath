@@ -68,6 +68,8 @@ export function SiteFooter({ className = "" }: { className?: string }) {
       </div>
       <ThemeSwitch />
       <nav className="footer-links mono" aria-label="Footer">
+        <Link to="/faucet">Faucet</Link>
+        <Link to="/app/demo">Demo</Link>
         <Link to="/legal">Terms &amp; Privacy</Link>
         <a href="https://github.com/utkurock/getoath" target="_blank" rel="noreferrer">
           GitHub
