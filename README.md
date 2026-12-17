@@ -18,7 +18,7 @@ stake back plus an even split of the stakes of everyone who didn't.
   <img src="docs/images/steps.png" alt="Three steps: commit, move, settle" width="100%">
 </p>
 
-1. **Commit.** Pick one of today's pools. Committing locks its stake in the pool contract until the day ends.
+1. **Commit.** Pick one of today's pools: one a day. Committing locks its stake in the pool contract until the day ends.
 2. **Move.** Walk or run before 23:59 UTC. The iPhone app reads the steps from Apple Health and submits a
    signed summary; the API checks it and attests the finish on-chain.
 3. **Settle.** Once the proof window closes, finishers are paid their stake plus
@@ -27,6 +27,8 @@ stake back plus an even split of the stakes of everyone who didn't.
 ### Today's pools
 
 A keeper opens four pools in each currency every day at 00:00 UTC. Each closes at 23:59 UTC.
+An account can be in one pool a day: the contract refuses a second commit for the same UTC day, and the apps
+hold the line between the XLM and USDC contracts.
 
 | Pool      | Goal         | Stake in XLM | Stake in USDC |
 | --------- | ------------ | ------------ | ------------- |
@@ -92,6 +94,18 @@ API, run in process with `APP_ATTEST=optional` as for the simulator: Ada's 60 st
 20,000 steps in half a minute are turned down by the cadence check. When the pool settles, the keeper pays Ada
 19 XLM (the 10 Ada staked plus Bo's, less the 10% fee) and sweeps 1 XLM to the treasury. Every step prints its transaction.
 
+## Sample account and the testnet crowd
+
+[getoath.run/demo](https://getoath.run/demo) shows a sample account without a wallet or an iPhone: its pools,
+stakes, payouts and Stellar activity, and each day's walk with a map, pace and splits, the way a running app shows it.
+
+The account is one of 80 testnet house wallets the API runs (`server/src/crowd.ts`) so the pools are never empty.
+Each joins one XLM pool a day at a random hour, smaller goals more often. On each day between 70% and 95% of them
+finish; the verifier attests those finishes without a phone, which only these wallets get. Their pools, stakes
+and payouts are real testnet transactions. Their walks, maps and step counts are simulated, because a real user's
+route never leaves their phone: they come from a set of OpenStreetMap walking loops around Istanbul. The crowd runs
+when `CROWD_SEED` is set; its keys are derived from it, so none is stored.
+
 ## On testnet
 
 | Pools | Contract |
@@ -155,6 +169,8 @@ stellar contract build --manifest-path contracts/Cargo.toml
 cd server && npm install && npm run deploy
 # Optional: the USDC pools, with the same keys
 npm run deploy -- --usdc
+# Put a new contract build under the live XLM and USDC contracts
+npm run upgrade
 
 # API, indexer and keeper
 npm run dev
@@ -187,7 +203,8 @@ serverless functions. Build the site with `VITE_API_URL=https://api.getoath.run`
 - **Settings → Source:** Root Directory `/server`, config file `/server/railway.json`.
 - **Volume:** mount one at `/data` and set `DB_PATH=/data/oath.db`.
 - **Variables:** the keys from `server/.env.example`; Railway provides `PORT`. Set `USDC_POOL_CONTRACT_ID` and
-  `USDC_POOL_START_LEDGER` for the USDC pools; without them the API runs the XLM pools only.
+  `USDC_POOL_START_LEDGER` for the USDC pools; without them the API runs the XLM pools only. Set `CROWD_SEED`
+  to run the testnet crowd and the sample account.
 - **Networking:** add the custom domain `api.getoath.run` and point its CNAME at the target Railway gives.
 
 ### App Attest
