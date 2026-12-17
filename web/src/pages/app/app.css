@@ -398,6 +398,40 @@ table.pools .name {
   right: 14px;
 }
 
+.mini-pool .goal {
+  font-size: 38px;
+}
+
+.mini-pool .stake {
+  font-size: 30px;
+}
+
+.mini-pool .stake small {
+  font-size: 16px;
+}
+
+/* XLM and USDC pools, each under its own heading. */
+.asset-group + .asset-group {
+  margin-top: 28px;
+}
+
+.asset-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.asset-head h2 {
+  font-size: 28px;
+  margin: 0;
+}
+
+.asset-head .mono {
+  font-size: 11px;
+}
+
 .pool-card .stake {
   display: inline-flex;
   align-items: center;
@@ -408,7 +442,12 @@ table.pools .name {
   margin-top: auto;
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mini-pool .foot .mono {
+  font-size: 10px;
 }
 
 .featured {
@@ -901,8 +940,11 @@ table.pools .name {
     height: auto;
     min-height: 104px;
   }
-  .mini-pool .display:first-child {
-    font-size: 32px !important;
+  .mini-pool .goal {
+    font-size: 32px;
+  }
+  .mini-pool .stake {
+    font-size: 24px;
   }
   .table-panel header {
     flex-direction: column;

@@ -9,7 +9,7 @@ import { ago, clock, goalBadge, km, money, moneyShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { useCountUp, useInView } from "../../lib/motion";
 import { useWallet } from "../../lib/wallet";
-import { PageHead, dayLabel, openPools, progressOf, useAccount, useLive, usePools } from "./shared";
+import { AssetHead, PageHead, byAsset, dayLabel, openPools, progressOf, useAccount, useLive, usePools } from "./shared";
 import { walkOf } from "./walks";
 
 const WalkCard = lazy(() => import("./WalkCard"));
@@ -283,36 +283,37 @@ function FeaturedPool({ pool, now }: { pool: Pool; now: number }) {
   );
 }
 
-/** Other open pools, one card each, with what all of them hold. */
+/** Other open pools, one card each, in a group per asset. */
 function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
-  const entrants = pools.reduce((n, p) => n + p.committed, 0);
-  const pots = (["XLM", "USDC"] as const)
-    .filter((asset) => pools.some((p) => p.asset === asset))
-    .map((asset) => `${moneyShort(pools.filter((p) => p.asset === asset).reduce((sum, p) => sum + BigInt(p.pot), 0n))} ${asset}`);
   return (
-    <section style={{ marginTop: 28 }}>
-      <div className="mono muted" style={{ marginBottom: 10 }}>
-        Up next · {pools.length} pools · {entrants} in · {pots.join(" + ")} in pots
+    <section style={{ marginTop: 28 }} aria-label="Up next">
+      <div className="mono muted" style={{ marginBottom: 14 }}>
+        Up next
       </div>
-      <div className="up-next">
-        {pools.map((pool) => (
-          <Link className="mini-pool" key={pool.id} to={`/app/pools/${pool.id}`}>
-            <AssetIcon className="asset-icon" asset={pool.asset} size={36} />
-            <span className="display" style={{ fontSize: 38 }}>
-              {goalBadge(pool.kind, pool.goal)}
-            </span>
-            <span className="display" style={{ fontSize: 18 }}>
-              {pool.name.replace(/^\d+K\s*/i, "")}
-            </span>
-            <span className="foot mono">
-              <span>
-                {moneyShort(pool.stake)} {pool.asset}
-              </span>
-              {dayLabel(pool.closesAt, now) !== "Today" && <span className="muted">Tmrw</span>}
-            </span>
-          </Link>
-        ))}
-      </div>
+      {byAsset(pools).map(({ asset, pools: group }) => (
+        <div key={asset} className="asset-group">
+          <AssetHead asset={asset} pools={group} />
+          <div className="up-next">
+            {group.map((pool) => (
+              <Link className="mini-pool" key={pool.id} to={`/app/pools/${pool.id}`}>
+                <AssetIcon className="asset-icon" asset={pool.asset} size={30} />
+                <span className="display goal">{goalBadge(pool.kind, pool.goal)}</span>
+                <span className="display" style={{ fontSize: 18 }}>
+                  {pool.name.replace(/^\d+K\s*/i, "")}
+                </span>
+                <span className="foot">
+                  <span className="display stake">
+                    {moneyShort(pool.stake)} <small>{pool.asset}</small>
+                  </span>
+                  <span className="mono muted">
+                    {dayLabel(pool.closesAt, now) !== "Today" ? "Tmrw" : `${pool.committed} in`}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

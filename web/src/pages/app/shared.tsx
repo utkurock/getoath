@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { AssetIcon } from "../../components/AssetIcon";
-import { type Entry, type Live, type Pool, api } from "../../lib/api";
+import { type Asset, type Entry, type Live, type Pool, api } from "../../lib/api";
 import { goalBadge, goalText, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
@@ -87,6 +87,28 @@ export function PoolCard({ pool, entry, live }: { pool: Pool; entry?: Entry; liv
         )}
       </div>
     </Link>
+  );
+}
+
+/** Pools split by what they stake, XLM first, each from the smallest goal up. */
+export function byAsset(pools: Pool[]): { asset: Asset; pools: Pool[] }[] {
+  return (["XLM", "USDC"] as const)
+    .map((asset) => ({ asset, pools: pools.filter((p) => p.asset === asset).sort((a, b) => a.closesAt - b.closesAt || a.goal - b.goal) }))
+    .filter((group) => group.pools.length > 0);
+}
+
+/** A group's heading: the asset's mark and name, and what its pools hold. */
+export function AssetHead({ asset, pools }: { asset: Asset; pools: Pool[] }) {
+  const entrants = pools.reduce((n, p) => n + p.committed, 0);
+  const pot = pools.reduce((sum, p) => sum + BigInt(p.pot), 0n);
+  return (
+    <div className="asset-head">
+      <AssetIcon asset={asset} size={26} />
+      <h2 className="display">{asset} pools</h2>
+      <span className="mono muted">
+        {pools.length} pools · {entrants} in · {moneyShort(pot)} {asset} in pots
+      </span>
+    </div>
   );
 }
 
