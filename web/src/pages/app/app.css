@@ -415,7 +415,7 @@ table.pools .name {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .oath-detail-grid > :only-child {
@@ -423,9 +423,18 @@ table.pools .name {
   max-width: 620px;
 }
 
+/* As tall as the walk beside it: the totals at the top, the money lines filling the rest. */
 .oath-summary {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+}
+
+.oath-summary .kv {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .oath-stats {
