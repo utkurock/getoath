@@ -188,6 +188,10 @@ struct PoolDetailView: View {
             } else if pool.status != .open {
                 Text("CLOSED").font(.display(26)).frame(maxWidth: .infinity, minHeight: 64)
                     .background(Color.paper2, in: Slant(inset: 16))
+            } else if let other = model.otherPoolSameDay(as: pool) {
+                Text("IN \(other.name.uppercased()) · \(other.asset.rawValue) TODAY").font(.display(22))
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(Color.paper2, in: Slant(inset: 16))
             } else if !model.linked {
                 Text("LINK THIS PHONE FIRST").font(.display(22)).frame(maxWidth: .infinity, minHeight: 64)
                     .background(Color.paper2, in: Slant(inset: 16))
@@ -197,7 +201,9 @@ struct PoolDetailView: View {
                     .disabled(busy || !enough)
                     .opacity(enough ? 1 : 0.4)
             }
-            Mono(!enough && !model.isIn(pool) && pool.status == .open && model.linked
+            Mono(model.otherPoolSameDay(as: pool) != nil && !model.isIn(pool)
+                 ? "One pool a day"
+                 : !enough && !model.isIn(pool) && pool.status == .open && model.linked
                  ? (model.balances != nil && model.balances?.of(pool.asset) == nil
                     ? "Add USDC in Wallet first"
                     : "Not enough \(pool.asset.rawValue)")

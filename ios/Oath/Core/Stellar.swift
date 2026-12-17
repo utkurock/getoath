@@ -123,12 +123,13 @@ enum Stellar {
             self.asset = asset
         }
 
-        /// #4–#6 come from the pool contract; #10 and #13 from the token contract moving the stake.
+        /// #4–#6 and #12 come from the pool contract; #10 and #13 from the token contract moving the stake.
         var errorDescription: String? {
             let text = String(describing: underlying)
             if text.contains("#4") { return "Link this phone before entering a pool." }
             if text.contains("#5") { return "This pool is not open for commits." }
             if text.contains("#6") { return "You are already in this pool." }
+            if text.contains("#12") { return "You are already in a pool today. One pool a day." }
             if text.contains("#13") || text.localizedCaseInsensitiveContains("trustline") { return "Add \(asset.rawValue) to your wallet first." }
             if text.contains("#10") || text.localizedCaseInsensitiveContains("balance") { return "Not enough \(asset.rawValue) for this stake." }
             return "The commit failed. Try again."

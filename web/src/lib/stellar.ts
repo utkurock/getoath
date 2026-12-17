@@ -12,6 +12,7 @@ function friendly(message: string, pool: Pool): string {
   if (code === 4) return "Link your iPhone before entering a pool.";
   if (code === 5) return "This pool is not open for commits.";
   if (code === 6) return "You are already in this pool.";
+  if (code === 12) return "You are already in a pool today. One pool a day.";
   if (code === 13 || /trustline/i.test(message)) return `Add ${pool.asset} to your wallet first.`;
   if (code === 10 || /balance|underfunded|insufficient/i.test(message)) return `Not enough ${pool.asset} for this stake.`;
   return "The transaction failed. Try again.";

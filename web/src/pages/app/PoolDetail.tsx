@@ -24,6 +24,9 @@ export function PoolDetail() {
   if (!p) return <p className="mono muted">Loading pool…</p>;
 
   const entry = account.data?.entries.find((e) => e.poolId === p.id);
+  // One pool a day, across XLM and USDC: the contract enforces it within each asset.
+  const day = (t: number) => Math.floor(t / 86_400);
+  const other = account.data?.entries.find((e) => e.poolId !== p.id && day(e.pool.closesAt) === day(p.closesAt));
   const linked = account.data?.linked ?? false;
   // Every commit also pays a network fee in XLM: keep one XLM back for it.
   const balance = balances === null ? null : p.asset === "XLM" ? balances.XLM : balances.USDC;
@@ -64,6 +67,16 @@ export function PoolDetail() {
     );
   } else if (!open) {
     action = <p className="notice">{p.status === "upcoming" ? "Not open yet." : "Closed."}</p>;
+  } else if (other) {
+    action = (
+      <p className="notice">
+        You're already in{" "}
+        <Link className="link" to={`/app/pools/${other.poolId}`}>
+          {other.pool.name} · {other.pool.asset}
+        </Link>{" "}
+        that day. One pool a day.
+      </p>
+    );
   } else if (!address) {
     action = (
       <Link className="btn block" to="/app">

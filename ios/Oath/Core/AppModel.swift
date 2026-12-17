@@ -83,6 +83,13 @@ final class AppModel {
 
     func isIn(_ pool: Pool) -> Bool { entry(for: pool) != nil || pendingCommits.contains(pool.id) }
 
+    /// The other pool this account is in on the pool's UTC day. One pool a day, across XLM and USDC.
+    func otherPoolSameDay(as pool: Pool) -> Pool? {
+        let day = { (p: Pool) in p.closesAt / 86_400 }
+        let joined = entries.map(\.pool) + pools.filter { pendingCommits.contains($0.id) }
+        return joined.first { $0.id != pool.id && day($0) == day(pool) }
+    }
+
     /// The freshest copy of a pool.
     func current(_ pool: Pool) -> Pool { pools.first { $0.id == pool.id } ?? pool }
 
