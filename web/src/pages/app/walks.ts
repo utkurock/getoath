@@ -1,4 +1,5 @@
 import type { Entry, Live } from "../../lib/api";
+import { seeded } from "../../lib/demo";
 import library from "./routes.json";
 
 /**
@@ -30,23 +31,10 @@ const HOUR = 3_600;
 /** Istanbul is UTC+3 all year. */
 const LOCAL = 3 * HOUR;
 
-/** mulberry32, seeded with a FNV-1a hash of the key. */
-function random(key: string): () => number {
-  let h = 2166136261;
-  for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  let a = h >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** The day's walk, or null while the day is still young and nothing is recorded yet. */
 export function walkOf(entry: Entry, now: number): Walk | null {
   const { pool } = entry;
-  const r = random(`oath-demo:${pool.id}`);
+  const r = seeded(`oath-demo:${pool.id}`);
   const between = (lo: number, hi: number) => lo + r() * (hi - lo);
 
   const kept = entry.state !== "committed";

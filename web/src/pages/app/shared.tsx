@@ -4,6 +4,7 @@ import { AssetIcon } from "../../components/AssetIcon";
 import { type Asset, type Entry, type Live, type Pool, api } from "../../lib/api";
 import { goalBadge, goalText, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
+import { demoHistory } from "../../lib/demo";
 import { useWallet } from "../../lib/wallet";
 import { simulatedLive } from "./walks";
 
@@ -11,9 +12,12 @@ export function usePools() {
   return usePoll(() => api.pools().then((r) => r.pools), 15_000, []);
 }
 
+/** The account's oaths; the demo account's start with its simulated first two weeks. */
 export function useAccount() {
-  const { address } = useWallet();
-  return usePoll(address ? () => api.account(address) : null, 15_000, [address]);
+  const { address, demo } = useWallet();
+  const polled = usePoll(address ? () => api.account(address) : null, 15_000, [address]);
+  if (!demo || !polled.data) return polled;
+  return { ...polled, data: { ...polled.data, entries: [...polled.data.entries, ...demoHistory(polled.data.address)] } };
 }
 
 /** The linked phone's live progress; the demo account's is simulated from its walks. */

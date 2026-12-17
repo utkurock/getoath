@@ -48,9 +48,13 @@ export default function WalkCard({ entry, now }: { entry: Entry; now: number }) 
       )}
 
       <footer className="mono">
-        <Link className="link" to={`/app/pools/${pool.id}`}>
-          {pool.name}
-        </Link>
+        {entry.simulated ? (
+          <span>{pool.name} · simulated</span>
+        ) : (
+          <Link className="link" to={`/app/pools/${pool.id}`}>
+            {pool.name}
+          </Link>
+        )}
         <span>
           Stake {moneyShort(pool.stake)} {pool.asset}
         </span>

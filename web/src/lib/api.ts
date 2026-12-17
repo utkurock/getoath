@@ -32,6 +32,8 @@ export interface Entry {
   committedAt: number | null;
   result: "pending" | "kept" | "burned";
   pool: Pool;
+  /** The demo account's simulated history (lib/demo.ts); never from the API. */
+  simulated?: true;
 }
 
 export interface Account {

@@ -58,8 +58,9 @@ export function AppLayout() {
         {demo && (
           <p className="notice demo-banner">
             <span>
-              <b>Demo account.</b> One of 80 testnet wallets that keep the pools busy. Its pools, stakes and payouts are
-              real testnet transactions; its walks and steps are simulated.
+              <b>Demo account.</b> One of 80 testnet wallets that keep the pools busy. From 17 December its pools, stakes
+              and payouts are real testnet transactions. The two weeks before, and every walk and step count, are
+              simulated, and its balance includes them.
             </span>
             <button className="link" onClick={() => (disconnect(), navigate("/app"))}>
               Exit demo

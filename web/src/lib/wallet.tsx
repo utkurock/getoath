@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
+import { demoHistory, demoNet } from "./demo";
 import { type Balances, balances as loadBalances, connectWallet, disconnectWallet } from "./stellar";
 
 interface WalletState {
@@ -47,8 +48,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const refreshBalance = useCallback(async () => {
     if (!address) return setBalances(null);
-    setBalances(await loadBalances(address).catch(() => null));
-  }, [address]);
+    const next = await loadBalances(address).catch(() => null);
+    // The demo account's balance carries what its simulated first two weeks won and lost.
+    if (next && demo) next.XLM = String(BigInt(next.XLM) + demoNet(demoHistory(address)));
+    setBalances(next);
+  }, [address, demo]);
 
   useEffect(() => {
     void refreshBalance();

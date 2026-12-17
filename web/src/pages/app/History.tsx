@@ -31,13 +31,13 @@ export function History() {
         <section aria-label="Walks" style={{ maxWidth: 760, marginBottom: 32 }}>
           <div className="activity-head">
             <h2 className="display">Walks</h2>
-            <span className="mono muted">Simulated · last 10</span>
+            <span className="mono muted">Simulated routes · last 20</span>
           </div>
           <Suspense fallback={<p className="mono muted">Loading maps…</p>}>
             <div className="walk-feed">
               {entries
                 .filter((e) => walkOf(e, now))
-                .slice(0, 10)
+                .slice(0, 20)
                 .map((e) => (
                   <WalkCard key={e.poolId} entry={e} now={now} />
                 ))}
@@ -74,11 +74,18 @@ export function History() {
               {entries.map((e) => (
                 <tr key={e.poolId}>
                   <td className="name">
-                    <Link to={`/app/pools/${e.poolId}`} style={{ textDecoration: "none" }}>
-                      {e.pool.name}
-                    </Link>
+                    {e.simulated ? (
+                      e.pool.name
+                    ) : (
+                      <Link to={`/app/pools/${e.poolId}`} style={{ textDecoration: "none" }}>
+                        {e.pool.name}
+                      </Link>
+                    )}
                   </td>
-                  <td>{new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}</td>
+                  <td>
+                    {new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}
+                    {e.simulated && <span className="mono muted"> · sim</span>}
+                  </td>
                   <td className="num hide-sm">
                     {moneyShort(e.pool.stake)} {e.pool.asset}
                   </td>
