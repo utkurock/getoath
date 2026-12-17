@@ -30,6 +30,8 @@ export interface AppDeps {
   appAttest: AppAttestConfig;
   /** Overrides Apple's root certificate in tests. */
   attestRoot?: string;
+  /** The testnet crowd's sample account, shown on the web app's demo page. */
+  demo?: string | null;
 }
 
 interface DeviceRow {
@@ -60,7 +62,7 @@ async function readJson(c: Context): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
-export function createApp({ db, markets, verifier, webOrigins, appAttest, attestRoot }: AppDeps) {
+export function createApp({ db, markets, verifier, webOrigins, appAttest, attestRoot, demo = null }: AppDeps) {
   const app = new Hono();
 
   app.use("*", cors({ origin: webOrigins, allowMethods: ["GET", "POST"], allowHeaders: ["Content-Type", "Authorization"] }));
@@ -171,6 +173,7 @@ export function createApp({ db, markets, verifier, webOrigins, appAttest, attest
   // The API has no page of its own: the root names it and points to the site.
   app.get("/", (c) => c.json({ name: "OATH API", site: "https://getoath.run", health: "/health", pools: "/pools" }));
   app.get("/health", (c) => c.json({ ok: true }));
+  app.get("/demo", (c) => (demo ? c.json({ address: demo }) : fail(404, "no_demo")));
 
   // ---- pools ---------------------------------------------------------------
 

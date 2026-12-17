@@ -19,6 +19,8 @@ export interface Config {
   adminSecret: string;
   verifierSecret: string;
   appAttest: AppAttestConfig;
+  /** Secret the testnet crowd's wallets are derived from; no crowd when unset. */
+  crowdSeed: string | null;
 }
 
 export interface AppAttestConfig {
@@ -57,5 +59,6 @@ export function loadConfig(): Config {
     adminSecret: required("ADMIN_SECRET"),
     verifierSecret: required("VERIFIER_SECRET"),
     appAttest: appAttestConfig(),
+    crowdSeed: process.env.CROWD_SEED || null,
   };
 }

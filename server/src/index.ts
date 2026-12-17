@@ -3,6 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { createApp } from "./app.js";
 import { Chain } from "./chain.js";
 import { loadConfig } from "./config.js";
+import { Crowd } from "./crowd.js";
 import { openDb } from "./db.js";
 import { catchUp, syncEvents } from "./indexer.js";
 import { ensurePools, linkMarket, pruneExpired, settlePools } from "./keeper.js";
@@ -15,6 +16,7 @@ const verifier = Keypair.fromSecret(cfg.verifierSecret);
 const chain = (contractId: string) => new Chain(cfg.rpcUrl, cfg.networkPassphrase, contractId, verifier.publicKey());
 const markets: Market[] = [{ asset: "XLM", chain: chain(cfg.contractId), startLedger: cfg.startLedger }];
 if (cfg.usdc) markets.push({ asset: "USDC", chain: chain(cfg.usdc.contractId), startLedger: cfg.usdc.startLedger });
+const crowd = cfg.crowdSeed ? new Crowd(db, markets[0]!, verifier, cfg.crowdSeed) : null;
 
 /** Runs `task` every `ms`, never overlapping with itself. */
 function every(name: string, ms: number, task: () => Promise<void>) {
@@ -52,9 +54,10 @@ async function start() {
     await settlePools(db, markets, verifier);
     pruneExpired(db);
   });
+  if (crowd) every("crowd", 60_000, () => crowd.tick());
 }
 void start();
 
-serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest }).fetch, port: cfg.port }, (info) =>
+serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd?.demo ?? null }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
 );
