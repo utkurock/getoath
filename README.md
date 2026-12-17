@@ -113,6 +113,13 @@ and payouts are real testnet transactions. Their walks, maps and step counts are
 route never leaves their phone: they come from a set of OpenStreetMap walking loops around Istanbul. The crowd and the
 demo account run when `CROWD_SEED` is set; their keys are derived from it, so none is stored.
 
+## Testnet faucet
+
+[getoath.run/faucet](https://getoath.run/faucet), and the web app's Wallet page, give any Stellar testnet account
+100 XLM (10,000 from friendbot for a new account) and 10 USDC, once a day each (`server/src/faucet.ts`). The USDC is
+bought for the account on the testnet DEX with the faucet's XLM, so the account needs a USDC trustline first; the
+faucet tops itself up from friendbot. It runs when `CROWD_SEED` is set, with a key derived from it.
+
 ## On testnet
 
 | Pools | Contract |

@@ -13,6 +13,7 @@ Notes for coding agents working in this repository. Read [README.md](README.md) 
 | `server/src/markets.ts`    | One market per asset (XLM, USDC): its contract and its range of pool ids   |
 | `server/src/keeper.ts`     | Opens the daily pools in each market, settles closed ones                  |
 | `server/src/crowd.ts`      | Testnet crowd: 80 house wallets that join and finish XLM pools             |
+| `server/src/faucet.ts`     | Testnet faucet: XLM, and USDC bought on the DEX, once a day per account    |
 | `server/src/indexer.ts`    | Follows contract events into SQLite                                        |
 | `server/scripts/`          | `deploy.ts`, `upgrade.ts` (live contracts), `demo.ts` (cycle without a phone) |
 | `web/src/`                 | Landing page and web app, with a read-only demo account (Vite, React, MapLibre) |
