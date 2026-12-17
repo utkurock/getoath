@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Topo } from "../../components/Topo";
-import { api } from "../../lib/api";
+import { api, demoJoinError } from "../../lib/api";
 import { config } from "../../lib/config";
 import { clock, goalBadge, goalText, money, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
@@ -40,10 +40,11 @@ export function PoolDetail() {
     setBusy(true);
     setError(null);
     try {
-      setTxHash(await commitToPool(address, p));
+      // The demo account's key stays on the server, which signs its commit.
+      setTxHash(demo ? (await api.demoJoin(p.id)).hash : await commitToPool(address, p));
       await Promise.all([refreshBalance(), pool.reload(), account.reload()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The transaction failed.");
+      setError(demo ? demoJoinError(err) : err instanceof Error ? err.message : "The transaction failed.");
     } finally {
       setBusy(false);
     }
@@ -67,8 +68,6 @@ export function PoolDetail() {
     );
   } else if (!open) {
     action = <p className="notice">{p.status === "upcoming" ? "Not open yet." : "Closed."}</p>;
-  } else if (demo) {
-    action = <p className="notice">The demo account only watches. Connect your own wallet to commit.</p>;
   } else if (other) {
     action = (
       <p className="notice">
@@ -78,6 +77,19 @@ export function PoolDetail() {
         </Link>{" "}
         that day. One pool a day.
       </p>
+    );
+  } else if (demo && p.asset !== "XLM") {
+    action = <p className="notice">The demo account plays the XLM pools. Connect your own wallet for USDC.</p>;
+  } else if (demo) {
+    action = (
+      <>
+        <button className="btn block" onClick={onCommit} disabled={busy}>
+          {busy ? "Committing…" : `Commit ${moneyShort(p.stake)} ${p.asset}`}
+        </button>
+        <p className="mono muted" style={{ textAlign: "center", fontSize: 10, margin: "10px 0 0" }}>
+          Signed for the demo account · its simulated phone finishes an hour later
+        </p>
+      </>
     );
   } else if (!address) {
     action = (
@@ -167,7 +179,9 @@ export function PoolDetail() {
           </div>
         </div>
 
-        <p className="mono muted">Verified by your iPhone · fee {p.feeBps / 100}%</p>
+        <p className="mono muted">
+          Verified by {demo ? "a simulated iPhone" : "your iPhone"} · fee {p.feeBps / 100}%
+        </p>
         <div className="commit-bar">
           {action}
           {error && (

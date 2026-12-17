@@ -8,7 +8,7 @@ interface WalletState {
   /** XLM and USDC, or null before the account is funded. */
   balances: Balances | null;
   session: string | null;
-  /** Signed in as the testnet demo account: everything to see, nothing to sign. */
+  /** Signed in as the testnet demo account: nothing to sign; the API commits it for visitors. */
   demo: boolean;
   /** Connects the wallet picked from listWallets(). */
   connect: (walletId: string) => Promise<void>;

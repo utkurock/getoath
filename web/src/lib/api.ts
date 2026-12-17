@@ -83,6 +83,8 @@ export const api = {
     request<{ asset: Asset; amount: string; hash: string | null }>("/faucet", { method: "POST", body: JSON.stringify({ address, asset }) }),
   /** The testnet crowd's demo account. */
   demo: () => request<{ address: string }>("/demo"),
+  /** Puts the demo account in an open XLM pool; the house signs for it. */
+  demoJoin: (poolId: number) => request<{ hash: string }>("/demo/join", { method: "POST", body: JSON.stringify({ poolId }) }),
   account: (address: string) => request<Account>(`/accounts/${address}`),
   live: (address: string, token: string) => request<Live>(`/accounts/${address}/live`, { token }),
   createPairing: (address: string) =>
@@ -93,6 +95,14 @@ export const api = {
   pairing: (id: string, secret: string) =>
     request<{ status: "waiting" | "linked" | "expired"; session?: string | null }>(`/pairings/${id}`, { token: secret }),
 };
+
+/** What a failed demo commit means, in words. */
+export function demoJoinError(err: unknown): string {
+  const code = err instanceof ApiError ? err.code : null;
+  if (code === "one_pool_a_day" || code === "already_in") return "The demo account is already in a pool today. One pool a day.";
+  if (code === "not_open") return "This pool is not open.";
+  return "The demo account could not join. Try again later.";
+}
 
 /** What a faucet request that failed means, in words. */
 export function faucetError(err: unknown, asset: Asset): string {
