@@ -5,6 +5,7 @@ import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { createApp } from "../src/app.js";
 import { EntryState, Kind } from "../src/chain.js";
 import { now, openDb } from "../src/db.js";
+import { FaucetError, type FaucetLike } from "../src/faucet.js";
 import type { AppAttestConfig } from "../src/config.js";
 import type { Market } from "../src/markets.js";
 import { makeAssertion, makeAttestation, testRoot } from "./attest-fixture.js";
@@ -17,7 +18,7 @@ after(() => mock.timers.reset());
 
 function setup(
   appAttest: AppAttestConfig = { mode: "optional", appId: null, environment: "development" },
-  { usdc = false } = {},
+  { usdc = false, faucet = null as FaucetLike | null } = {},
 ) {
   const db = openDb(":memory:");
   const calls: string[] = [];
@@ -49,7 +50,7 @@ function setup(
   };
   const markets: Market[] = [{ asset: "XLM", chain: chain as never, startLedger: 0 }];
   if (usdc) markets.push({ asset: "USDC", chain: usdcChain as never, startLedger: 0 });
-  const app = createApp({ db, markets, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot });
+  const app = createApp({ db, markets, verifier: Keypair.random(), webOrigins: [], appAttest, attestRoot: testRoot, faucet });
 
   const t = now();
   const closesAt = t + 3600;
@@ -284,6 +285,33 @@ test("a pool lists everyone in it, in the order they joined", async () => {
       ["GC", "kept", null],
     ],
   );
+});
+
+test("the faucet gives each account each asset once a day", async () => {
+  const given: string[] = [];
+  const faucet: FaucetLike = {
+    give: async (address, asset) => {
+      if (asset === "USDC" && given.length === 0) throw new FaucetError("no_trustline");
+      given.push(`${asset} ${address}`);
+      return { asset, amount: asset === "XLM" ? "100" : "10", hash: "tx" };
+    },
+  };
+  const { call, account } = setup(undefined, { faucet });
+  const address = account.publicKey();
+
+  assert.equal((await call("POST", "/faucet", { address: "nope", asset: "XLM" })).status, 400);
+  assert.equal((await call("POST", "/faucet", { address, asset: "BTC" })).status, 400);
+  // No USDC trustline: nothing is given and nothing is booked, so it can be tried again.
+  const untrusted = await call("POST", "/faucet", { address, asset: "USDC" });
+  assert.equal(untrusted.status, 409);
+  assert.equal(((await untrusted.json()) as { error: string }).error, "no_trustline");
+
+  assert.equal((await call("POST", "/faucet", { address, asset: "XLM" })).status, 200);
+  assert.equal((await call("POST", "/faucet", { address, asset: "XLM" })).status, 429);
+  assert.equal((await call("POST", "/faucet", { address, asset: "USDC" })).status, 200);
+  assert.deepEqual(given, [`XLM ${address}`, `USDC ${address}`]);
+
+  assert.equal((await setup().call("POST", "/faucet", { address, asset: "XLM" })).status, 404);
 });
 
 test("the root names the API instead of a 404", async () => {

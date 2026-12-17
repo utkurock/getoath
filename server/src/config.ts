@@ -11,6 +11,7 @@ export interface Config {
   webOrigins: string[];
   dbPath: string;
   rpcUrl: string;
+  horizonUrl: string;
   networkPassphrase: string;
   contractId: string;
   startLedger: number;
@@ -19,7 +20,7 @@ export interface Config {
   adminSecret: string;
   verifierSecret: string;
   appAttest: AppAttestConfig;
-  /** Secret the testnet crowd's wallets are derived from; no crowd when unset. */
+  /** Secret the testnet crowd's wallets and the faucet's key are derived from; neither runs when unset. */
   crowdSeed: string | null;
 }
 
@@ -50,6 +51,7 @@ export function loadConfig(): Config {
     webOrigins: (process.env.WEB_ORIGINS ?? "https://getoath.run").split(",").map((s) => s.trim()).filter(Boolean),
     dbPath: process.env.DB_PATH ?? "./oath.db",
     rpcUrl: process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org",
+    horizonUrl: process.env.STELLAR_HORIZON_URL ?? "https://horizon-testnet.stellar.org",
     networkPassphrase: process.env.STELLAR_NETWORK_PASSPHRASE ?? "Test SDF Network ; September 2015",
     contractId: required("POOL_CONTRACT_ID"),
     startLedger: Number(required("POOL_START_LEDGER")),

@@ -4,6 +4,7 @@ import { createApp } from "./app.js";
 import { Chain } from "./chain.js";
 import { loadConfig } from "./config.js";
 import { Crowd } from "./crowd.js";
+import { Faucet } from "./faucet.js";
 import { openDb } from "./db.js";
 import { catchUp, syncEvents } from "./indexer.js";
 import { ensurePools, linkMarket, pruneExpired, settlePools } from "./keeper.js";
@@ -17,6 +18,7 @@ const chain = (contractId: string) => new Chain(cfg.rpcUrl, cfg.networkPassphras
 const markets: Market[] = [{ asset: "XLM", chain: chain(cfg.contractId), startLedger: cfg.startLedger }];
 if (cfg.usdc) markets.push({ asset: "USDC", chain: chain(cfg.usdc.contractId), startLedger: cfg.usdc.startLedger });
 const crowd = cfg.crowdSeed ? new Crowd(db, markets[0]!, verifier, cfg.crowdSeed) : null;
+const faucet = cfg.crowdSeed ? new Faucet(cfg.rpcUrl, cfg.horizonUrl, cfg.networkPassphrase, cfg.crowdSeed) : null;
 
 /** Runs `task` every `ms`, never overlapping with itself. */
 function every(name: string, ms: number, task: () => Promise<void>) {
@@ -58,6 +60,6 @@ async function start() {
 }
 void start();
 
-serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd?.demo ?? null }).fetch, port: cfg.port }, (info) =>
+serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd?.demo ?? null, faucet }).fetch, port: cfg.port }, (info) =>
   console.log(`oath api on :${info.port}`),
 );

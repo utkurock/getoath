@@ -16,6 +16,7 @@ import {
   verifyDevice,
 } from "./crypto.js";
 import { type Db, now } from "./db.js";
+import { type FaucetAsset, FaucetError, type FaucetLike } from "./faucet.js";
 import { TEMPLATES } from "./keeper.js";
 import { type Market, locate } from "./markets.js";
 import { checkProof, parseProof } from "./proof.js";
@@ -32,6 +33,8 @@ export interface AppDeps {
   attestRoot?: string;
   /** The testnet crowd's sample account, shown on the web app's demo page. */
   demo?: string | null;
+  /** Testnet XLM and USDC for visitors; no faucet when unset. */
+  faucet?: FaucetLike | null;
 }
 
 interface DeviceRow {
@@ -48,7 +51,7 @@ const PAIRING_TTL = 120;
 const CHALLENGE_TTL = 300;
 const SESSION_TTL = 30 * 86_400;
 
-const fail = (status: 400 | 401 | 403 | 404 | 409 | 410, code: string): never => {
+const fail = (status: 400 | 401 | 403 | 404 | 409 | 410 | 429 | 503, code: string): never => {
   throw new HTTPException(status, { message: code });
 };
 
@@ -62,7 +65,7 @@ async function readJson(c: Context): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
-export function createApp({ db, markets, verifier, webOrigins, appAttest, attestRoot, demo = null }: AppDeps) {
+export function createApp({ db, markets, verifier, webOrigins, appAttest, attestRoot, demo = null, faucet = null }: AppDeps) {
   const app = new Hono();
 
   app.use("*", cors({ origin: webOrigins, allowMethods: ["GET", "POST"], allowHeaders: ["Content-Type", "Authorization"] }));
@@ -174,6 +177,31 @@ export function createApp({ db, markets, verifier, webOrigins, appAttest, attest
   app.get("/", (c) => c.json({ name: "OATH API", site: "https://getoath.run", health: "/health", pools: "/pools" }));
   app.get("/health", (c) => c.json({ ok: true }));
   app.get("/demo", (c) => (demo ? c.json({ address: demo }) : fail(404, "no_demo")));
+
+  /** Testnet XLM or USDC, once a day for each account and asset. */
+  app.post("/faucet", async (c) => {
+    if (!faucet) fail(404, "no_faucet");
+    const { address, asset } = await readJson(c);
+    if (!isAccount(address) || (asset !== "XLM" && asset !== "USDC")) fail(400, "bad_request");
+    const t = now();
+    const last = db.prepare("select at from faucet where address = ? and asset = ?").get(address as string, asset as string) as
+      | { at: number }
+      | undefined;
+    if (last && t - last.at < 86_400) fail(429, "once_a_day");
+    // Booked before sending, so two requests at once cannot both get through.
+    db.prepare("insert into faucet (address, asset, at) values (?, ?, ?) on conflict do update set at = excluded.at").run(
+      address as string,
+      asset as string,
+      t,
+    );
+    try {
+      return c.json(await faucet!.give(address as string, asset as FaucetAsset));
+    } catch (err) {
+      db.prepare("delete from faucet where address = ? and asset = ? and at = ?").run(address as string, asset as string, t);
+      if (err instanceof FaucetError) fail(err.code === "no_trustline" ? 409 : 503, err.code);
+      throw err;
+    }
+  });
 
   // ---- pools ---------------------------------------------------------------
 

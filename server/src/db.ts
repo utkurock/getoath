@@ -82,6 +82,12 @@ create table if not exists proofs (
   tx_hash text,
   created_at integer not null
 );
+create table if not exists faucet (
+  address text not null,
+  asset text not null,
+  at integer not null,
+  primary key (address, asset)
+);
 create unique index if not exists proofs_accepted on proofs (pool_id, address) where accepted = 1;
 `;
 
