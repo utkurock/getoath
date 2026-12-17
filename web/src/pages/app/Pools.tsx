@@ -3,8 +3,8 @@ import { PageHead, PoolCard, openPools, useAccount, useLive, usePools } from "./
 export function Pools() {
   const pools = usePools();
   const account = useAccount();
-  const live = useLive();
   const entries = account.data?.entries ?? [];
+  const live = useLive(entries);
   const open = openPools(pools.data ?? []);
 
   return (

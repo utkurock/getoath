@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Link } from "react-router";
 import { SplitGrid } from "../../components/SplitGrid";
 import { Topo } from "../../components/Topo";
@@ -6,15 +7,20 @@ import type { Entry, Live, Pool } from "../../lib/api";
 import { ago, clock, goalBadge, km, money, moneyShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
 import { useCountUp, useInView } from "../../lib/motion";
+import { useWallet } from "../../lib/wallet";
 import { PageHead, dayLabel, openPools, progressOf, useAccount, useLive, usePools } from "./shared";
+import { walkOf } from "./walks";
+
+const WalkCard = lazy(() => import("./WalkCard"));
 
 export function Today() {
   const now = useNow();
   const pools = usePools();
   const account = useAccount();
-  const live = useLive();
-
+  const { demo } = useWallet();
   const entries = account.data?.entries ?? [];
+  const live = useLive(entries);
+
   const active = entries.find((e) => e.pool.status === "open" || e.pool.status === "proving");
   const lastSettled = entries.find((e) => e.pool.status === "settled" && now - e.pool.settlesAt < 2 * 86_400);
   const linked = account.data?.linked ?? false;
@@ -24,6 +30,8 @@ export function Today() {
   const upNext = openPools(pools.data ?? []).filter((p) => !entries.some((e) => e.poolId === p.id));
   // With nothing on the line, today's busiest pool takes the empty side of the page. Pots in
   // different assets don't compare, so the most people in decides.
+  // The demo account's latest walk, drawn the way a running app shows it.
+  const latestWalk = demo ? entries.find((e) => walkOf(e, now)) : undefined;
   const featured = upNext
     .filter((p) => p.status === "open")
     .reduce<Pool | undefined>((best, p) => (!best || p.committed > best.committed ? p : best), undefined);
@@ -36,7 +44,13 @@ export function Today() {
           <>
             <span className="chip mono">
               <span className="dot" />
-              {linked ? (synced ? `iPhone · ${ago(synced)}` : "iPhone linked") : <Link to="/app/link">Link iPhone</Link>}
+              {demo ? (
+                "Simulated phone"
+              ) : linked ? (
+                synced ? `iPhone · ${ago(synced)}` : "iPhone linked"
+              ) : (
+                <Link to="/app/link">Link iPhone</Link>
+              )}
             </span>
             <Link className="btn" to="/app/pools">
               Commit to a pool
@@ -46,7 +60,7 @@ export function Today() {
       />
 
       <div className={active || lastSettled || featured ? "today-grid" : undefined}>
-        {active ? <OathCard entry={active} live={live.data} now={now} /> : <NoOath />}
+        {active ? <OathCard entry={active} live={live.data} now={now} simulated={demo} /> : <NoOath />}
         {(active || lastSettled || featured) && (
           <div className="today-side">
             {active ? <PoolPulse entry={active} /> : featured && <FeaturedPool pool={featured} now={now} />}
@@ -54,6 +68,20 @@ export function Today() {
           </div>
         )}
       </div>
+
+      {latestWalk && (
+        <section style={{ marginTop: 28, maxWidth: 760 }} aria-label="Latest walk">
+          <div className="activity-head">
+            <h2 className="display">Latest walk</h2>
+            <Link className="mono link" to="/app/history">
+              All walks →
+            </Link>
+          </div>
+          <Suspense fallback={<p className="mono muted">Loading map…</p>}>
+            <WalkCard entry={latestWalk} now={now} />
+          </Suspense>
+        </section>
+      )}
 
       {upNext.length > 0 && <UpNext pools={upNext} now={now} />}
 
@@ -66,7 +94,7 @@ export function Today() {
   );
 }
 
-function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: number }) {
+function OathCard({ entry, live, now, simulated }: { entry: Entry; live: Live | null; now: number; simulated: boolean }) {
   const { pool } = entry;
   const progress = progressOf(pool, live);
   const done = entry.state !== "committed";
@@ -81,7 +109,7 @@ function OathCard({ entry, live, now }: { entry: Entry; live: Live | null; now: 
         <span className="mono muted">{pool.name}</span>
         <span className="mono signal">
           <span className={progress && !done ? "dot live-blink" : "dot"} />{" "}
-          {done ? "Kept" : progress ? "Live from iPhone" : "Waiting for iPhone"}
+          {done ? "Kept" : simulated ? "Simulated steps" : progress ? "Live from iPhone" : "Waiting for iPhone"}
         </span>
       </div>
       <div className="body">

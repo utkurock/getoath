@@ -13,7 +13,7 @@ import { PageHead, useAccount } from "./shared";
 const sum = (values: bigint[]) => values.reduce((a, b) => a + b, 0n);
 
 export function Wallet() {
-  const { address, balances, refreshBalance, disconnect } = useWallet();
+  const { address, balances, refreshBalance, disconnect, demo } = useWallet();
   const navigate = useNavigate();
   const account = useAccount();
   const moves = usePoll(address ? () => transfers(address) : null, 30_000, [address]);
@@ -89,10 +89,12 @@ export function Wallet() {
                 <CopyIcon />
               </button>
               <div className="balance-actions">
-                <button className="btn light" onClick={fund} disabled={busy}>
-                  {busy ? "…" : "Get XLM"}
-                </button>
-                {balances !== null &&
+                {!demo && (
+                  <button className="btn light" onClick={fund} disabled={busy}>
+                    {busy ? "…" : "Get XLM"}
+                  </button>
+                )}
+                {!demo && balances !== null &&
                   (balances.USDC === null ? (
                     <button className="btn light" onClick={trustUsdc} disabled={busy}>
                       Add USDC
@@ -110,14 +112,24 @@ export function Wallet() {
           </section>
           {message && <p className="notice" style={{ margin: 0 }}>{message}</p>}
 
-          <Link className="phone-row" to="/app/link">
-            <span className={linked ? "dot" : "dot idle"} />
-            <span>
-              <span className="mono muted">iPhone</span>
-              <b>{linked ? "Linked" : "Not linked yet"}</b>
-            </span>
-            <span className="mono">{linked ? "Manage" : "Link iPhone"} →</span>
-          </Link>
+          {demo ? (
+            <div className="phone-row">
+              <span className="dot" />
+              <span>
+                <span className="mono muted">iPhone</span>
+                <b>Simulated for the demo</b>
+              </span>
+            </div>
+          ) : (
+            <Link className="phone-row" to="/app/link">
+              <span className={linked ? "dot" : "dot idle"} />
+              <span>
+                <span className="mono muted">iPhone</span>
+                <b>{linked ? "Linked" : "Not linked yet"}</b>
+              </span>
+              <span className="mono">{linked ? "Manage" : "Link iPhone"} →</span>
+            </Link>
+          )}
 
           {totals.map(({ asset, inPlay, won, burned }) => (
             <section key={asset} className="wallet-summary" aria-label={`Totals in ${asset}`}>
@@ -139,7 +151,7 @@ export function Wallet() {
               navigate("/app");
             }}
           >
-            Disconnect
+            {demo ? "Exit demo" : "Disconnect"}
           </button>
         </div>
 

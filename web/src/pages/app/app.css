@@ -689,6 +689,18 @@ table.pools .name {
   display: none;
 }
 
+.demo-banner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+.demo-banner .link {
+  white-space: nowrap;
+}
+
 /* Keeps the commit action in reach at the bottom of the pool page. */
 .commit-bar {
   position: sticky;
@@ -736,7 +748,7 @@ table.pools .name {
 }
 
 @media (max-width: 960px) {
-  /* On a phone the app reads like one: a slim top bar for the account, the four places in a tab
+  /* On a phone the app reads like one: a slim top bar for the account, the three places in a tab
      bar under the thumb. */
   .app {
     --tabbar: calc(62px + env(safe-area-inset-bottom));
@@ -775,7 +787,7 @@ table.pools .name {
     inset: auto 0 0;
     height: var(--tabbar);
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0;
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     background: var(--night);

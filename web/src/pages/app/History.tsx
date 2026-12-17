@@ -1,13 +1,19 @@
+import { Suspense, lazy } from "react";
 import { Link } from "react-router";
 import type { Entry } from "../../lib/api";
 import { config } from "../../lib/config";
 import { money, moneyShort } from "../../lib/format";
 import { useNow } from "../../lib/hooks";
+import { useWallet } from "../../lib/wallet";
 import { PageHead, useAccount, usePools } from "./shared";
+import { walkOf } from "./walks";
+
+const WalkCard = lazy(() => import("./WalkCard"));
 
 export function History() {
   const now = useNow();
   const account = useAccount();
+  const { demo } = useWallet();
   // One pool contract per asset.
   const contracts = new Map((usePools().data ?? []).map((p) => [p.asset, p.contractId]));
   const entries = account.data?.entries ?? [];
@@ -20,6 +26,25 @@ export function History() {
       <p className="mono muted" style={{ margin: "0 0 16px" }}>
         {kept} kept · {burned} burned
       </p>
+
+      {demo && entries.some((e) => walkOf(e, now)) && (
+        <section aria-label="Walks" style={{ maxWidth: 760, marginBottom: 32 }}>
+          <div className="activity-head">
+            <h2 className="display">Walks</h2>
+            <span className="mono muted">Simulated · last 10</span>
+          </div>
+          <Suspense fallback={<p className="mono muted">Loading maps…</p>}>
+            <div className="walk-feed">
+              {entries
+                .filter((e) => walkOf(e, now))
+                .slice(0, 10)
+                .map((e) => (
+                  <WalkCard key={e.poolId} entry={e} now={now} />
+                ))}
+            </div>
+          </Suspense>
+        </section>
+      )}
 
       <section className="table-panel">
         <header>

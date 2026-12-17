@@ -15,7 +15,7 @@ Notes for coding agents working in this repository. Read [README.md](README.md) 
 | `server/src/crowd.ts`      | Testnet crowd: 80 house wallets that join and finish XLM pools             |
 | `server/src/indexer.ts`    | Follows contract events into SQLite                                        |
 | `server/scripts/`          | `deploy.ts`, `upgrade.ts` (live contracts), `demo.ts` (cycle without a phone) |
-| `web/src/`                 | Landing page, web app and its `/app/demo` sample account (Vite, React, Leaflet)    |
+| `web/src/`                 | Landing page and web app, with a read-only demo account (Vite, React, Leaflet) |
 | `ios/Oath/`                | SwiftUI app: Apple Health steps, Secure Enclave key, signed proofs         |
 
 ## Commands
@@ -47,7 +47,7 @@ Run the tests for every part you change. The iPhone app needs Xcode and a device
   `APP_ATTEST=required` in production, `optional` only for simulators, local work and the demo.
 - Changing a `#[contracttype]` struct breaks reading what is already stored on the live contract.
   Plan a migration or a new deployment before you do. New `DataKey` variants are safe; ship them with `npm run upgrade`.
-- The crowd's walks on `/demo` are simulated and must stay labelled as such; real routes never leave the phone.
+- The demo account's walks and steps are simulated and must stay labelled as such; real routes never leave the phone.
 
 ## Conventions
 

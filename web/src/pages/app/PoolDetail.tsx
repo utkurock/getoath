@@ -12,7 +12,7 @@ import { useAccount } from "./shared";
 export function PoolDetail() {
   const id = Number(useParams().id);
   const now = useNow();
-  const { address, balances, refreshBalance } = useWallet();
+  const { address, balances, refreshBalance, demo } = useWallet();
   const pool = usePoll(() => api.pool(id), 15_000, [id]);
   const account = useAccount();
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,8 @@ export function PoolDetail() {
     );
   } else if (!open) {
     action = <p className="notice">{p.status === "upcoming" ? "Not open yet." : "Closed."}</p>;
+  } else if (demo) {
+    action = <p className="notice">The demo account only watches. Connect your own wallet to commit.</p>;
   } else if (other) {
     action = (
       <p className="notice">

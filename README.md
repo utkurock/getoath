@@ -94,17 +94,19 @@ API, run in process with `APP_ATTEST=optional` as for the simulator: Ada's 60 st
 20,000 steps in half a minute are turned down by the cadence check. When the pool settles, the keeper pays Ada
 19 XLM (the 10 Ada staked plus Bo's, less the 10% fee) and sweeps 1 XLM to the treasury. Every step prints its transaction.
 
-## Sample account and the testnet crowd
+## Demo account and the testnet crowd
 
-[getoath.run/app/demo](https://getoath.run/app/demo) shows a sample account in the web app, without a wallet or an iPhone: its pools,
-stakes, payouts and Stellar activity, and each day's walk with a map, pace and splits, the way a running app shows it.
+On the web app's connect page, **Try the demo account** (or [getoath.run/app/demo](https://getoath.run/app/demo)) opens
+the whole app without a wallet or an iPhone, signed in as a testnet account that is already playing: today's oath with
+its progress, the pools, the payouts, the wallet's activity, and each day's walk with a map, pace and splits the way
+a running app shows it. The demo account only watches; it cannot commit.
 
-The account is one of 80 testnet house wallets the API runs (`server/src/crowd.ts`) so the pools are never empty.
+The demo account is one of 80 testnet house wallets the API runs (`server/src/crowd.ts`) so the pools are never empty.
 Each joins one XLM pool a day at a random hour, smaller goals more often. On each day between 70% and 95% of them
 finish; the verifier attests those finishes without a phone, which only these wallets get. Their pools, stakes
 and payouts are real testnet transactions. Their walks, maps and step counts are simulated, because a real user's
-route never leaves their phone: they come from a set of OpenStreetMap walking loops around Istanbul. The crowd runs
-when `CROWD_SEED` is set; its keys are derived from it, so none is stored.
+route never leaves their phone: they come from a set of OpenStreetMap walking loops around Istanbul. The crowd and the
+demo account run when `CROWD_SEED` is set; their keys are derived from it, so none is stored.
 
 ## On testnet
 
@@ -204,7 +206,7 @@ serverless functions. Build the site with `VITE_API_URL=https://api.getoath.run`
 - **Volume:** mount one at `/data` and set `DB_PATH=/data/oath.db`.
 - **Variables:** the keys from `server/.env.example`; Railway provides `PORT`. Set `USDC_POOL_CONTRACT_ID` and
   `USDC_POOL_START_LEDGER` for the USDC pools; without them the API runs the XLM pools only. Set `CROWD_SEED`
-  to run the testnet crowd and the sample account.
+  to run the testnet crowd and the demo account.
 - **Networking:** add the custom domain `api.getoath.run` and point its CNAME at the target Railway gives.
 
 ### App Attest

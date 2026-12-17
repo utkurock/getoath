@@ -1,8 +1,8 @@
-import type { Entry } from "../../lib/api";
+import type { Entry, Live } from "../../lib/api";
 import library from "./routes.json";
 
 /**
- * The sample account's walks. Its pools, stakes and payouts are real testnet data; the walks are
+ * The demo account's walks. Its pools, stakes and payouts are real testnet data; the walks are
  * made up here, because a real user's route never leaves their phone. Each comes from a library of
  * walking loops around Istanbul (OpenStreetMap foot routes) and depends only on the pool, so every
  * visitor sees the same day.
@@ -104,4 +104,15 @@ export function duration(seconds: number): string {
 export function pace(secondsPerKm: number): string {
   const s = Math.round(secondsPerKm);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** The demo account's progress in its open pools, as a linked phone would report it. */
+export function simulatedLive(entries: Entry[], now: number): Live {
+  const progress = entries
+    .filter((e) => e.pool.status === "open" || e.pool.status === "proving")
+    .map((e) => {
+      const steps = walkOf(e, now)?.steps ?? 0;
+      return { poolId: e.poolId, steps, meters: Math.round(steps * 0.76), updatedAt: now };
+    });
+  return { device: null, progress, lastProofAt: null };
 }

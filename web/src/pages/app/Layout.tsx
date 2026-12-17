@@ -8,20 +8,18 @@ import { ConnectSteps } from "./ConnectSteps";
 import { WalletPicker } from "./WalletPicker";
 import "./app.css";
 
-// Four places; history and the phone link live inside Wallet and Today. Demo is a sample account.
+// Three places; history and the phone link live inside Wallet and Today.
 const NAV = [
   ["/app", "Today"],
   ["/app/pools", "Pools"],
   ["/app/wallet", "Wallet"],
-  ["/app/demo", "Demo"],
 ] as const;
 
 export function AppLayout() {
-  const { address, balances } = useWallet();
+  const { address, balances, demo, disconnect } = useWallet();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  // Pools and the sample account need no wallet.
-  const browsing = pathname.startsWith("/app/pools") || pathname.startsWith("/app/demo");
+  const browsing = pathname.startsWith("/app/pools");
 
   if (!address && !browsing) return <Connect />;
 
@@ -42,6 +40,7 @@ export function AppLayout() {
         <div className="account">
           {address ? (
             <>
+              {demo && <div className="mono signal">Demo account</div>}
               <div className="mono muted">{shortAddress(address)}</div>
               <div className="display" style={{ fontSize: 30 }}>
                 {balances === null ? "—" : `${money(balances.XLM)} XLM`}
@@ -56,6 +55,17 @@ export function AppLayout() {
         </div>
       </aside>
       <main className="main page-in" key={pathname}>
+        {demo && (
+          <p className="notice demo-banner">
+            <span>
+              <b>Demo account.</b> One of 80 testnet wallets that keep the pools busy. Its pools, stakes and payouts are
+              real testnet transactions; its walks and steps are simulated.
+            </span>
+            <button className="link" onClick={() => (disconnect(), navigate("/app"))}>
+              Exit demo
+            </button>
+          </p>
+        )}
         <Outlet />
       </main>
     </div>
@@ -63,8 +73,9 @@ export function AppLayout() {
 }
 
 function Connect() {
-  const { connect } = useWallet();
+  const { connect, enterDemo } = useWallet();
   const [picking, setPicking] = useState(false);
+  const [demoError, setDemoError] = useState(false);
 
   return (
     <div className="connect page-in">
@@ -90,13 +101,13 @@ function Connect() {
           <button className="btn block" onClick={() => setPicking(true)}>
             Connect Stellar wallet
           </button>
+          <button className="btn block ghost" onClick={() => enterDemo().catch(() => setDemoError(true))}>
+            Try the demo account
+          </button>
+          {demoError && <p className="notice error">The demo account is not available right now.</p>}
           <p style={{ textAlign: "center", margin: 0 }}>
             <Link className="link" to="/app/pools">
               Browse pools first
-            </Link>
-            {" · "}
-            <Link className="link" to="/app/demo">
-              See a sample account
             </Link>
           </p>
         </div>

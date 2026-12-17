@@ -4,6 +4,7 @@ import { type Entry, type Live, type Pool, api } from "../../lib/api";
 import { goalBadge, goalText, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
 import { useWallet } from "../../lib/wallet";
+import { simulatedLive } from "./walks";
 
 export function usePools() {
   return usePoll(() => api.pools().then((r) => r.pools), 15_000, []);
@@ -14,10 +15,11 @@ export function useAccount() {
   return usePoll(address ? () => api.account(address) : null, 15_000, [address]);
 }
 
-export function useLive() {
-  const { address, session, setSession } = useWallet();
-  return usePoll(
-    address && session
+/** The linked phone's live progress; the demo account's is simulated from its walks. */
+export function useLive(entries: Entry[] = []) {
+  const { address, session, setSession, demo } = useWallet();
+  const polled = usePoll(
+    address && session && !demo
       ? () =>
           api.live(address, session).catch((err) => {
             if (err?.status === 401) setSession(null);
@@ -25,8 +27,9 @@ export function useLive() {
           })
       : null,
     10_000,
-    [address, session],
+    [address, session, demo],
   );
+  return demo ? { ...polled, data: simulatedLive(entries, Math.floor(Date.now() / 1000)) } : polled;
 }
 
 /** Share of the goal reached, from the phone's live progress. */

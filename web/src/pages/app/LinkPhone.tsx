@@ -16,12 +16,13 @@ interface Pairing {
 }
 
 export function LinkPhone() {
-  const { address, session, setSession } = useWallet();
+  const { address, session, setSession, demo } = useWallet();
   const account = useAccount();
   const live = useLive();
   const [pairAgain, setPairAgain] = useState(false);
 
   if (!address) return null;
+  if (demo) return <p className="notice">The demo account's phone is simulated. Connect your own wallet to link an iPhone.</p>;
   if (session && live.data && !pairAgain) {
     return (
       <section className="panel" style={{ maxWidth: 620 }}>
