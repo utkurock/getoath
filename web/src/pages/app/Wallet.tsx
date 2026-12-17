@@ -134,8 +134,8 @@ export function Wallet() {
           {totals.map(({ asset, inPlay, won, burned }) => (
             <section key={asset} className="wallet-summary" aria-label={`Totals in ${asset}`}>
               <Stat label={`In play · ${asset}`} value={moneyWhole(inPlay)} />
-              <Stat label={`Won · ${asset}`} value={`+${moneyWhole(won)}`} signal />
-              <Stat label={`Burned · ${asset}`} value={`${burned > 0n ? "−" : ""}${moneyWhole(burned)}`} />
+              <Stat label={`Won · ${asset}`} value={`+${moneyWhole(won)}`} tone="gain" />
+              <Stat label={`Burned · ${asset}`} value={`${burned > 0n ? "−" : ""}${moneyWhole(burned)}`} tone={burned > 0n ? "loss" : undefined} />
             </section>
           ))}
 
@@ -175,10 +175,10 @@ function moneyWhole(stroops: bigint): string {
   return money(stroops, stroops % 10_000_000n === 0n ? 0 : 2);
 }
 
-function Stat({ label, value, signal = false }: { label: string; value: string; signal?: boolean }) {
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "gain" | "loss" }) {
   return (
     <div>
-      <div className={signal ? "display signal" : "display"}>{value}</div>
+      <div className={tone ? `display ${tone}` : "display"}>{value}</div>
       <div className="mono muted">{label}</div>
     </div>
   );

@@ -725,12 +725,17 @@ table.pools .name {
 }
 
 .activity-icon.payout {
-  background: var(--signal);
+  background: var(--gain);
   color: var(--white);
 }
 
+.activity-icon.funded,
+.activity-icon.received {
+  color: var(--gain);
+}
+
 .activity-icon.burned {
-  color: var(--signal);
+  color: var(--loss);
 }
 
 .activity .amount {

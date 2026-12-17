@@ -36,6 +36,9 @@ export function activityOf(entries: Entry[], moves: Transfer[]): Activity[] {
   return items.sort((a, b) => b.date - a.date);
 }
 
+/** Money in is green, a burned stake red; stakes and transfers out stay plain. */
+const TONES: Partial<Record<Kind, string>> = { funded: "gain", received: "gain", payout: "gain", burned: "loss" };
+
 export function ActivityList({ items }: { items: Activity[] }) {
   return (
     <ul className="activity">
@@ -52,7 +55,7 @@ export function ActivityList({ items }: { items: Activity[] }) {
                 .join(" · ")}
             </span>
           </span>
-          <span className={item.kind === "payout" ? "amount signal" : "amount"}>
+          <span className={`amount ${TONES[item.kind] ?? ""}`}>
             {item.kind === "burned"
               ? "Lost"
               : `${item.amount > 0n ? "+" : "−"}${money(item.amount < 0n ? -item.amount : item.amount)}${item.asset === "XLM" ? "" : ` ${item.asset}`}`}
