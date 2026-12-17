@@ -388,6 +388,22 @@ table.pools .name {
   transform: translateX(3px);
 }
 
+.mini-pool {
+  position: relative;
+}
+
+.mini-pool .asset-icon {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+.pool-card .stake {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .mini-pool .foot {
   margin-top: auto;
   display: flex;

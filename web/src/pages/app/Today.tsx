@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { Link } from "react-router";
 import { SplitGrid } from "../../components/SplitGrid";
+import { AssetIcon } from "../../components/AssetIcon";
 import { Topo } from "../../components/Topo";
 import { Track } from "../../components/Track";
 import type { Entry, Live, Pool } from "../../lib/api";
@@ -296,6 +297,7 @@ function UpNext({ pools, now }: { pools: Pool[]; now: number }) {
       <div className="up-next">
         {pools.map((pool) => (
           <Link className="mini-pool" key={pool.id} to={`/app/pools/${pool.id}`}>
+            <AssetIcon className="asset-icon" asset={pool.asset} size={36} />
             <span className="display" style={{ fontSize: 38 }}>
               {goalBadge(pool.kind, pool.goal)}
             </span>

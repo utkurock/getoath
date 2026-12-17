@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { AssetIcon } from "../../components/AssetIcon";
 import { type Entry, type Live, type Pool, api } from "../../lib/api";
 import { goalBadge, goalText, moneyShort } from "../../lib/format";
 import { useNow, usePoll } from "../../lib/hooks";
@@ -71,7 +72,8 @@ export function PoolCard({ pool, entry, live }: { pool: Pool; entry?: Entry; liv
       <div className="info">
         <div className="title">
           <span className="display">{pool.name}</span>
-          <span className="mono strong">
+          <span className="mono strong stake">
+            <AssetIcon asset={pool.asset} size={20} />
             {moneyShort(pool.stake)} {pool.asset}
           </span>
         </div>
