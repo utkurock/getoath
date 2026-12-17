@@ -738,10 +738,12 @@ table.pools .name {
   color: var(--loss);
 }
 
+/* Amounts in the display face, like the balance and the totals. */
 .activity .amount {
-  font-family: var(--body);
-  font-size: 14px;
-  font-weight: 500;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  font-style: italic;
   white-space: nowrap;
 }
 
