@@ -117,10 +117,6 @@ function Connect() {
             <Link className="link" to="/app/pools">
               Browse pools first
             </Link>
-            {" · "}
-            <Link className="link" to="/app/faucet">
-              Testnet faucet
-            </Link>
           </p>
         </div>
       </section>
