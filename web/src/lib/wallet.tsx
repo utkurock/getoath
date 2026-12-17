@@ -21,16 +21,29 @@ interface WalletState {
 const WalletContext = createContext<WalletState | null>(null);
 
 const ADDRESS_KEY = "oath.address";
-const DEMO_KEY = "oath.demo";
 const sessionKey = (address: string) => `oath.session.${address}`;
 
+// Earlier builds stored the demo account as the connected wallet; forget it.
+const LEGACY_DEMO_KEY = "oath.demo";
+if (localStorage.getItem(LEGACY_DEMO_KEY)) {
+  localStorage.removeItem(LEGACY_DEMO_KEY);
+  localStorage.removeItem(ADDRESS_KEY);
+}
+
+/**
+ * The connected wallet, kept across visits, and the demo account, kept only while the app is open.
+ * The demo sits on top of the wallet: leaving the app or exiting the demo brings the wallet back.
+ */
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [address, setAddress] = useState<string | null>(() => localStorage.getItem(ADDRESS_KEY));
-  const [demo, setDemo] = useState(() => localStorage.getItem(DEMO_KEY) === "1");
+  const [wallet, setWallet] = useState<string | null>(() => localStorage.getItem(ADDRESS_KEY));
+  const [demoAddress, setDemoAddress] = useState<string | null>(null);
+  const demo = demoAddress !== null;
+  const address = demoAddress ?? wallet;
   const [balances, setBalances] = useState<Balances | null>(null);
-  const [session, setSessionState] = useState<string | null>(() =>
-    address ? localStorage.getItem(sessionKey(address)) : null,
+  const [walletSession, setWalletSession] = useState<string | null>(() =>
+    wallet ? localStorage.getItem(sessionKey(wallet)) : null,
   );
+  const session = demo ? null : walletSession;
 
   const refreshBalance = useCallback(async () => {
     if (!address) return setBalances(null);
@@ -52,36 +65,30 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       async connect(walletId) {
         const next = await connectWallet(walletId);
         localStorage.setItem(ADDRESS_KEY, next);
-        localStorage.removeItem(DEMO_KEY);
-        setAddress(next);
-        setDemo(false);
-        setSessionState(localStorage.getItem(sessionKey(next)));
+        setWallet(next);
+        setDemoAddress(null);
+        setWalletSession(localStorage.getItem(sessionKey(next)));
       },
       async enterDemo() {
-        const { address: next } = await api.demo();
-        localStorage.setItem(ADDRESS_KEY, next);
-        localStorage.setItem(DEMO_KEY, "1");
-        setAddress(next);
-        setDemo(true);
-        setSessionState(null);
+        setDemoAddress((await api.demo()).address);
       },
       disconnect() {
-        if (!demo) void disconnectWallet();
+        // Exiting the demo goes back to the wallet, if one is connected.
+        if (demo) return setDemoAddress(null);
+        void disconnectWallet();
         localStorage.removeItem(ADDRESS_KEY);
-        localStorage.removeItem(DEMO_KEY);
-        setAddress(null);
-        setDemo(false);
-        setSessionState(null);
+        setWallet(null);
+        setWalletSession(null);
       },
       refreshBalance,
       setSession(token) {
-        if (!address) return;
-        if (token) localStorage.setItem(sessionKey(address), token);
-        else localStorage.removeItem(sessionKey(address));
-        setSessionState(token);
+        if (!wallet || demo) return;
+        if (token) localStorage.setItem(sessionKey(wallet), token);
+        else localStorage.removeItem(sessionKey(wallet));
+        setWalletSession(token);
       },
     }),
-    [address, balances, session, demo, refreshBalance],
+    [address, wallet, balances, session, demo, refreshBalance],
   );
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
