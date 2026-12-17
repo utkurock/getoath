@@ -79,7 +79,8 @@ export function History() {
                     </Link>
                   </td>
                   <td>
-                    {new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}
+                    {new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
+                    <span className="hide-sm">, {new Date(e.pool.closesAt * 1000).getUTCFullYear()}</span>
                     {e.simulated && <span className="mono muted"> · sim</span>}
                   </td>
                   <td className="num hide-sm">
@@ -97,7 +98,16 @@ export function History() {
                       <span className="mono muted">{e.state === "finished" ? "Settling" : "Pending"}</span>
                     )}
                   </td>
-                  <td className="num">{e.paid ? `${money(e.paid)} ${e.pool.asset}` : "—"}</td>
+                  <td className="num">
+                    {e.paid ? (
+                      <>
+                        {money(e.paid)}
+                        <span className="hide-sm"> {e.pool.asset}</span>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

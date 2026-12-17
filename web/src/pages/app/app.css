@@ -493,6 +493,7 @@ table.pools tr.you td {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .mini-pool .foot {
@@ -995,7 +996,45 @@ table.pools tr.you td {
   }
   table.pools th,
   table.pools td {
-    padding-inline: 10px;
+    padding-inline: 8px;
+  }
+  table.pools th:first-child,
+  table.pools td:first-child {
+    padding-left: 14px;
+  }
+  table.pools th:last-child,
+  table.pools td:last-child {
+    padding-right: 14px;
+  }
+  .demo-banner {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .pool-card {
+    min-height: 100px;
+  }
+  .pool-card .badge {
+    flex-basis: 122px;
+    padding: 12px;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+  }
+  .pool-card .badge .mono {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .pool-card .badge .display {
+    font-size: 44px;
+  }
+  .pool-card .title {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+  }
+  .pool-card .title .display {
+    font-size: 22px;
+  }
+  .pool-card .stake {
+    font-size: 15px;
   }
   table.pools .name {
     font-size: 18px;

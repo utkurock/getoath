@@ -175,7 +175,16 @@ export function OathDetail() {
                         <span className="mono muted">In</span>
                       )}
                     </td>
-                    <td className={e.paid ? "num gain" : "num"}>{e.paid ? `${money(e.paid)} ${pool.asset}` : "—"}</td>
+                    <td className={e.paid ? "num gain" : "num"}>
+                      {e.paid ? (
+                        <>
+                          {money(e.paid)}
+                          <span className="hide-sm"> {pool.asset}</span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                   </tr>
                 );
               })}
