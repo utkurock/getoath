@@ -194,8 +194,3 @@ export async function transfers(address: string): Promise<Transfer[]> {
     return [];
   });
 }
-
-export async function fundWithFriendbot(address: string): Promise<void> {
-  const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`);
-  if (!res.ok && res.status !== 400) throw new Error("Friendbot is unavailable. Try again later.");
-}

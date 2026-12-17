@@ -78,6 +78,9 @@ export const api = {
   pools: () => request<{ now: number; pools: Pool[] }>("/pools"),
   pool: (id: number) => request<Pool>(`/pools/${id}`),
   poolEntries: (id: number) => request<{ entries: Entrant[] }>(`/pools/${id}/entries`),
+  /** Testnet XLM or USDC for an account, once a day each. */
+  faucet: (address: string, asset: Asset) =>
+    request<{ asset: Asset; amount: string; hash: string | null }>("/faucet", { method: "POST", body: JSON.stringify({ address, asset }) }),
   /** The testnet crowd's demo account. */
   demo: () => request<{ address: string }>("/demo"),
   account: (address: string) => request<Account>(`/accounts/${address}`),
@@ -90,3 +93,13 @@ export const api = {
   pairing: (id: string, secret: string) =>
     request<{ status: "waiting" | "linked" | "expired"; session?: string | null }>(`/pairings/${id}`, { token: secret }),
 };
+
+/** What a faucet request that failed means, in words. */
+export function faucetError(err: unknown, asset: Asset): string {
+  const code = err instanceof ApiError ? err.code : null;
+  if (code === "once_a_day") return `This account already got ${asset} today. Come back tomorrow.`;
+  if (code === "no_trustline") return "Add USDC to the wallet first; then the faucet can send it.";
+  if (code === "no_liquidity") return "The testnet DEX has no USDC to buy right now. Try Circle's faucet.";
+  if (code === "bad_request") return "That is not a Stellar account address.";
+  return "The faucet is unavailable. Try again later.";
+}

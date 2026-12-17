@@ -41,6 +41,9 @@ export function SiteNav({ className = "", style }: { className?: string; style?:
           <SectionLink id="proof">Proof</SectionLink>
         </li>
         <li>
+          <Link to="/faucet">Faucet</Link>
+        </li>
+        <li>
           <Link to="/app/demo">Try the demo</Link>
         </li>
         <li>

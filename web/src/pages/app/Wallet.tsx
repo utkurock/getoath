@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Topo } from "../../components/Topo";
+import { type Asset, api, faucetError } from "../../lib/api";
 import { config } from "../../lib/config";
 import { money } from "../../lib/format";
 import { usePoll } from "../../lib/hooks";
-import { addUsdc, fundWithFriendbot, transfers } from "../../lib/stellar";
+import { addUsdc, transfers } from "../../lib/stellar";
 import { ThemeSwitch } from "../../lib/theme";
 import { useWallet } from "../../lib/wallet";
 import { ActivityList, activityOf } from "./activity";
@@ -50,7 +51,12 @@ export function Wallet() {
       setBusy(false);
     }
   }
-  const fund = () => run(() => fundWithFriendbot(address!), "Funded.", "Funding failed.");
+  const drip = (asset: Asset) =>
+    run(
+      () => api.faucet(address!, asset).catch((err) => Promise.reject(new Error(faucetError(err, asset)))),
+      `${asset} is on its way.`,
+      "The faucet failed.",
+    );
   const trustUsdc = () => run(() => addUsdc(address!), "USDC added. Get some from the faucet.", "Adding USDC failed.");
 
   async function copy() {
@@ -90,8 +96,8 @@ export function Wallet() {
               </button>
               <div className="balance-actions">
                 {!demo && (
-                  <button className="btn light" onClick={fund} disabled={busy}>
-                    {busy ? "…" : "Get XLM"}
+                  <button className="btn light" onClick={() => drip("XLM")} disabled={busy}>
+                    {busy ? "…" : balances === null ? "Get 10,000 XLM" : "Get 100 XLM"}
                   </button>
                 )}
                 {!demo && balances !== null &&
@@ -100,9 +106,9 @@ export function Wallet() {
                       Add USDC
                     </button>
                   ) : (
-                    <a className="btn light" href={config.usdc.faucet} target="_blank" rel="noreferrer">
-                      Get USDC
-                    </a>
+                    <button className="btn light" onClick={() => drip("USDC")} disabled={busy}>
+                      Get 10 USDC
+                    </button>
                   ))}
                 <a className="btn ghost" href={`${config.explorer}/account/${address}`} target="_blank" rel="noreferrer">
                   Explorer

@@ -1,0 +1,71 @@
+.faucet-body {
+  display: grid;
+  gap: 32px;
+  padding-block: 48px 120px;
+}
+
+.faucet-form,
+.faucet-notes {
+  max-width: 820px;
+}
+
+.faucet-form {
+  display: grid;
+  gap: 14px;
+}
+
+.faucet-input {
+  width: 100%;
+  padding: 16px;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+}
+
+.faucet-gifts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.faucet-gift {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 18px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+}
+
+.faucet-gift .asset-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faucet-gift .display {
+  font-size: 40px;
+}
+
+.faucet-gift p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.faucet-notes {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+@media (max-width: 700px) {
+  .faucet-gifts {
+    grid-template-columns: 1fr;
+  }
+}
