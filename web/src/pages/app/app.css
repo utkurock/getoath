@@ -410,6 +410,49 @@ table.pools .name {
   font-size: 16px;
 }
 
+/* One oath: its walk and how the pool went side by side, then everyone who was in. */
+.oath-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.oath-detail-grid > :only-child {
+  grid-column: 1 / -1;
+  max-width: 620px;
+}
+
+.oath-summary {
+  display: grid;
+  gap: 16px;
+}
+
+.oath-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.oath-stats .display {
+  font-size: 40px;
+}
+
+.oath-stats .mono {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+table.pools tr.you td {
+  background: var(--paper-2);
+}
+
+@media (max-width: 1100px) {
+  .oath-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* XLM and USDC pools, each under its own heading. */
 .asset-group + .asset-group {
   margin-top: 28px;

@@ -74,13 +74,9 @@ export function History() {
               {entries.map((e) => (
                 <tr key={e.poolId}>
                   <td className="name">
-                    {e.simulated ? (
-                      e.pool.name
-                    ) : (
-                      <Link to={`/app/pools/${e.poolId}`} style={{ textDecoration: "none" }}>
-                        {e.pool.name}
-                      </Link>
-                    )}
+                    <Link to={`/app/history/${e.poolId}`} style={{ textDecoration: "none" }}>
+                      {e.pool.name}
+                    </Link>
                   </td>
                   <td>
                     {new Date(e.pool.closesAt * 1000).toLocaleDateString("en-US", { timeZone: "UTC" })}

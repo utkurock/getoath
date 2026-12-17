@@ -1,4 +1,4 @@
-import type { Entry } from "./api";
+import type { Entrant, Entry } from "./api";
 
 /**
  * The demo account's first two weeks. The crowd went live on testnet on 17 December 2026, and a
@@ -87,4 +87,34 @@ export function demoNet(entries: Entry[]): bigint {
   return entries
     .filter((e) => e.simulated)
     .reduce((sum, e) => sum + (e.paid ? BigInt(e.paid) : 0n) - BigInt(e.pool.stake), 0n);
+}
+
+const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+/**
+ * Everyone in one of the demo account's simulated pools: the demo account and as many made-up
+ * accounts as the pool had, with the pool's count of finishers. In the order they joined.
+ */
+export function demoEntrants(entry: Entry, address: string): Entrant[] {
+  const { pool } = entry;
+  const r = seeded(`oath-demo-entrants:${pool.id}`);
+  const share = BigInt(pool.share);
+  const paid = String(BigInt(pool.stake) + share);
+  const others = pool.committed - 1;
+  // The demo account takes one finisher's place when it kept its oath.
+  let finishers = pool.finished - (entry.result === "kept" ? 1 : 0);
+  const list: Entrant[] = [{ address, result: entry.result, paid: entry.paid, committedAt: entry.committedAt }];
+  for (let i = 0; i < others; i++) {
+    const kept = r() < finishers / (others - i);
+    if (kept) finishers--;
+    let made = "G";
+    for (let c = 0; c < 55; c++) made += BASE32[Math.floor(r() * 32)];
+    list.push({
+      address: made,
+      result: kept ? "kept" : "burned",
+      paid: kept ? paid : null,
+      committedAt: pool.opensAt + 300 + Math.floor(r() * 19 * 3600),
+    });
+  }
+  return list.sort((a, b) => (a.committedAt ?? 0) - (b.committedAt ?? 0));
 }

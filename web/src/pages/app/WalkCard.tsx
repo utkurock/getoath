@@ -9,20 +9,20 @@ import "./walk.css";
  * One day of the demo account as a running app shows it: the walk's map, distance, time, pace,
  * steps and splits, with the pool it counted for. Loaded only in demo mode, with the map library.
  */
-export default function WalkCard({ entry, now }: { entry: Entry; now: number }) {
+export default function WalkCard({ entry, now, linked = true }: { entry: Entry; now: number; linked?: boolean }) {
   const { pool } = entry;
   const walk = walkOf(entry, now);
   const result =
     entry.result === "kept" ? (
       <span className="tag">{entry.paid ? "Kept" : "Finished"}</span>
     ) : entry.result === "burned" ? (
-      <span className="signal mono">Burned</span>
+      <span className="loss mono">Burned</span>
     ) : (
       <span className="mono muted">Today</span>
     );
 
-  return (
-    <article className="walk-card">
+  const body = (
+    <>
       <header>
         <span className="walk-avatar display">{walk ? "↗" : "…"}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
@@ -48,24 +48,30 @@ export default function WalkCard({ entry, now }: { entry: Entry; now: number }) 
       )}
 
       <footer className="mono">
-        {entry.simulated ? (
-          <span>{pool.name} · simulated</span>
-        ) : (
-          <Link className="link" to={`/app/pools/${pool.id}`}>
-            {pool.name}
-          </Link>
-        )}
+        <span>
+          {pool.name}
+          {entry.simulated && " · simulated"}
+        </span>
         <span>
           Stake {moneyShort(pool.stake)} {pool.asset}
         </span>
         <span>
           {pool.finished} / {pool.committed} finished
         </span>
-        <span className={entry.paid ? "signal" : undefined}>
+        <span className={entry.paid ? "gain" : entry.result === "burned" ? "loss" : undefined}>
           {entry.paid ? `Paid ${money(entry.paid)} ${pool.asset}` : entry.result === "burned" ? "Stake burned" : "Settles after 23:59 UTC"}
         </span>
+        {linked && <span className="walk-more">Who was in →</span>}
       </footer>
-    </article>
+    </>
+  );
+  // On a list each card opens its day; on the day's own page it stays put.
+  return linked ? (
+    <Link className="walk-card linked" to={`/app/history/${entry.poolId}`}>
+      {body}
+    </Link>
+  ) : (
+    <article className="walk-card">{body}</article>
   );
 }
 

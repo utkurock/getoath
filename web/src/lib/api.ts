@@ -36,6 +36,14 @@ export interface Entry {
   simulated?: true;
 }
 
+/** Someone in a pool, as GET /pools/:id/entries lists them. */
+export interface Entrant {
+  address: string;
+  paid: string | null;
+  committedAt: number | null;
+  result: "pending" | "kept" | "burned";
+}
+
 export interface Account {
   address: string;
   linked: boolean;
@@ -69,6 +77,7 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
 export const api = {
   pools: () => request<{ now: number; pools: Pool[] }>("/pools"),
   pool: (id: number) => request<Pool>(`/pools/${id}`),
+  poolEntries: (id: number) => request<{ entries: Entrant[] }>(`/pools/${id}/entries`),
   /** The testnet crowd's demo account. */
   demo: () => request<{ address: string }>("/demo"),
   account: (address: string) => request<Account>(`/accounts/${address}`),

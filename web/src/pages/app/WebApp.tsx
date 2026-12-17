@@ -4,6 +4,7 @@ import { WalletProvider, useWallet } from "../../lib/wallet";
 import { History } from "./History";
 import { AppLayout } from "./Layout";
 import { LinkPhone } from "./LinkPhone";
+import { OathDetail } from "./OathDetail";
 import { PoolDetail } from "./PoolDetail";
 import { Pools } from "./Pools";
 import { Today } from "./Today";
@@ -20,6 +21,7 @@ export default function WebApp() {
           <Route path="pools" element={<Pools />} />
           <Route path="pools/:id" element={<PoolDetail />} />
           <Route path="history" element={<History />} />
+          <Route path="history/:id" element={<OathDetail />} />
           <Route path="wallet" element={<Wallet />} />
           <Route path="link" element={<LinkPhone />} />
         </Route>
