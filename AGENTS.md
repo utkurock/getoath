@@ -15,7 +15,7 @@ Notes for coding agents working in this repository. Read [README.md](README.md) 
 | `server/src/crowd.ts`      | Testnet crowd: 80 house wallets that join and finish XLM pools             |
 | `server/src/indexer.ts`    | Follows contract events into SQLite                                        |
 | `server/scripts/`          | `deploy.ts`, `upgrade.ts` (live contracts), `demo.ts` (cycle without a phone) |
-| `web/src/`                 | Landing page and web app, with a read-only demo account (Vite, React, Leaflet) |
+| `web/src/`                 | Landing page and web app, with a read-only demo account (Vite, React, MapLibre) |
 | `ios/Oath/`                | SwiftUI app: Apple Health steps, Secure Enclave key, signed proofs         |
 
 ## Commands

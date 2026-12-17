@@ -57,9 +57,33 @@
 }
 
 .route-map {
-  height: 260px;
+  position: relative;
+  height: 280px;
   background: var(--paper-2);
-  z-index: 0;
+  overflow: hidden;
+}
+
+.route-map img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: route-in 0.4s ease both;
+}
+
+@keyframes route-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.route-credit {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
 .walk-splits {
@@ -91,15 +115,4 @@
   .walk-stats {
     grid-template-columns: repeat(2, 1fr);
   }
-}
-
-/* OpenStreetMap only draws light tiles; the dark theme dims them. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .route-map .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
-  }
-}
-
-:root[data-theme="dark"] .route-map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
 }
