@@ -1,35 +1,40 @@
 .demo {
-  min-height: 100vh;
-  background: var(--paper);
-  padding: 20px clamp(16px, 3vw, 40px) 64px;
-  max-width: 1240px;
-  margin: 0 auto;
+  overflow-x: clip;
+  background: var(--surface);
 }
 
-.demo-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
+/* The site's dark header, as on the terms page. */
 .demo-hero {
   position: relative;
   overflow: hidden;
-  padding: 28px 24px 44px;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%);
+  padding-bottom: calc(6vw + 48px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6vw), 0 100%);
 }
 
 .demo-hero-body {
   position: relative;
   display: grid;
   gap: 12px;
+  padding-top: clamp(32px, 6vw, 72px);
 }
 
 .demo-hero h1 {
-  font-size: clamp(48px, 8vw, 96px);
+  font-size: clamp(56px, 9vw, 120px);
   margin: 0;
+}
+
+.demo-body {
+  padding-block: 24px 96px;
+}
+
+.demo-footer {
+  padding: calc(5vw + 40px) 0 32px;
+  clip-path: polygon(0 5vw, 100% 0, 100% 100%, 0 100%);
+}
+
+.demo-footer .footer {
+  border-top: 0;
+  padding-top: 0;
 }
 
 .demo-stats {
@@ -49,7 +54,7 @@
 }
 
 .demo-note {
-  margin: 16px 0 28px;
+  margin: 0 0 28px;
 }
 
 .demo-grid {
