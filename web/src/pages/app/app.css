@@ -327,6 +327,11 @@ table.pools .name {
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--wr) * var(--slope)), 0 100%);
 }
 
+/* Beside a flat-bottomed result card, the featured pool ends level with it. */
+.today-grid > .result-card + .today-side > .featured:only-child {
+  margin-bottom: 0;
+}
+
 .pulse {
   display: grid;
   gap: 14px;

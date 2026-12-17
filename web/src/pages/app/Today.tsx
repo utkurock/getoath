@@ -60,12 +60,27 @@ export function Today() {
         }
       />
 
+      {/* With nothing on the line, the latest result takes the big side and today's pools the other. */}
       <div className={active || lastSettled || featured ? "today-grid" : undefined}>
-        {active ? <OathCard entry={active} live={live.data} now={now} simulated={demo} /> : <NoOath />}
+        {active ? (
+          <OathCard entry={active} live={live.data} now={now} simulated={demo} />
+        ) : lastSettled ? (
+          <ResultSummary entry={lastSettled} />
+        ) : (
+          <NoOath />
+        )}
         {(active || lastSettled || featured) && (
           <div className="today-side">
-            {active ? <PoolPulse entry={active} /> : featured && <FeaturedPool pool={featured} now={now} />}
-            {lastSettled && <ResultSummary entry={lastSettled} />}
+            {active ? (
+              <>
+                <PoolPulse entry={active} />
+                {lastSettled && <ResultSummary entry={lastSettled} />}
+              </>
+            ) : featured ? (
+              <FeaturedPool pool={featured} now={now} />
+            ) : (
+              <NoOath />
+            )}
           </div>
         )}
       </div>
