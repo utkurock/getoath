@@ -1,0 +1,179 @@
+.demo {
+  min-height: 100vh;
+  background: var(--paper);
+  padding: 20px clamp(16px, 3vw, 40px) 64px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.demo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.demo-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px 24px 44px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), 0 100%);
+}
+
+.demo-hero-body {
+  position: relative;
+  display: grid;
+  gap: 12px;
+}
+
+.demo-hero h1 {
+  font-size: clamp(48px, 8vw, 96px);
+  margin: 0;
+}
+
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 18px 12px;
+  margin-top: 12px;
+}
+
+.demo-stats .display {
+  font-size: 36px;
+}
+
+.demo-stats .mono {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.demo-note {
+  margin: 16px 0 28px;
+}
+
+.demo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.demo-side {
+  position: sticky;
+  top: 20px;
+}
+
+.walk-feed {
+  display: grid;
+  gap: 20px;
+}
+
+.walk-card {
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  display: grid;
+}
+
+.walk-card > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.walk-card > header b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.walk-card > header .mono {
+  display: block;
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.walk-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: var(--signal);
+  color: var(--white);
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+
+.walk-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.walk-stats .display {
+  font-size: 26px;
+}
+
+.walk-stats .mono {
+  font-size: 9px;
+  margin-top: 4px;
+}
+
+.route-map {
+  height: 260px;
+  background: var(--paper-2);
+  z-index: 0;
+}
+
+.walk-splits {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 38px;
+  padding: 10px 16px 0;
+}
+
+.walk-splits span {
+  flex: 1;
+  max-width: 28px;
+  background: var(--signal);
+  opacity: 0.85;
+}
+
+.walk-card > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 16px 14px;
+  font-size: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .demo-side {
+    position: static;
+  }
+
+  .walk-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* OpenStreetMap only draws light tiles; the dark theme dims them. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .route-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
+  }
+}
+
+:root[data-theme="dark"] .route-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.4);
+}

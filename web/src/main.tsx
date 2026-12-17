@@ -6,6 +6,8 @@ import { Legal } from "./pages/Legal";
 import "./styles.css";
 
 const WebApp = lazy(() => import("./pages/app/WebApp"));
+const Demo = lazy(() => import("./pages/demo/Demo"));
+const loading = <div className="mono" style={{ padding: 32 }}>Loading…</div>;
 
 /** A new page starts at its top; the landing page then glides to any section it was asked for. */
 function ScrollReset() {
@@ -28,8 +30,16 @@ createRoot(document.getElementById("root")!).render(
         <Route
           path="/app/*"
           element={
-            <Suspense fallback={<div className="mono" style={{ padding: 32 }}>Loading…</div>}>
+            <Suspense fallback={loading}>
               <WebApp />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/demo"
+          element={
+            <Suspense fallback={loading}>
+              <Demo />
             </Suspense>
           }
         />

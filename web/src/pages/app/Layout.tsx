@@ -92,6 +92,10 @@ function Connect() {
             <Link className="link" to="/app/pools">
               Browse pools first
             </Link>
+            {" · "}
+            <Link className="link" to="/demo">
+              See a sample account
+            </Link>
           </p>
         </div>
       </section>

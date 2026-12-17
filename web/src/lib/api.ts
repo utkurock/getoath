@@ -67,6 +67,8 @@ async function request<T>(path: string, init: RequestInit & { token?: string } =
 export const api = {
   pools: () => request<{ now: number; pools: Pool[] }>("/pools"),
   pool: (id: number) => request<Pool>(`/pools/${id}`),
+  /** The testnet crowd's sample account. */
+  demo: () => request<{ address: string }>("/demo"),
   account: (address: string) => request<Account>(`/accounts/${address}`),
   live: (address: string, token: string) => request<Live>(`/accounts/${address}/live`, { token }),
   createPairing: (address: string) =>
