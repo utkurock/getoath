@@ -55,51 +55,55 @@ private struct AssetHead: View {
     }
 }
 
+/// One pool: the goal once on the badge, and the stake as the card's headline.
 private struct PoolCard: View {
     let pool: Pool
     let entry: Entry?
     let committed: Bool
 
-    private var day: String {
-        let now = Int(Date().timeIntervalSince1970)
-        return pool.closesAt / 86_400 > now / 86_400 ? "Tomorrow" : "Today"
+    private var tomorrow: Bool {
+        pool.closesAt / 86_400 > Int(Date().timeIntervalSince1970) / 86_400
     }
 
     var body: some View {
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 Spacer()
                 Display(pool.badge, size: 56)
-                Mono(pool.goalText, size: 11)
+                Mono(pool.isSteps ? "Steps" : "Km", size: 11)
             }
             .foregroundStyle(committed ? Color.white : Color.paper)
             .padding(14)
-            .frame(width: 140, alignment: .leading)
+            .frame(width: 124, alignment: .leading)
             .frame(maxHeight: .infinity)
             .background(committed ? Color.signal : Color.ink)
             .clipShape(SlantRight())
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Display(pool.name, size: 26)
+                    Mono(tomorrow ? "Stake · tomorrow" : "Stake", size: 10).foregroundStyle(.secondary)
                     Spacer()
-                    Mono(pool.stakeText, size: 13).bold()
+                    if committed {
+                        Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 10)
+                            .foregroundStyle(Color.paper)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.ink, in: Slant(inset: 5))
+                    }
                 }
-                if day == "Tomorrow" {
-                    Mono(day, size: 11).foregroundStyle(.secondary)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Display(Amount.short(pool.stake), size: 48)
+                    Display(pool.asset.rawValue, size: 22)
                 }
-                if committed {
-                    Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 11)
-                        .foregroundStyle(Color.paper)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.ink, in: Slant(inset: 6))
-                }
+                Mono("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)", size: 10)
+                    .foregroundStyle(.secondary)
             }
+            .padding(.leading, 4)
             .padding(14)
         }
-        .frame(height: 112)
+        .frame(height: 120)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        .accessibilityElement(children: .combine)
     }
 }
 
