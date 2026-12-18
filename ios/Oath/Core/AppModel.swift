@@ -19,6 +19,9 @@ final class AppModel {
     var poolPath: [Pool] = []
     /// Pools committed from this phone that the server has not indexed yet.
     private(set) var pendingCommits: Set<Int> = []
+    /// Apple Health steps that count today: since the commit in a step pool, else since 00:00 UTC. Nil until read.
+    private(set) var steps: Int?
+    @ObservationIgnored private var postedSteps: Int?
 
     let recorder = ActivityRecorder()
     @ObservationIgnored private let api = API()
@@ -75,6 +78,25 @@ final class AppModel {
         Asset.allCases.filter { asset in asset == .XLM || entries.contains { $0.pool.asset == asset } }
     }
 
+    /// Today's step pool, while it can still be proven.
+    var stepEntry: Entry? {
+        activeEntry.flatMap { $0.pool.isSteps && $0.state == .committed ? $0 : nil }
+    }
+
+    /// Where today's steps start counting: the step pool's start, else 00:00 UTC.
+    var stepsStart: Date {
+        if let pool = stepEntry?.pool { return stepsStart(for: pool) }
+        let now = Int(Date().timeIntervalSince1970)
+        return Date(timeIntervalSince1970: TimeInterval(now - now % 86_400))
+    }
+
+    /// Where a step pool's steps start counting: the later of its day's start and the commit.
+    func stepsStart(for pool: Pool) -> Date {
+        let dayStart = pool.closesAt - pool.closesAt % 86_400
+        let committedAt = entry(for: pool)?.committedAt ?? Int(Date().timeIntervalSince1970)
+        return Date(timeIntervalSince1970: TimeInterval(max(dayStart, committedAt)))
+    }
+
     var lastSettled: Entry? {
         entries.first { $0.pool.status == .settled }
     }
@@ -107,6 +129,17 @@ final class AppModel {
             if let t = await transfers { self.transfers = t }
         }
         if let p = await pools { self.pools = p }
+        await refreshSteps()
+    }
+
+    /// Reads today's steps and shares them with the web app while a step pool is on.
+    func refreshSteps() async {
+        guard Health.shared.isAvailable, keyPair != nil else { return }
+        steps = await Health.shared.steps(since: stepsStart)
+        if let pool = stepEntry?.pool, linked, let steps, steps != postedSteps {
+            await postProgress(pool: pool, meters: 0, steps: steps)
+            postedSteps = steps
+        }
     }
 
     // MARK: Wallet
@@ -143,6 +176,8 @@ final class AppModel {
         keyPair = nil
         account = nil
         balances = nil
+        steps = nil
+        postedSteps = nil
         onboarded = false
     }
 
@@ -218,10 +253,7 @@ final class AppModel {
     /// Proves a step pool from today's Apple Health totals.
     func submitSteps(for pool: Pool) async throws -> ProofResult {
         guard let address else { throw OathError.server("no_activity") }
-        // Steps count from the later of the pool day's start and the commit.
-        let dayStart = TimeInterval(pool.closesAt - pool.closesAt % 86_400)
-        let committedAt = TimeInterval(entry(for: pool)?.committedAt ?? Int(Date().timeIntervalSince1970))
-        let since = Date(timeIntervalSince1970: max(dayStart, committedAt))
+        let since = stepsStart(for: pool)
         let health = Health.shared
         let vehicle = await health.vehicleSeconds(since: since)
         let proof = ActivityProof(

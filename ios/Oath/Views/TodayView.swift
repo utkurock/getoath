@@ -63,7 +63,6 @@ private struct OathCard: View {
     @Environment(AppModel.self) private var model
     let entry: Entry
     @Binding var tab: AppTab
-    @State private var steps = 0
     @State private var busy = false
     @State private var message: String?
     @State private var shownProgress = 0.0
@@ -74,7 +73,7 @@ private struct OathCard: View {
 
     private var value: Double {
         if done { return Double(pool.goal) }
-        if pool.isSteps { return Double(steps) }
+        if pool.isSteps { return Double(model.steps ?? 0) }
         return model.recorder.startedAt != nil ? model.recorder.meters : 0
     }
 
@@ -112,7 +111,8 @@ private struct OathCard: View {
                 if pool.isSteps {
                     Button(busy ? "Checking…" : "Prove steps") { proveSteps() }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
-                        .disabled(busy || steps < pool.goal)
+                        .disabled(busy || (model.steps ?? 0) < pool.goal)
+                    if model.steps == 0 { NoStepsHint().foregroundStyle(Color.mutedDark) }
                 } else {
                     Button(model.recorder.startedAt == nil ? "Start run" : "Resume run") { tab = .run }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
@@ -126,13 +126,6 @@ private struct OathCard: View {
         .background(Color.slab, in: SlantBottom(drop: 24))
         .onAppear { animateProgress() }
         .onChange(of: value) { animateProgress() }
-        .task(id: pool.id) {
-            guard pool.isSteps, !done else { return }
-            let dayStart = pool.closesAt - pool.closesAt % 86_400
-            let since = max(dayStart, entry.committedAt ?? dayStart)
-            steps = await Health.shared.steps(since: Date(timeIntervalSince1970: TimeInterval(since)))
-            await model.postProgress(pool: pool, meters: 0, steps: steps)
-        }
     }
 
     private func animateProgress() {
@@ -156,6 +149,7 @@ private struct OathCard: View {
 }
 
 private struct EmptyOath: View {
+    @Environment(AppModel.self) private var model
     @Binding var tab: AppTab
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -164,6 +158,15 @@ private struct EmptyOath: View {
             VStack(alignment: .leading, spacing: 14) {
                 Mono("Today's oath").foregroundStyle(Color.mutedDark)
                 Display("Nothing on\nthe line.", size: 56, rise: true)
+                if let steps = model.steps {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Display(steps.formatted(), size: 44)
+                            .contentTransition(.numericText(value: Double(steps)))
+                            .animation(.snappy, value: steps)
+                        Mono("Steps since 00:00 UTC", size: 11).foregroundStyle(Color.mutedDark)
+                    }
+                    if steps == 0 { NoStepsHint().foregroundStyle(Color.mutedDark) }
+                }
                 Button("See today's pools") { tab = .pools }
                     .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
             }
@@ -172,6 +175,15 @@ private struct EmptyOath: View {
             .padding(.bottom, 24)
         }
         .clipShape(SlantBottom(drop: 24))
+    }
+}
+
+/// Apple Health hides a denied read as zero steps, so say where to allow it.
+private struct NoStepsHint: View {
+    var body: some View {
+        Text("No steps from Apple Health? Allow it in Settings → Privacy & Security → Health → OATH.")
+            .font(.body(13))
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -16,6 +16,7 @@ struct OathApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Appearance.key) private var appearance = Appearance.system
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
@@ -33,6 +34,9 @@ struct RootView: View {
                 await model.refresh()
                 try? await Task.sleep(for: .seconds(20))
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await model.refresh() } }
         }
     }
 }
@@ -86,6 +90,11 @@ struct MainTabs: View {
             }
         }
         .sheet(item: $pairing) { url in PairConfirmView(url: url) }
+        .task {
+            // Apple Health asks once; afterwards this returns at once.
+            try? await Health.shared.requestAccess()
+            await model.refreshSteps()
+        }
     }
 }
 
