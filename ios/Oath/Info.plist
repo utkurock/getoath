@@ -34,6 +34,8 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>OATHApiURL</key>
 	<string>$(OATH_API_URL)</string>
 </dict>
