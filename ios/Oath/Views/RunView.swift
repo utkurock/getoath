@@ -9,33 +9,22 @@ struct RunView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var shortAlert = false
+    @State private var walkDone = false
 
+    /// A distance pool this recording proves. Step pools are proven from Apple Health, so any walk counts.
     private var pool: Pool? {
         model.activeEntry.flatMap { $0.state == .committed && !$0.pool.isSteps ? $0.pool : nil }
     }
 
     var body: some View {
-        Group {
-            if let pool {
-                recording(pool)
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    Spacer()
-                    Display("No run\non the line.", size: 64)
-                    Text("Commit to a pool first.")
-                    Spacer()
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .foregroundStyle(.white)
-                .background(Color.slab)
-            }
-        }
+        recording(pool)
     }
 
-    private func recording(_ pool: Pool) -> some View {
+    private func recording(_ pool: Pool?) -> some View {
         let rec = model.recorder
-        let goal = Double(pool.goal)
+        let goal = Double(pool?.goal ?? 0)
+        let stepPool = model.stepEntry?.pool
+        let title = pool?.name ?? stepPool.map { "\($0.name) · walk" } ?? "Walk"
 
         return GeometryReader { geo in
         ScrollView {
@@ -61,7 +50,7 @@ struct RunView: View {
                         HStack(spacing: 6) {
                             Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
                                 .blinking(rec.state == .recording)
-                            Mono("\(pool.name) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
+                            Mono("\(title) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
@@ -83,7 +72,7 @@ struct RunView: View {
                         .contentTransition(.numericText(value: rec.meters))
                         .animation(.snappy, value: rec.meters)
                     Spacer()
-                    Mono("km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
+                    Mono(pool == nil ? "km" : "km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
                 }
                 .padding(.horizontal, 20)
 
@@ -104,19 +93,34 @@ struct RunView: View {
 
                 HStack {
                     Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
-                    Stat(value: String(format: "%.2f", max(goal - rec.meters, 0) / 1000), label: "Km to go")
-                }
-                .padding(.horizontal, 20)
-
-                HStack {
-                    Mono("\(pool.stakeText) at risk")
-                    Spacer()
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        Mono("\(clock(Double(pool.closesAt) - ctx.date.timeIntervalSince1970, hours: true)) left").foregroundStyle(Color.signal)
+                    if pool != nil {
+                        Stat(value: String(format: "%.2f", max(goal - rec.meters, 0) / 1000), label: "Km to go")
+                    } else {
+                        Stat(value: rec.steps.formatted(), label: "Steps this walk")
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 8)
+
+                if let line = pool ?? stepPool {
+                    HStack {
+                        if let stepPool, pool == nil {
+                            Mono("\((model.steps ?? 0).formatted()) / \(stepPool.goal.formatted()) steps today")
+                        } else {
+                            Mono("\(line.stakeText) at risk")
+                        }
+                        Spacer()
+                        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                            Mono("\(clock(Double(line.closesAt) - ctx.date.timeIntervalSince1970, hours: true)) left").foregroundStyle(Color.signal)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                } else {
+                    Mono("Not in a pool today · this walk is just for you")
+                        .foregroundStyle(Color.mutedDark)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                }
 
                 if rec.authorizationDenied {
                     Text("Location is off.").font(.body(13)).padding(.horizontal, 20)
@@ -130,8 +134,9 @@ struct RunView: View {
         .sensoryFeedback(.impact(weight: .medium), trigger: rec.state)
         .foregroundStyle(.white)
         .background(Color.slab)
-        .task(id: pool.id) {
-            // Share live progress with the web app while recording.
+        .task(id: pool?.id) {
+            // Share live progress of a distance pool with the web app while recording.
+            guard let pool else { return }
             while !Task.isCancelled {
                 if rec.state == .recording {
                     await model.postProgress(pool: pool, meters: rec.meters, steps: rec.steps)
@@ -153,10 +158,11 @@ struct RunView: View {
             .brandSheet([.height(340)])
         }
         .sheet(item: $result) { ProofSheet(result: $0) }
+        .sheet(isPresented: $walkDone, onDismiss: { rec.reset() }) { WalkSummary() }
     }
 
     /// Pause/Resume and Finish float over the screen as Liquid Glass.
-    private func controls(_ pool: Pool) -> some View {
+    private func controls(_ pool: Pool?) -> some View {
         let rec = model.recorder
         return HStack(spacing: 12) {
             if rec.state == .recording {
@@ -175,9 +181,13 @@ struct RunView: View {
         .padding(.bottom, 8)
     }
 
-    private func finish(_ pool: Pool) {
+    private func finish(_ pool: Pool?) {
         let rec = model.recorder
         rec.pause()
+        guard let pool else {
+            walkDone = true
+            return
+        }
         guard rec.meters >= Double(pool.goal) else {
             shortAlert = true
             return
@@ -214,6 +224,58 @@ private struct ProofSheet: View {
         }
         .padding(24)
         .brandSheet()
+    }
+}
+
+/// The end of a walk outside a distance pool: what it added up to, and the step proof once the goal is met.
+private struct WalkSummary: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var busy = false
+    @State private var message: String?
+
+    var body: some View {
+        let rec = model.recorder
+        let stepPool = model.stepEntry?.pool
+        VStack(alignment: .leading, spacing: 16) {
+            Display("Walk\ndone.", size: 64, rise: true)
+            HStack {
+                Stat(value: String(format: "%.2f", rec.meters / 1000), label: "Km")
+                Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
+                Stat(value: rec.steps.formatted(), label: "Steps")
+            }
+            if let stepPool {
+                let steps = model.steps ?? 0
+                Mono("\(stepPool.name) · \(steps.formatted()) / \(stepPool.goal.formatted()) steps today", size: 11)
+                    .foregroundStyle(.secondary)
+                if let message { Text(message).font(.body(14)) }
+                Spacer()
+                if steps >= stepPool.goal {
+                    Button(busy ? "Checking…" : "Prove steps") { prove(stepPool) }
+                        .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
+                        .disabled(busy)
+                }
+            } else {
+                Spacer()
+            }
+            Button("Done") { dismiss() }.buttonStyle(SlantButtonStyle())
+        }
+        .padding(24)
+        .task { await model.refreshSteps() }
+        .brandSheet([.large])
+    }
+
+    private func prove(_ pool: Pool) {
+        busy = true
+        Task {
+            do {
+                let result = try await model.submitSteps(for: pool)
+                message = result.accepted ? "Oath kept. Payout after 23:59 UTC." : ServerMessages.text(for: result.reason ?? "")
+            } catch {
+                message = error.localizedDescription
+            }
+            busy = false
+        }
     }
 }
 
