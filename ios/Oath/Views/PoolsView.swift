@@ -2,21 +2,29 @@ import SwiftUI
 
 struct PoolsView: View {
     @Environment(AppModel.self) private var model
-    private var pools: [Pool] {
-        model.pools.filter { $0.status == .open || $0.status == .upcoming }
+    /// Open and upcoming pools, one group per asset like the web app: XLM first, soonest and smallest first.
+    private var groups: [(asset: Asset, pools: [Pool])] {
+        let open = model.pools.filter { $0.status == .open || $0.status == .upcoming }
+        return Asset.allCases
+            .map { asset in (asset, open.filter { $0.asset == asset }.sorted { ($0.closesAt, $0.goal) < ($1.closesAt, $1.goal) }) }
+            .filter { !$0.pools.isEmpty }
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Display("Today's pools", size: 54)
-                if pools.isEmpty {
+                if groups.isEmpty {
                     Text("No open pools.").foregroundStyle(.secondary)
                 }
-                ForEach(Array(pools.enumerated()), id: \.element.id) { index, pool in
-                    NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool), committed: model.isIn(pool)) }
-                        .rise(min(Double(index) * 0.06, 0.4))
-                        .buttonStyle(.plain)
+                ForEach(Array(groups.enumerated()), id: \.element.asset) { section, group in
+                    AssetHead(asset: group.asset, pools: group.pools)
+                        .padding(.top, section == 0 ? 0 : 18)
+                    ForEach(Array(group.pools.enumerated()), id: \.element.id) { index, pool in
+                        NavigationLink(value: pool) { PoolCard(pool: pool, entry: model.entry(for: pool), committed: model.isIn(pool)) }
+                            .rise(min(Double(section * 4 + index) * 0.06, 0.4))
+                            .buttonStyle(.plain)
+                    }
                 }
             }
             .padding(20)
@@ -24,6 +32,26 @@ struct PoolsView: View {
         .background(Color.surface)
         .navigationDestination(for: Pool.self) { PoolDetailView(pool: $0) }
         .refreshable { await model.refresh() }
+    }
+}
+
+/// A group's heading: the asset's mark and name, and what its pools hold.
+private struct AssetHead: View {
+    let asset: Asset
+    let pools: [Pool]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                AssetIcon(asset: asset, size: 26)
+                Display("\(asset.rawValue) pools", size: 30)
+            }
+            let entrants = pools.reduce(0) { $0 + $1.committed }
+            let pot = pools.reduce(Decimal(0)) { $0 + Amount.decimal($1.pot) }
+            Mono("\(pools.count) pools · \(entrants) in · \(Amount.short(pot)) \(asset.rawValue) in pots", size: 11)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

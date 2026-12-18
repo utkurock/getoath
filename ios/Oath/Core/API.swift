@@ -82,8 +82,12 @@ enum Amount {
     }
 
     static func short(_ stroops: String) -> String {
-        let value = decimal(stroops)
-        return value == value.rounded(0) ? format(value, decimals: 0) : format(value)
+        short(decimal(stroops))
+    }
+
+    /// Whole numbers without decimals, the rest with two.
+    static func short(_ value: Decimal) -> String {
+        value == value.rounded(0) ? format(value, decimals: 0) : format(value)
     }
 }
 

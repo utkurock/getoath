@@ -99,6 +99,20 @@ struct Mono: View {
     }
 }
 
+/// The Stellar Lumens or USDC mark. XLM takes the text colour, USDC keeps its own blue.
+struct AssetIcon: View {
+    let asset: Asset
+    var size: CGFloat = 24
+
+    var body: some View {
+        Image(asset.rawValue)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityLabel(asset.rawValue)
+    }
+}
+
 /// Parallelogram used for buttons, tabs and badges.
 struct Slant: Shape {
     var inset: CGFloat = 12
