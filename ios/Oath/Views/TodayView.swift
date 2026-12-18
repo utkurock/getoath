@@ -117,7 +117,6 @@ private struct OathCard: View {
                     Button(busy ? "Checking…" : "Prove steps") { proveSteps() }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
                         .disabled(busy || (model.steps ?? 0) < pool.goal)
-                    if model.steps == 0 { NoStepsHint().foregroundStyle(Color.mutedDark) }
                 } else {
                     Button(model.recorder.startedAt == nil ? "Start run" : "Resume run") { tab = .run }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
@@ -170,7 +169,6 @@ private struct EmptyOath: View {
                             .animation(.snappy, value: steps)
                         Mono("Steps since 00:00 UTC", size: 11).foregroundStyle(Color.mutedDark)
                     }
-                    if steps == 0 { NoStepsHint().foregroundStyle(Color.mutedDark) }
                 }
                 Button("See today's pools") { tab = .pools }
                     .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
@@ -180,15 +178,6 @@ private struct EmptyOath: View {
             .padding(.bottom, 24)
         }
         .clipShape(SlantBottom(drop: 24))
-    }
-}
-
-/// Apple Health hides a denied read as zero steps, so say where to allow it.
-private struct NoStepsHint: View {
-    var body: some View {
-        Text("No steps from Apple Health? Allow it in Settings → Privacy & Security → Health → OATH.")
-            .font(.body(13))
-            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

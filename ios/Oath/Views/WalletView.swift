@@ -32,6 +32,8 @@ struct WalletView: View {
                     .overlay(Rectangle().stroke(Color.signal, lineWidth: 1.5))
                 }
 
+                if model.stepAccessNeeded { stepAccess }
+
                 ForEach(model.assetsInPlay, id: \.self) { asset in summary(asset).rise(0.15) }
 
                 activity.rise(0.25)
@@ -149,6 +151,40 @@ struct WalletView: View {
             Mono(label, size: 10).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Shown only while steps cannot be read: Motion & Fitness off, or Apple Health never asked.
+    private var stepAccess: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "figure.walk")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: 40, height: 36)
+                .background(Color.signal, in: Slant(inset: 7))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Steps are off").font(.body(15, .semibold))
+                Mono("Motion & Fitness · Apple Health", size: 10).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Allow") {
+                Task {
+                    await model.allowSteps()
+                    // Asked before and turned down: only Settings can turn it back on.
+                    if model.stepAccessNeeded, let url = URL(string: UIApplication.openSettingsURLString) {
+                        await UIApplication.shared.open(url)
+                    }
+                }
+            }
+            .font(.display(20))
+            .textCase(.uppercase)
+            .foregroundStyle(Color.paper)
+            .padding(.horizontal, 16)
+            .frame(height: 38)
+            .background(Color.ink, in: Slant(inset: 8))
+            .buttonStyle(.plain)
+        }
+        .padding(12)
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
     }
 
     private var activity: some View {
