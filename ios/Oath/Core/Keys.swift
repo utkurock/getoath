@@ -66,7 +66,7 @@ enum ServerMessages {
         case "outside_pool_day": return "Outside the pool day."
         case "before_commit": return "Started before your commit."
         case "commit_pending": return "Commit still confirming."
-        case "health_unavailable": return "Apple Health could not be read. Unlock the phone and try again."
+        case "health_unavailable": return "Steps could not be read. Unlock the phone and try again."
         case "proof_window_closed": return "This pool has settled."
         case "attestation_required": return "Install OATH from TestFlight."
         case "attestation_invalid", "bad_challenge": return "Couldn't verify this iPhone."

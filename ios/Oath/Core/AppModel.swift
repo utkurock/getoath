@@ -21,7 +21,13 @@ final class AppModel {
     private(set) var pendingCommits: Set<Int> = []
     /// Apple Health steps that count today: since the commit in a step pool, else since 00:00 UTC. Nil until read.
     private(set) var steps: Int?
+    /// Motion & Fitness is off or Apple Health was never asked; the wallet offers to fix it.
+    private(set) var stepAccessNeeded = false
     @ObservationIgnored private var postedSteps: Int?
+    /// Where the live pedometer count starts, and the last counts from a full read and from it.
+    @ObservationIgnored private var liveStart: Date?
+    @ObservationIgnored private var readSteps = 0
+    @ObservationIgnored private var liveSteps = 0
     /// Why registering this iPhone with the account failed; nil while it works or has not been tried.
     private(set) var linkError: String?
     @ObservationIgnored private var linking = false
@@ -136,13 +142,27 @@ final class AppModel {
         await refreshSteps()
     }
 
-    /// Reads today's steps and shares them with the web app while a step pool is on.
+    /// Reads today's steps, follows the pedometer live, and shares them with the web app while a step pool is on.
     func refreshSteps() async {
         // Wait for the account: until its entries are known, the count would start at 00:00 UTC
         // and drop once a commit moves the start.
-        guard Health.shared.isAvailable, keyPair != nil, account != nil else { return }
-        guard let read = await Health.shared.steps(since: stepsStart) else { return }
-        steps = read
+        guard keyPair != nil, account != nil else { return }
+        let health = Health.shared
+        stepAccessNeeded = await health.needsAccess()
+        let start = stepsStart
+        if liveStart != start {
+            liveStart = start
+            readSteps = 0
+            liveSteps = 0
+            health.followSteps(since: start) { [weak self] count in
+                guard let self, self.liveStart == start else { return }
+                self.liveSteps = count
+                self.steps = max(self.readSteps, count)
+            }
+        }
+        guard let read = await health.walking(since: start), liveStart == start else { return }
+        readSteps = read.steps
+        steps = max(readSteps, liveSteps)
         if let pool = stepEntry?.pool, linked, let steps, steps != postedSteps {
             await postProgress(pool: pool, meters: 0, steps: steps)
             postedSteps = steps
@@ -175,8 +195,16 @@ final class AppModel {
         await refresh()
     }
 
+    /// Asks for Motion & Fitness and Apple Health again and reads the steps.
+    func allowSteps() async {
+        try? await Health.shared.requestAccess()
+        await refreshSteps()
+    }
+
     func signOut() {
         recorder.reset()
+        Health.shared.stopFollowingSteps()
+        liveStart = nil
         AccountKey.remove()
         DeviceKey.reset()
         AppAttest.reset()
@@ -283,15 +311,15 @@ final class AppModel {
         guard let address else { throw OathError.server("no_activity") }
         let since = stepsStart(for: pool)
         let health = Health.shared
-        guard let steps = await health.steps(since: since) else { throw OathError.server("health_unavailable") }
+        guard let walk = await health.walking(since: since) else { throw OathError.server("health_unavailable") }
         let vehicle = await health.vehicleSeconds(since: since)
         let proof = ActivityProof(
             address: address,
             poolId: pool.id,
             startedAt: since,
             endedAt: Date(),
-            meters: await health.meters(since: since) ?? 0,
-            steps: steps,
+            meters: walk.meters,
+            steps: walk.steps,
             splits: [],
             automotiveSeconds: vehicle.automotive,
             cyclingSeconds: vehicle.cycling
