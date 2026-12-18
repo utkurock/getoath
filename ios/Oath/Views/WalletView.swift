@@ -1,11 +1,11 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct WalletView: View {
     @Environment(AppModel.self) private var model
     @State private var busy = false
     @State private var message: String?
     @State private var scanning = false
-    @State private var showSecret = false
     @State private var options = false
 
     var body: some View {
@@ -26,24 +26,12 @@ struct WalletView: View {
 
                 ForEach(model.assetsInPlay, id: \.self) { asset in summary(asset).rise(0.15) }
 
-                if showSecret, let seed = model.keyPair?.secretSeed {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Mono("Secret key · keep it private", size: 10).foregroundStyle(Color.signal)
-                        Text(seed).font(.mono(12)).textSelection(.enabled)
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(Rectangle().stroke(Color.signal, lineWidth: 1.5))
-                    .transition(.opacity)
-                }
-
                 activity.rise(0.25)
 
                 if let message { Text(message).font(.body(13)) }
             }
             .padding(20)
             .foregroundStyle(Color.ink)
-            .animation(.snappy, value: showSecret)
         }
         .background(Color.paper)
         .refreshable { await model.refresh() }
@@ -56,8 +44,7 @@ struct WalletView: View {
         .sheet(isPresented: $options) {
             WalletOptions(
                 linked: model.linked,
-                secretShown: showSecret,
-                onSecret: { showSecret.toggle() },
+                seed: model.keyPair?.secretSeed,
                 onUnlink: { run { try await model.unlinkDevice() } },
                 onRemove: { model.signOut() }
             )
@@ -290,17 +277,20 @@ private struct ActivityRow: View {
 /// Wallet settings in the brand's own sheet, with the remove step inside it.
 private struct WalletOptions: View {
     let linked: Bool
-    let secretShown: Bool
-    let onSecret: () -> Void
+    let seed: String?
     let onUnlink: () -> Void
     let onRemove: () -> Void
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @State private var confirmRemove = false
+    @State private var showSeed = false
 
     var body: some View {
         Group {
-            if confirmRemove {
+            if showSeed, let seed {
+                SecretKeyPanel(seed: seed)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if confirmRemove {
                 BrandDialog(
                     title: "Remove\nwallet?",
                     message: "Without a copy of the key, the account is lost.",
@@ -314,15 +304,16 @@ private struct WalletOptions: View {
                 list.transition(.move(edge: .leading).combined(with: .opacity))
             }
         }
-        .brandSheet([.height(470)])
+        .brandSheet([.height(540)])
     }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             Display("Options", size: 44).padding(.bottom, 12)
-            row(secretShown ? "Hide secret key" : "Show secret key", icon: "key.fill") {
-                onSecret()
-                dismiss()
+            if seed != nil {
+                row("Show secret key", icon: "key.fill") {
+                    withAnimation(.snappy) { showSeed = true }
+                }
             }
             if linked {
                 row("Unlink this phone", icon: "iphone.slash") {
@@ -360,5 +351,42 @@ private struct WalletOptions: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The account's secret key, shown in the options sheet until it closes, with a copy that clears itself.
+private struct SecretKeyPanel: View {
+    let seed: String
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Display("Secret\nkey", size: 56, rise: true)
+            Text("Anyone with this key controls the account. Import it into a web wallet to use the same account on getoath.run.")
+                .font(.body(15))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(seed)
+                .font(.mono(14))
+                .textSelection(.enabled)
+                .privacySensitive()
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(Rectangle().stroke(Color.signal, lineWidth: 1.5))
+            Spacer(minLength: 8)
+            Button(copied ? "Copied · clears in 2 min" : "Copy key") { copy() }
+                .buttonStyle(SlantButtonStyle(background: copied ? .signal : .ink, foreground: copied ? .white : .paper))
+            Button("Done") { dismiss() }.buttonStyle(QuietButtonStyle())
+        }
+        .padding(24)
+        .sensoryFeedback(.success, trigger: copied) { _, now in now }
+    }
+
+    private func copy() {
+        UIPasteboard.general.setItems(
+            [[UTType.plainText.identifier: seed]],
+            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)]
+        )
+        withAnimation(.snappy) { copied = true }
     }
 }
