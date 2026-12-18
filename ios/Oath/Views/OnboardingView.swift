@@ -106,12 +106,12 @@ struct OnboardingView: View {
                 }
 
                 StepBar(step: 2)
-                Button(busy ? "Linking…" : "Allow access") {
+                Button(busy ? "Setting up…" : "Allow access") {
                     run {
                         try await Health.shared.requestAccess()
                         model.recorder.requestPermission()
-                        try await model.linkDevice()
                         model.onboarded = true
+                        await model.ensureLinked()
                     }
                 }
                 .buttonStyle(SlantButtonStyle())

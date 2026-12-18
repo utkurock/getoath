@@ -57,10 +57,10 @@ enum OathError: LocalizedError {
 enum ServerMessages {
     static func text(for code: String) -> String {
         switch code {
-        case "wallet_mismatch": return "Different wallet on the web."
+        case "wallet_mismatch": return "The web is connected to a different wallet. Connect one with this phone's account."
         case "expired": return "Code expired."
         case "not_committed": return "You are not in this pool."
-        case "device_not_linked": return "This phone is not linked yet."
+        case "device_not_linked": return "This iPhone is still being set up."
         case "goal_not_met": return "Not there yet."
         case "pace", "vehicle_motion", "cadence", "stride": return "Activity rejected."
         case "outside_pool_day": return "Outside the pool day."

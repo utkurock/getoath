@@ -22,6 +22,9 @@ final class AppModel {
     /// Apple Health steps that count today: since the commit in a step pool, else since 00:00 UTC. Nil until read.
     private(set) var steps: Int?
     @ObservationIgnored private var postedSteps: Int?
+    /// Why registering this iPhone with the account failed; nil while it works or has not been tried.
+    private(set) var linkError: String?
+    @ObservationIgnored private var linking = false
 
     let recorder = ActivityRecorder()
     @ObservationIgnored private let api = API()
@@ -129,6 +132,7 @@ final class AppModel {
             if let t = await transfers { self.transfers = t }
         }
         if let p = await pools { self.pools = p }
+        await ensureLinked()
         await refreshSteps()
     }
 
@@ -178,10 +182,31 @@ final class AppModel {
         balances = nil
         steps = nil
         postedSteps = nil
+        linkError = nil
         onboarded = false
     }
 
     // MARK: Device
+
+    /// Registers this iPhone as the account's verifier, so it can commit and prove. It happens on its own;
+    /// after a failure it waits for `retryLink`.
+    func ensureLinked() async {
+        guard onboarded, keyPair != nil, let account, !account.linked, !linking, linkError == nil else { return }
+        linking = true
+        defer { linking = false }
+        do { try await linkDevice() } catch { linkError = error.localizedDescription }
+    }
+
+    func retryLink() async {
+        linkError = nil
+        await ensureLinked()
+    }
+
+    /// Unlinks this iPhone, which also signs out the web, then forgets the wallet.
+    func removeWallet() async {
+        if linked { try? await unlinkDevice() }
+        signOut()
+    }
 
     func linkDevice() async throws {
         guard let keyPair else { return }

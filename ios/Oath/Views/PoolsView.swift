@@ -221,7 +221,7 @@ struct PoolDetailView: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background(Color.paper2, in: Slant(inset: 16))
             } else if !model.linked {
-                Text("LINK THIS PHONE FIRST").font(.display(22)).frame(maxWidth: .infinity, minHeight: 64)
+                Text("SETTING UP THIS IPHONE").font(.display(22)).frame(maxWidth: .infinity, minHeight: 64)
                     .background(Color.paper2, in: Slant(inset: 16))
             } else {
                 Button(busy ? "Committing…" : "Commit \(pool.stakeText)") { commit() }
@@ -229,7 +229,9 @@ struct PoolDetailView: View {
                     .disabled(busy || !enough)
                     .opacity(enough ? 1 : 0.4)
             }
-            Mono(model.otherPoolSameDay(as: pool) != nil && !model.isIn(pool)
+            Mono(!model.linked && !model.isIn(pool) && pool.status == .open
+                 ? (model.linkError.map { "\($0) Try again in Wallet." } ?? "Registering this iPhone with your account")
+                 : model.otherPoolSameDay(as: pool) != nil && !model.isIn(pool)
                  ? "One pool a day"
                  : !enough && !model.isIn(pool) && pool.status == .open && model.linked
                  ? (model.balances != nil && model.balances?.of(pool.asset) == nil

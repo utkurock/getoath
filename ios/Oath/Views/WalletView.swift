@@ -5,7 +5,7 @@ struct WalletView: View {
     @Environment(AppModel.self) private var model
     @State private var busy = false
     @State private var message: String?
-    @State private var scanning = false
+    @State private var connecting = false
     @State private var options = false
 
     var body: some View {
@@ -19,9 +19,17 @@ struct WalletView: View {
 
                 balanceCard.rise(0.05)
 
-                if !model.linked {
-                    Button("Link this phone") { linkPhone() }
-                        .buttonStyle(SlantButtonStyle(background: .signal, height: 52))
+                if let error = model.linkError {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Mono("This iPhone isn't set up yet", size: 10).foregroundStyle(Color.signal)
+                        Text(error).font(.body(14))
+                        Button(busy ? "…" : "Try again") { run { await model.retryLink() } }
+                            .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white, height: 48))
+                            .disabled(busy)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(Rectangle().stroke(Color.signal, lineWidth: 1.5))
                 }
 
                 ForEach(model.assetsInPlay, id: \.self) { asset in summary(asset).rise(0.15) }
@@ -35,18 +43,16 @@ struct WalletView: View {
         }
         .background(Color.paper)
         .refreshable { await model.refresh() }
-        .fullScreenCover(isPresented: $scanning) {
-            ScanSheet { code in
-                scanning = false
+        .fullScreenCover(isPresented: $connecting) {
+            ConnectWebView { code in
+                connecting = false
                 if let url = URL(string: code) { model.pendingPairURL = url }
             }
         }
         .sheet(isPresented: $options) {
             WalletOptions(
-                linked: model.linked,
                 seed: model.keyPair?.secretSeed,
-                onUnlink: { run { try await model.unlinkDevice() } },
-                onRemove: { model.signOut() }
+                onRemove: { Task { await model.removeWallet() } }
             )
         }
     }
@@ -94,7 +100,7 @@ struct WalletView: View {
                 HStack(spacing: 10) {
                     Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night, height: 48))
-                    Button("Link web") { scanning = true }
+                    Button("Connect web") { connecting = true }
                         .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
                 }
                 if let balances = model.balances {
@@ -167,14 +173,6 @@ struct WalletView: View {
         .accessibilityLabel("Wallet options")
     }
 
-    private func linkPhone() {
-        run {
-            try await Health.shared.requestAccess()
-            model.recorder.requestPermission()
-            try await model.linkDevice()
-        }
-    }
-
     private func run(_ action: @escaping () async throws -> Void) {
         busy = true
         message = nil
@@ -182,6 +180,96 @@ struct WalletView: View {
             do { try await action() } catch { message = error.localizedDescription }
             busy = false
         }
+    }
+}
+
+/// How the web app joins this account, then the camera for the code it shows.
+struct ConnectWebView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let onCode: (String) -> Void
+    @State private var scanning = false
+    @State private var copied = false
+
+    var body: some View {
+        if scanning {
+            ScanSheet(onCode: onCode)
+        } else {
+            explainer
+        }
+    }
+
+    private var explainer: some View {
+        ZStack(alignment: .topLeading) {
+            Color.slab.ignoresSafeArea()
+            Topo(seed: 4, opacity: 0.1).ignoresSafeArea()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack {
+                        Mono("Connect web")
+                        Spacer()
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 16, weight: .bold))
+                                .glassChip(dark: true)
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                    Display("Same account,\non the web.", size: 52, rise: true)
+                    Text("getoath.run follows this iPhone: your pools, today's steps and payouts. It needs the same Stellar account as this phone.")
+                        .font(.body(15))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        step("01", "On your computer, open getoath.run/app.")
+                        step("02", "Connect a wallet that holds this account.") {
+                            if let address = model.address {
+                                Button {
+                                    UIPasteboard.general.string = address
+                                    withAnimation(.snappy) { copied = true }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Mono(copied ? "Address copied" : "\(address.prefix(6))…\(address.suffix(6))", size: 12)
+                                        Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11, weight: .semibold))
+                                    }
+                                    .foregroundStyle(.white)
+                                }
+                                .accessibilityLabel("Copy address")
+                            }
+                            Text("Not in a wallet yet? Import this phone's secret key there: Wallet → ⋯ → Show secret key.")
+                                .font(.body(13))
+                                .foregroundStyle(Color.mutedDark)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        step("03", "Open Link iPhone and scan the code it shows.", last: true)
+                    }
+                    .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.25)).frame(height: 1) }
+
+                    Button("Scan the code") { scanning = true }
+                        .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
+                        .padding(.top, 6)
+                }
+                .padding(24)
+            }
+        }
+        .foregroundStyle(.white)
+    }
+
+    private func step(_ number: String, _ text: String, last: Bool = false) -> some View {
+        step(number, text, last: last) { EmptyView() }
+    }
+
+    private func step<Extra: View>(_ number: String, _ text: String, last: Bool = false, @ViewBuilder extra: () -> Extra) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Mono(number, size: 12).foregroundStyle(Color.signal)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(text).font(.body(16, .semibold)).fixedSize(horizontal: false, vertical: true)
+                extra()
+            }
+        }
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color.white.opacity(0.15)).frame(height: 1) } }
     }
 }
 
@@ -194,11 +282,13 @@ struct PairConfirmView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Display("Link\nweb app?", size: 64, rise: true)
-            Mono(state ?? "The web follows this phone's pools", size: 10)
+            Display("Connect\nthe web?", size: 64, rise: true)
+            Text("getoath.run will show this account's pools and today's steps, live.")
+                .font(.body(15))
+            Mono(state ?? "Only the totals · your route stays here", size: 10)
                 .foregroundStyle(state == nil ? Color.mutedDark : Color.signal)
             Spacer()
-            Button(busy ? "Linking…" : "Link") {
+            Button(busy ? "Connecting…" : "Connect") {
                 busy = true
                 Task {
                     do {
@@ -276,9 +366,7 @@ private struct ActivityRow: View {
 
 /// Wallet settings in the brand's own sheet, with the remove step inside it.
 private struct WalletOptions: View {
-    let linked: Bool
     let seed: String?
-    let onUnlink: () -> Void
     let onRemove: () -> Void
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Appearance.key) private var appearance = Appearance.system
@@ -293,7 +381,7 @@ private struct WalletOptions: View {
             } else if confirmRemove {
                 BrandDialog(
                     title: "Remove\nwallet?",
-                    message: "Without a copy of the key, the account is lost.",
+                    message: "This also disconnects the web. Without a copy of the key, the account is lost.",
                     action: "Remove",
                     destructive: true,
                     onAction: onRemove,
@@ -313,12 +401,6 @@ private struct WalletOptions: View {
             if seed != nil {
                 row("Show secret key", icon: "key.fill") {
                     withAnimation(.snappy) { showSeed = true }
-                }
-            }
-            if linked {
-                row("Unlink this phone", icon: "iphone.slash") {
-                    onUnlink()
-                    dismiss()
                 }
             }
             row("Remove wallet", icon: "trash.fill", danger: true) {
