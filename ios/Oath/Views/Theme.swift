@@ -14,6 +14,9 @@ extension Color {
     /// Near-black that never changes, for text on white buttons over a slab.
     static let night = Color(hex: 0x0E0E0E)
     static let signal = Color(red: 1, green: 0.29, blue: 0.11)
+    /// Money in and money lost, as on the web.
+    static let gain = Color(light: 0x12924A, dark: 0x3CCF7A)
+    static let loss = Color(light: 0xD92D2D, dark: 0xFF5A5A)
     static let mutedDark = Color(white: 0.55)
 
     init(hex: UInt32) {

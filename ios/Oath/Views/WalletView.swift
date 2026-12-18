@@ -246,10 +246,11 @@ private struct ActivityRow: View {
         }
     }
 
-    private var tint: Color {
+    /// Gains in green and burns in red, as on the web.
+    private var tone: Color {
         switch item.kind {
-        case .payout: return .signal
-        case .burned: return .signal
+        case .funded, .received, .payout: return .gain
+        case .burned: return .loss
         default: return .ink
         }
     }
@@ -258,9 +259,9 @@ private struct ActivityRow: View {
         HStack(spacing: 14) {
             Image(systemName: icon)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(item.kind == .payout ? Color.white : tint)
+                .foregroundStyle(item.kind == .payout ? Color.white : tone)
                 .frame(width: 40, height: 36)
-                .background(item.kind == .payout ? Color.signal : Color.paper2, in: Slant(inset: 7))
+                .background(item.kind == .payout ? Color.gain : Color.paper2, in: Slant(inset: 7))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.body(15, .semibold))
                 Mono([item.detail, item.date.formatted(.dateTime.month(.abbreviated).day().hour().minute())]
@@ -268,9 +269,12 @@ private struct ActivityRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            // Amounts in the display face, like the balance and the totals.
             Text(amountText)
-                .font(.mono(14, .medium))
-                .foregroundStyle(item.amount > 0 && item.kind == .payout ? Color.signal : Color.ink)
+                .font(.display(24))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(tone)
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1) }
