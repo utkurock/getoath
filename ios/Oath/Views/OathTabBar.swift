@@ -3,8 +3,8 @@ import SwiftUI
 /// OATH's own navigation: a slanted Liquid Glass slab with an ink-tinted glass marker
 /// that slides between tabs, mono labels, and a lighter look over dark screens.
 struct OathTabBar: View {
-    /// Space content keeps free under the bar.
-    static let reservedHeight: CGFloat = 70
+    /// Space content keeps free under the bar: the bar itself and a gap above it.
+    static let reservedHeight: CGFloat = 92
 
     @Binding var tab: AppTab
     /// The screen behind is dark (the run screen), so labels turn white.

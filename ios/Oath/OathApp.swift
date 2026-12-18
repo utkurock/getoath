@@ -53,6 +53,15 @@ enum AppTab: String, CaseIterable {
         }
     }
 
+    /// The page colour under the tab, which the fade behind the tab bar blends into.
+    var ground: Color {
+        switch self {
+        case .today, .wallet: return .paper
+        case .pools: return .surface
+        case .run: return .slab
+        }
+    }
+
     var selectedIcon: String {
         switch self {
         case .pools: return "square.3.layers.3d.top.filled"
@@ -71,14 +80,25 @@ struct MainTabs: View {
         // The system tab bar stays hidden; OathTabBar floats over the tabs, which keep room for it.
         TabView(selection: $tab) {
             TodayView(tab: $tab).tag(AppTab.today).modifier(TabPage())
-            NavigationStack(path: $model.poolPath) { PoolsView() }.tag(AppTab.pools).modifier(TabPage())
+            // Inside a NavigationStack the room for the bar goes on the root screen; on the stack it never reaches the scroll view.
+            NavigationStack(path: $model.poolPath) { PoolsView().modifier(TabPage()) }.tag(AppTab.pools)
             RunView().tag(AppTab.run).modifier(TabPage())
-            NavigationStack { WalletView() }.tag(AppTab.wallet).modifier(TabPage())
+            NavigationStack { WalletView().modifier(TabPage()) }.tag(AppTab.wallet)
         }
         .overlay(alignment: .bottom) {
             if !model.tabBarHidden {
                 OathTabBar(tab: $tab, overDark: tab == .run)
                     .padding(.bottom, 2)
+                    .background(alignment: .bottom) {
+                        // Content fades out above the bar instead of running on under its glass.
+                        LinearGradient(stops: [.init(color: tab.ground.opacity(0), location: 0),
+                                               .init(color: tab.ground, location: 0.45)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .padding(.top, -32)
+                            .ignoresSafeArea(edges: .bottom)
+                            .allowsHitTesting(false)
+                            .animation(.easeInOut(duration: 0.25), value: tab)
+                    }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
