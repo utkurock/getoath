@@ -138,8 +138,11 @@ final class AppModel {
 
     /// Reads today's steps and shares them with the web app while a step pool is on.
     func refreshSteps() async {
-        guard Health.shared.isAvailable, keyPair != nil else { return }
-        steps = await Health.shared.steps(since: stepsStart)
+        // Wait for the account: until its entries are known, the count would start at 00:00 UTC
+        // and drop once a commit moves the start.
+        guard Health.shared.isAvailable, keyPair != nil, account != nil else { return }
+        guard let read = await Health.shared.steps(since: stepsStart) else { return }
+        steps = read
         if let pool = stepEntry?.pool, linked, let steps, steps != postedSteps {
             await postProgress(pool: pool, meters: 0, steps: steps)
             postedSteps = steps
@@ -280,14 +283,15 @@ final class AppModel {
         guard let address else { throw OathError.server("no_activity") }
         let since = stepsStart(for: pool)
         let health = Health.shared
+        guard let steps = await health.steps(since: since) else { throw OathError.server("health_unavailable") }
         let vehicle = await health.vehicleSeconds(since: since)
         let proof = ActivityProof(
             address: address,
             poolId: pool.id,
             startedAt: since,
             endedAt: Date(),
-            meters: await health.meters(since: since),
-            steps: await health.steps(since: since),
+            meters: await health.meters(since: since) ?? 0,
+            steps: steps,
             splits: [],
             automotiveSeconds: vehicle.automotive,
             cyclingSeconds: vehicle.cycling

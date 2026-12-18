@@ -24,22 +24,28 @@ final class Health {
         }
     }
 
-    private func sum(_ type: HKQuantityType, unit: HKUnit, since start: Date) async -> Double {
-        guard isAvailable else { return 0 }
+    /// The total since `start`: zero when nothing was recorded, nil when Health could not be read
+    /// (it is locked while the phone is, for one).
+    private func sum(_ type: HKQuantityType, unit: HKUnit, since start: Date) async -> Double? {
+        guard isAvailable else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate)
         return await withCheckedContinuation { continuation in
-            let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, stats, _ in
-                continuation.resume(returning: stats?.sumQuantity()?.doubleValue(for: unit) ?? 0)
+            let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, stats, error in
+                if let error, (error as? HKError)?.code != .errorNoData {
+                    continuation.resume(returning: nil)
+                } else {
+                    continuation.resume(returning: stats?.sumQuantity()?.doubleValue(for: unit) ?? 0)
+                }
             }
             store.execute(query)
         }
     }
 
-    func steps(since start: Date) async -> Int {
-        Int(await sum(steps, unit: .count(), since: start))
+    func steps(since start: Date) async -> Int? {
+        await sum(steps, unit: .count(), since: start).map { Int($0) }
     }
 
-    func meters(since start: Date) async -> Double {
+    func meters(since start: Date) async -> Double? {
         await sum(distance, unit: .meter(), since: start)
     }
 

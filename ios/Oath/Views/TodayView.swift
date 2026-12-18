@@ -97,6 +97,11 @@ private struct OathCard: View {
                         .contentTransition(.numericText(value: value))
                         .animation(.snappy, value: value)
                     Mono(pool.isSteps ? "steps of \(pool.goal.formatted())" : "km of \(String(format: "%.2f", Double(pool.goal) / 1000))")
+                    if pool.isSteps && !done {
+                        // Steps count from the commit, so say when that was.
+                        Mono("since you committed · \(model.stepsStart.formatted(date: .omitted, time: .shortened))", size: 10)
+                            .foregroundStyle(Color.mutedDark)
+                    }
                 }
             }
             .frame(height: 190)
