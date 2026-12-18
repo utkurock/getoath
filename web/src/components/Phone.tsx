@@ -845,7 +845,7 @@ export function WalletScreen() {
                 Get XLM
               </SlantButton>
               <SlantButton bg="#333" fg="#fff" height={48}>
-                Link web
+                Connect web
               </SlantButton>
             </div>
           </div>

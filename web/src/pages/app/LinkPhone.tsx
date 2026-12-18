@@ -44,7 +44,7 @@ export function LinkPhone() {
             <dd>{ago(live.data.device?.lastSeen)}</dd>
           </div>
         </dl>
-        <p style={{ fontSize: 14 }}>Unlink from the app.</p>
+        <p style={{ fontSize: 14 }}>Removing the wallet in the app unlinks it.</p>
         <button className="btn" onClick={() => setPairAgain(true)}>
           Pair again
         </button>
@@ -133,7 +133,7 @@ function Pairing({ address, linked, onPaired }: { address: string; linked: boole
           </li>
           <li>
             <span className="mono">02</span>
-            <span>Wallet → Link web app.</span>
+            <span>Wallet → Connect web.</span>
           </li>
           <li>
             <span className="mono">03</span>
