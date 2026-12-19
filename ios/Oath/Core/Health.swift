@@ -81,25 +81,6 @@ final class Health {
         return chip.steps >= health.steps ? chip : health
     }
 
-    /// Walks, runs and hikes in Apple Health since `start`, newest first. Empty when Health cannot be read.
-    func workouts(since start: Date) async -> [HKWorkout] {
-        guard isAvailable else { return [] }
-        let kinds: [HKWorkoutActivityType] = [.walking, .running, .hiking]
-        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            HKQuery.predicateForSamples(withStart: start, end: Date()),
-            NSCompoundPredicate(orPredicateWithSubpredicates: kinds.map { HKQuery.predicateForWorkouts(with: $0) }),
-        ])
-        return await withCheckedContinuation { continuation in
-            let query = HKSampleQuery(
-                sampleType: .workoutType(), predicate: predicate, limit: 100,
-                sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
-            ) { _, samples, _ in
-                continuation.resume(returning: samples as? [HKWorkout] ?? [])
-            }
-            store.execute(query)
-        }
-    }
-
     private func sum(_ type: HKQuantityType, unit: HKUnit, since start: Date) async -> Double? {
         guard isAvailable else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate)

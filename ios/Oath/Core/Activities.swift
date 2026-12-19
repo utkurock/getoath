@@ -1,6 +1,5 @@
 import CoreLocation
 import Foundation
-import HealthKit
 
 /// A walk or run recorded in OATH. It stays on this phone, route and all.
 struct SavedWalk: Codable, Hashable {
@@ -25,7 +24,7 @@ struct SavedWalk: Codable, Hashable {
     let route: [Point]
 }
 
-/// One line in the activity history: a walk recorded here, or a workout from Apple Health.
+/// A walk or run recorded here, as the history shows it.
 struct Activity: Identifiable, Hashable {
     enum Kind { case walk, run, hike }
 
@@ -34,9 +33,7 @@ struct Activity: Identifiable, Hashable {
     let startedAt: Date
     let seconds: Double
     let meters: Double
-    let steps: Int?
-    /// "OATH", or the app that wrote the workout to Apple Health.
-    let source: String
+    let steps: Int
     let splits: [SavedWalk.Split]
     let route: [CLLocationCoordinate2D]
 
@@ -67,25 +64,8 @@ struct Activity: Identifiable, Hashable {
         seconds = walk.seconds
         meters = walk.meters
         steps = walk.steps
-        source = "OATH"
         splits = walk.splits
         route = walk.route.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
-    }
-
-    init(_ workout: HKWorkout) {
-        id = workout.uuid.uuidString
-        switch workout.workoutActivityType {
-        case .running: kind = .run
-        case .hiking: kind = .hike
-        default: kind = .walk
-        }
-        startedAt = workout.startDate
-        seconds = workout.duration
-        meters = workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meter()) ?? 0
-        steps = nil
-        source = workout.sourceRevision.source.name
-        splits = []
-        route = []
     }
 
     static func == (a: Activity, b: Activity) -> Bool { a.id == b.id }
