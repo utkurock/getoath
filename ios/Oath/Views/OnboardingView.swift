@@ -101,7 +101,7 @@ struct OnboardingView: View {
 
                 HStack(alignment: .top, spacing: 12) {
                     Rectangle().fill(Color.signal).frame(width: 5, height: 44).rotationEffect(.degrees(12))
-                    Text("Your route never leaves this phone.")
+                    Text("Your route never goes to OATH's servers.")
                         .font(.body(15))
                 }
 

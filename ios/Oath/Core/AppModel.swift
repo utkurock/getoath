@@ -68,11 +68,12 @@ final class AppModel {
         return entries.filter { $0.pool.closesAt <= now }
     }
 
-    /// Keeps the current recording in the history.
+    /// Keeps the current recording in the history and copies it to Apple Health.
     func saveWalk() {
         guard let walk = recorder.snapshot() else { return }
         walkStore.add(walk)
         savedWalks = walkStore.walks
+        Task { await Health.shared.saveWorkout(walk, running: Activity(walk).kind == .run) }
     }
 
     /// Stakes, payouts and burns from pools, merged with plain transfers, newest first.

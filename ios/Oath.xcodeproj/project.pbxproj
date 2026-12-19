@@ -192,6 +192,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OATH;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the OATH web app.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "OATH reads steps, distance and workouts to prove your daily oath.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "OATH saves the walks and runs you record in it to Apple Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "OATH records your route during a run or walk. The route never leaves this phone.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "OATH uses motion data to tell walking and running from riding.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -225,6 +226,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = OATH;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Scan the pairing code shown by the OATH web app.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "OATH reads steps, distance and workouts to prove your daily oath.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "OATH saves the walks and runs you record in it to Apple Health.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "OATH records your route during a run or walk. The route never leaves this phone.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "OATH uses motion data to tell walking and running from riding.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

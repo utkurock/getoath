@@ -1,3 +1,4 @@
+import CoreLocation
 import CoreMotion
 import Foundation
 import HealthKit
@@ -23,7 +24,11 @@ final class Health {
 
     func requestAccess() async throws {
         if isAvailable {
-            try await store.requestAuthorization(toShare: [], read: [steps, distance, HKObjectType.workoutType()])
+            // Reads prove the oath; writes keep the walks recorded here in Apple Health.
+            try await store.requestAuthorization(
+                toShare: [HKObjectType.workoutType(), distance, HKSeriesType.workoutRoute()],
+                read: [steps, distance, HKObjectType.workoutType()]
+            )
         }
         // Core Motion asks for permission on first use.
         if CMMotionActivityManager.isActivityAvailable() {
@@ -79,6 +84,41 @@ final class Health {
         }
         guard let chip, let health else { return chip ?? health }
         return chip.steps >= health.steps ? chip : health
+    }
+
+    /// Saves a walk recorded here to Apple Health as a workout, with its distance and, when the points
+    /// have times, its route. Does nothing if writing was not allowed.
+    func saveWorkout(_ walk: SavedWalk, running: Bool) async {
+        guard isAvailable, store.authorizationStatus(for: .workoutType()) == .sharingAuthorized else { return }
+        let configuration = HKWorkoutConfiguration()
+        configuration.activityType = running ? .running : .walking
+        configuration.locationType = .outdoor
+        let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+        do {
+            try await builder.beginCollection(at: walk.startedAt)
+            if walk.meters > 0 {
+                let sample = HKQuantitySample(
+                    type: distance, quantity: HKQuantity(unit: .meter(), doubleValue: walk.meters),
+                    start: walk.startedAt, end: walk.endedAt
+                )
+                try await builder.addSamples([sample])
+            }
+            try await builder.endCollection(at: walk.endedAt)
+            guard let workout = try await builder.finishWorkout() else { return }
+
+            let locations = walk.route.compactMap { point in
+                point.t.map {
+                    CLLocation(coordinate: point.coordinate, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: -1,
+                               timestamp: Date(timeIntervalSince1970: $0))
+                }
+            }
+            guard locations.count > 1, store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized else { return }
+            let route = HKWorkoutRouteBuilder(healthStore: store, device: .local())
+            try await route.insertRouteData(locations)
+            _ = try await route.finishRoute(with: workout, metadata: nil)
+        } catch {
+            // Health is a copy; the walk is already kept in OATH.
+        }
     }
 
     private func sum(_ type: HKQuantityType, unit: HKUnit, since start: Date) async -> Double? {
