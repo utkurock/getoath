@@ -66,8 +66,7 @@ private struct OathCard: View {
     @Environment(AppModel.self) private var model
     let entry: Entry
     @Binding var tab: AppTab
-    @State private var busy = false
-    @State private var message: String?
+    @State private var proving = false
     @State private var shownProgress = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -117,15 +116,16 @@ private struct OathCard: View {
 
             if !done {
                 if pool.isSteps {
-                    Button(busy ? "Checking…" : "Prove steps") { proveSteps() }
+                    let toGo = pool.goal - (model.steps ?? 0)
+                    Button(toGo > 0 ? "\(toGo.formatted()) steps to go" : "Prove steps") { proving = true }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
-                        .disabled(busy || (model.steps ?? 0) < pool.goal)
+                        .disabled(toGo > 0)
+                        .opacity(toGo > 0 ? 0.55 : 1)
                 } else {
                     Button(model.recorder.startedAt == nil ? "Start run" : "Resume run") { tab = .run }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
                 }
             }
-            if let message { Text(message).font(.body(13)) }
         }
         .foregroundStyle(.white)
         .padding(20)
@@ -133,25 +133,13 @@ private struct OathCard: View {
         .background(Color.slab, in: SlantBottom(drop: 24))
         .onAppear { animateProgress() }
         .onChange(of: value) { animateProgress() }
+        .fullScreenCover(isPresented: $proving) { ProveSheet(pool: pool) }
     }
 
     private func animateProgress() {
         let target = value / Double(pool.goal)
         if reduceMotion { shownProgress = target; return }
         withAnimation(.spring(duration: 1.4, bounce: 0.15).delay(0.15)) { shownProgress = target }
-    }
-
-    private func proveSteps() {
-        busy = true
-        Task {
-            do {
-                let result = try await model.submitSteps(for: pool)
-                message = result.accepted ? "Oath kept." : ServerMessages.text(for: result.reason ?? "")
-            } catch {
-                message = error.localizedDescription
-            }
-            busy = false
-        }
     }
 }
 

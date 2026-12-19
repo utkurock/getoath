@@ -231,8 +231,7 @@ private struct ProofSheet: View {
 private struct WalkSummary: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var busy = false
-    @State private var message: String?
+    @State private var proving: Pool?
 
     var body: some View {
         let rec = model.recorder
@@ -248,12 +247,10 @@ private struct WalkSummary: View {
                 let steps = model.steps ?? 0
                 Mono("\(stepPool.name) · \(steps.formatted()) / \(stepPool.goal.formatted()) steps today", size: 11)
                     .foregroundStyle(.secondary)
-                if let message { Text(message).font(.body(14)) }
                 Spacer()
                 if steps >= stepPool.goal {
-                    Button(busy ? "Checking…" : "Prove steps") { prove(stepPool) }
+                    Button("Prove steps") { proving = stepPool }
                         .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
-                        .disabled(busy)
                 }
             } else {
                 Spacer()
@@ -262,20 +259,8 @@ private struct WalkSummary: View {
         }
         .padding(24)
         .task { await model.refreshSteps() }
+        .fullScreenCover(item: $proving) { ProveSheet(pool: $0) }
         .brandSheet([.large])
-    }
-
-    private func prove(_ pool: Pool) {
-        busy = true
-        Task {
-            do {
-                let result = try await model.submitSteps(for: pool)
-                message = result.accepted ? "Oath kept. Payout after 23:59 UTC." : ServerMessages.text(for: result.reason ?? "")
-            } catch {
-                message = error.localizedDescription
-            }
-            busy = false
-        }
     }
 }
 

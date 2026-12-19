@@ -19,7 +19,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				Oath.entitlements,
 			);
 			target = 0A0000000000000000000401 /* Oath */;
 		};
@@ -185,8 +184,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Oath/Oath.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = XB9L53V48X;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XB9L53V48X;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Oath/Info.plist;
@@ -218,8 +217,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Oath/Oath.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = XB9L53V48X;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XB9L53V48X;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Oath/Info.plist;
