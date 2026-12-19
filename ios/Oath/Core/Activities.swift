@@ -11,6 +11,10 @@ struct SavedWalk: Codable, Hashable {
     struct Point: Codable, Hashable {
         let lat: Double
         let lon: Double
+        /// When the phone was here, as seconds since 1970. Walks saved before routes had times lack it.
+        var t: Double?
+
+        var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lon) }
     }
 
     let id: UUID
@@ -65,7 +69,7 @@ struct Activity: Identifiable, Hashable {
         meters = walk.meters
         steps = walk.steps
         splits = walk.splits
-        route = walk.route.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }
+        route = walk.route.map(\.coordinate)
     }
 
     static func == (a: Activity, b: Activity) -> Bool { a.id == b.id }

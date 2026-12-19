@@ -104,6 +104,12 @@ struct RunView: View {
                 }
                 .padding(.horizontal, 20)
 
+                if rec.restored {
+                    Caps("Walk brought back after the app closed · tap Resume to keep going")
+                        .foregroundStyle(Color.signal)
+                        .padding(.horizontal, 20)
+                }
+
                 if let line = pool ?? stepPool {
                     HStack {
                         if let stepPool, pool == nil {

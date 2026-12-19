@@ -37,6 +37,8 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
+            // Keep a walk in progress on disk in case the app is closed from the background.
+            if phase == .background { model.recorder.saveDraft() }
         }
     }
 }
