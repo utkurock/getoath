@@ -99,23 +99,26 @@ struct WalletView: View {
                     }
                     .accessibilityLabel("Copy address")
                 }
+                // Everyday money moves side by side; connecting the web gets a full-width row of its own.
                 HStack(spacing: 10) {
                     Button(busy ? "…" : "Get XLM") { run { try await model.fund(); message = "Funded." } }
-                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .night, height: 48))
-                    Button("Connect web") { connecting = true }
-                        .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
-                }
-                if let balances = model.balances {
-                    if balances.usdc == nil {
-                        Button(busy ? "…" : "Add USDC") {
-                            run { try await model.addUSDC(); message = "USDC added. Get some from the faucet." }
+                        .buttonStyle(SlantButtonStyle(background: .white, foreground: .night, height: 52))
+                    if let balances = model.balances {
+                        if balances.usdc == nil {
+                            Button(busy ? "…" : "Add USDC") {
+                                run { try await model.addUSDC(); message = "USDC added. Get some from the faucet." }
+                            }
+                            .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 52))
+                        } else {
+                            Link("Get USDC", destination: Config.usdcFaucetURL)
+                                .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 52))
                         }
-                        .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
-                    } else {
-                        Link("Get USDC", destination: Config.usdcFaucetURL)
-                            .buttonStyle(SlantButtonStyle(background: Color(white: 0.2), foreground: .white, height: 48))
                     }
                 }
+                Button { connecting = true } label: {
+                    Label("Connect web", systemImage: "qrcode.viewfinder")
+                }
+                .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white, height: 60))
             }
             .foregroundStyle(.white)
             .padding(20)
