@@ -42,10 +42,7 @@ private struct AssetHead: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                AssetIcon(asset: asset, size: 26)
-                Display("\(asset.rawValue) pools", size: 30)
-            }
+            Display("\(asset.rawValue) pools", size: 30)
             let entrants = pools.reduce(0) { $0 + $1.committed }
             let pot = pools.reduce(Decimal(0)) { $0 + Amount.decimal($1.pot) }
             Caps("\(pools.count) pools · \(entrants) in · \(Amount.short(pot)) \(asset.rawValue) in pots", size: 11)
@@ -93,7 +90,8 @@ private struct PoolCard: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Display(Amount.short(pool.stake), size: 48)
-                    Display(pool.asset.rawValue, size: 22)
+                    AssetIcon(asset: pool.asset, size: 28)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
                 }
                 Caps("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)", size: 10)
                     .foregroundStyle(.secondary)
