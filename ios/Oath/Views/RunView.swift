@@ -185,7 +185,18 @@ struct RunView: View {
                 .opacity(rec.startedAt == nil ? 0.4 : 1)
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        // A solid slab under the buttons, down to the tab bar, so the activity list scrolls away beneath
+        // them instead of showing between the buttons and the bar.
+        .background {
+            LinearGradient(stops: [.init(color: Color.slab.opacity(0), location: 0),
+                                   .init(color: Color.slab, location: 0.3)],
+                           startPoint: .top, endPoint: .bottom)
+                .padding(.top, -24)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        }
     }
 
     private func finish(_ pool: Pool?) {
