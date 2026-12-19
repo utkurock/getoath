@@ -18,9 +18,9 @@ struct ResultSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Plain slab: Today's card above already carries the contour lines.
             ZStack(alignment: .topLeading) {
                 Color.slab
-                Topo(seed: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Caps("\(pool.name) · \(pool.asset.rawValue) · closed")
