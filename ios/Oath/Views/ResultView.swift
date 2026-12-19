@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// Settlement of the most recent pool: "Oath kept." with the payout, or the burned stake.
+/// How the latest closed oath ended: kept, with the payout, or lost, with the burned stake.
+/// It stays on Today until closed.
 struct ResultSummary: View {
     let entry: Entry
+    let onClose: () -> Void
 
-    private var kept: Bool { entry.result == .kept }
+    /// Finished before 23:59. The server marks a miss as burned only at settlement, so a closed,
+    /// unfinished entry is already lost.
+    private var kept: Bool { entry.state != .committed }
+    private var pool: Pool { entry.pool }
     @State private var shown = 0.0
     private var bonus: Decimal {
-        if let paid = entry.paid { return Amount.decimal(paid) - entry.pool.stakeAmount }
-        return Amount.decimal(entry.pool.share)
+        if let paid = entry.paid { return Amount.decimal(paid) - pool.stakeAmount }
+        return Amount.decimal(pool.share)
     }
 
     var body: some View {
@@ -17,11 +22,22 @@ struct ResultSummary: View {
                 Color.slab
                 Topo(seed: 3)
                 VStack(alignment: .leading, spacing: 6) {
-                    Mono("\(entry.pool.name) · settled")
-                    Display(kept ? "Oath kept." : "Stake burned.", size: 48, rise: true)
+                    HStack {
+                        Mono("\(pool.name) · \(pool.asset.rawValue) · closed")
+                        Spacer()
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .bold))
+                                .glassChip(dark: true)
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                    Display(kept ? "Oath kept." : "Day lost.", size: 48, rise: true)
                     CountingNumber(value: shown, decimals: 2, prefix: kept ? "+" : "−", size: 76)
-                        .foregroundStyle(Color.signal)
-                    Mono(kept ? "\(entry.pool.asset.rawValue) on top of your \(Amount.short(entry.pool.stake))" : "\(entry.pool.asset.rawValue) split between the finishers")
+                        .foregroundStyle(kept ? Color.gain : Color.signal)
+                    Mono(kept
+                         ? "\(pool.asset.rawValue) on top of your \(Amount.short(pool.stake))"
+                         : "\(pool.asset.rawValue) burned · split between the finishers")
                 }
                 .foregroundStyle(.white)
                 .padding(20)
@@ -31,13 +47,17 @@ struct ResultSummary: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 14) {
-                    Mono("■ \(entry.pool.finished) finished", size: 11)
-                    Mono("□ \(entry.pool.committed - entry.pool.finished) burned", size: 11)
+                    Mono("■ \(pool.finished) finished", size: 11)
+                    Mono("□ \(pool.committed - pool.finished) burned", size: 11)
                 }
                 if kept {
-                    Row(label: "Stake returned", value: "\(Amount.format(entry.pool.stakeAmount)) \(entry.pool.asset.rawValue)")
-                    Row(label: "Share of missed stakes", value: "+\(Amount.format(bonus)) \(entry.pool.asset.rawValue)")
-                    Row(label: "Paid to your wallet", value: entry.paid.map { "\(Amount.format(Amount.decimal($0))) \(entry.pool.asset.rawValue)" } ?? "Paying…", bold: true)
+                    Row(label: "Stake returned", value: "\(Amount.format(pool.stakeAmount)) \(pool.asset.rawValue)")
+                    Row(label: "Share of missed stakes", value: "+\(Amount.format(bonus)) \(pool.asset.rawValue)")
+                    Row(label: "Paid to your wallet", value: entry.paid.map { "\(Amount.format(Amount.decimal($0))) \(pool.asset.rawValue)" } ?? "Paying…", bold: true)
+                } else {
+                    Text("The goal wasn't proven before 23:59 UTC. A new day of pools is open.")
+                        .font(.body(14))
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(16)
@@ -45,7 +65,7 @@ struct ResultSummary: View {
         .background(Color.surface)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
         .onAppear {
-            let target = NSDecimalNumber(decimal: kept ? bonus : entry.pool.stakeAmount).doubleValue
+            let target = NSDecimalNumber(decimal: kept ? bonus : pool.stakeAmount).doubleValue
             withAnimation(.easeOut(duration: 1.4).delay(0.3)) { shown = target }
         }
     }

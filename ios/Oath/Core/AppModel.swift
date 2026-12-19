@@ -44,9 +44,15 @@ final class AppModel {
     var linked: Bool { account?.linked ?? false }
     var entries: [Entry] { account?.entries ?? [] }
 
-    /// Today's oath: an entry whose pool is still open or being proven.
+    /// Today's oath: an entry whose pool has not closed yet.
     var activeEntry: Entry? {
-        entries.first { $0.pool.status == .open || $0.pool.status == .proving }
+        let now = Int(Date().timeIntervalSince1970)
+        return entries.first { ($0.pool.status == .open || $0.pool.status == .proving) && $0.pool.closesAt > now }
+    }
+
+    /// Result cards the user closed, by pool id.
+    private(set) var dismissedResults = Set(UserDefaults.standard.array(forKey: "dismissedResults") as? [Int] ?? []) {
+        didSet { UserDefaults.standard.set(Array(dismissedResults), forKey: "dismissedResults") }
     }
 
     /// Stakes, payouts and burns from pools, merged with plain transfers, newest first.
@@ -106,8 +112,16 @@ final class AppModel {
         return Date(timeIntervalSince1970: TimeInterval(max(dayStart, committedAt)))
     }
 
-    var lastSettled: Entry? {
-        entries.first { $0.pool.status == .settled }
+    /// The latest oath whose pool has closed, kept or lost, until its card is closed.
+    var lastResult: Entry? {
+        let now = Int(Date().timeIntervalSince1970)
+        // Only the latest: closing it does not bring back an older day.
+        guard let latest = entries.first(where: { $0.pool.closesAt <= now }) else { return nil }
+        return dismissedResults.contains(latest.poolId) ? nil : latest
+    }
+
+    func dismissResult(_ entry: Entry) {
+        dismissedResults.insert(entry.poolId)
     }
 
     func entry(for pool: Pool) -> Entry? { entries.first { $0.poolId == pool.id } }

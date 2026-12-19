@@ -27,8 +27,11 @@ struct TodayView: View {
                     PoolPulse(entry: entry).rise(0.2)
                 }
 
-                if let settled = model.lastSettled {
-                    ResultSummary(entry: settled)
+                if let result = model.lastResult {
+                    ResultSummary(entry: result) {
+                        withAnimation(.snappy) { model.dismissResult(result) }
+                    }
+                    .transition(.move(edge: .leading).combined(with: .opacity))
                 }
 
                 UpNext(tab: $tab).rise(0.3)
