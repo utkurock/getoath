@@ -85,7 +85,7 @@ struct SlantPicker<Value: Hashable>: View {
                 Button {
                     withAnimation(.snappy) { selection = value }
                 } label: {
-                    Mono(label, size: 11)
+                    Caps(label, size: 11)
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .foregroundStyle(selected ? Color.paper : Color.ink)
                         .background(selected ? Color.ink : Color.clear, in: Slant(inset: 8))
@@ -162,7 +162,7 @@ struct ScanSheet: View {
 
             VStack(alignment: .leading) {
                 HStack {
-                    Mono("Connect web")
+                    Caps("Connect web")
                     Spacer()
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
@@ -173,7 +173,7 @@ struct ScanSheet: View {
                 }
                 Spacer()
                 Display("Scan the\ncode.", size: 56, rise: true)
-                Mono("getoath.run/app · Link iPhone", size: 11).foregroundStyle(Color.mutedDark)
+                Caps("getoath.run/app · Link iPhone", size: 11).foregroundStyle(Color.mutedDark)
             }
             .foregroundStyle(.white)
             .padding(24)

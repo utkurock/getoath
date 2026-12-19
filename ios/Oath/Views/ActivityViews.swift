@@ -43,7 +43,7 @@ struct ActivityHistory: View {
     private func total(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Display(value, size: 30)
-            Mono(label, size: 10).foregroundStyle(Color.mutedDark)
+            Caps(label, size: 10).foregroundStyle(Color.mutedDark)
         }
         .frame(maxWidth: .infinity)
     }
@@ -61,14 +61,14 @@ private struct ActivityLine: View {
                 .background(Color.white, in: Slant(inset: 7))
             VStack(alignment: .leading, spacing: 3) {
                 Text(activity.title).font(.body(16, .semibold))
-                Mono([activity.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()), activity.source]
+                Caps([activity.startedAt.formatted(.dateTime.month(.abbreviated).day().hour().minute()), activity.source]
                     .joined(separator: " · "), size: 10)
                     .foregroundStyle(Color.mutedDark)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Display(String(format: "%.2f", activity.meters / 1000) + " km", size: 24)
-                Mono([clock(activity.seconds, hours: false), activity.pace.map { "\(clock($0, hours: false)) /km" }]
+                Caps([clock(activity.seconds, hours: false), activity.pace.map { "\(clock($0, hours: false)) /km" }]
                     .compactMap { $0 }.joined(separator: " · "), size: 10)
                     .foregroundStyle(Color.mutedDark)
             }
@@ -96,7 +96,7 @@ struct ActivityDetail: View {
                     .clipShape(SlantBottom(drop: 22))
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Mono([activity.startedAt.formatted(date: .abbreviated, time: .shortened), activity.source].joined(separator: " · "), size: 11)
+                    Caps([activity.startedAt.formatted(date: .abbreviated, time: .shortened), activity.source].joined(separator: " · "), size: 11)
                         .foregroundStyle(.secondary)
                     Display(activity.title, size: 52, rise: true)
                 }
@@ -108,7 +108,7 @@ struct ActivityDetail: View {
                 }
                 if activity.splits.count > 1 {
                     VStack(alignment: .leading, spacing: 6) {
-                        Mono("Pace per km", size: 11).foregroundStyle(.secondary)
+                        Caps("Pace per km", size: 11).foregroundStyle(.secondary)
                         Chart(Array(activity.splits.enumerated()), id: \.offset) { i, split in
                             BarMark(x: .value("Km", "\(i + 1)"), y: .value("Seconds", split.seconds / split.meters * 1000))
                                 .foregroundStyle(Color.signal)
@@ -127,7 +127,7 @@ struct ActivityDetail: View {
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Display(value, size: 40)
-            Mono(label, size: 11).foregroundStyle(.secondary)
+            Caps(label, size: 11).foregroundStyle(.secondary)
         }
     }
 }

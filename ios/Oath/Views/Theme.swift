@@ -41,27 +41,28 @@ extension Font {
         .custom("BarlowCondensed-ExtraBoldItalic", fixedSize: size)
     }
 
-    /// Jeko for body copy when its files are bundled (they are licensed separately), Poppins otherwise.
+    /// Jeko, the brand's face for everything but display type. It is licensed separately; without its files
+    /// the app falls back to Poppins, as the web does.
     static func body(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        let strong = [.semibold, .bold, .heavy, .black].contains(weight)
-        let name = if hasJeko {
-            strong ? "Jeko-Bold" : "JekoDEMO-Medium"
-        } else {
-            switch weight {
-            case .semibold, .bold, .heavy, .black: "Poppins-SemiBold"
-            case .medium: "Poppins-Medium"
-            default: "Poppins-Regular"
-            }
+        .custom(faceName(weight), size: size, relativeTo: .body)
+    }
+
+    /// Small uppercase labels and figures, in Jeko like the web's `.mono` labels.
+    static func caps(_ size: CGFloat = 12, _ weight: Font.Weight = .regular) -> Font {
+        .custom(faceName(weight), size: size, relativeTo: .caption)
+    }
+
+    static func faceName(_ weight: Font.Weight) -> String {
+        let strong = [.medium, .semibold, .bold, .heavy, .black].contains(weight)
+        if hasJeko { return strong ? "Jeko-Bold" : "JekoDEMO-Medium" }
+        switch weight {
+        case .semibold, .bold, .heavy, .black: return "Poppins-SemiBold"
+        case .medium: return "Poppins-Medium"
+        default: return "Poppins-Regular"
         }
-        return .custom(name, size: size, relativeTo: .body)
     }
 
     private static let hasJeko = UIFont(name: "Jeko-Bold", size: 12) != nil && UIFont(name: "JekoDEMO-Medium", size: 12) != nil
-
-    /// IBM Plex Mono, for labels and numbers.
-    static func mono(_ size: CGFloat = 12, _ weight: Font.Weight = .regular) -> Font {
-        .custom(weight == .regular ? "IBMPlexMono-Regular" : "IBMPlexMono-Medium", size: size, relativeTo: .caption)
-    }
 }
 
 struct Display: View {
@@ -89,7 +90,8 @@ struct Display: View {
     }
 }
 
-struct Mono: View {
+/// A small uppercase label with wide tracking.
+struct Caps: View {
     let text: String
     var size: CGFloat = 12
     init(_ text: String, size: CGFloat = 12) {
@@ -98,7 +100,7 @@ struct Mono: View {
     }
 
     var body: some View {
-        Text(text.uppercased()).font(.mono(size)).tracking(1.4)
+        Text(text.uppercased()).font(.caps(size)).tracking(size * 0.12)
     }
 }
 

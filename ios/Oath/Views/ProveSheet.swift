@@ -25,13 +25,13 @@ struct ProveSheet: View {
             Color.slab.ignoresSafeArea()
             Topo(seed: 5, opacity: 0.1).ignoresSafeArea()
             VStack(alignment: .leading, spacing: 20) {
-                Mono("\(pool.name) · \(pool.asset.rawValue) · proof").foregroundStyle(Color.mutedDark)
+                Caps("\(pool.name) · \(pool.asset.rawValue) · proof").foregroundStyle(Color.mutedDark)
 
                 ZStack {
                     TrackProgress(progress: counted / Double(pool.goal))
                     VStack(spacing: 2) {
                         CountingNumber(value: counted, size: 64)
-                        Mono("steps of \(pool.goal.formatted())")
+                        Caps("steps of \(pool.goal.formatted())")
                     }
                 }
                 .frame(height: 180)
@@ -57,7 +57,7 @@ struct ProveSheet: View {
                             .font(.body(15))
                             .fixedSize(horizontal: false, vertical: true)
                         if let tx = result?.txHash, let url = URL(string: "\(Config.explorerURL)/tx/\(tx)") {
-                            Link("View on explorer", destination: url).font(.mono(13)).underline().foregroundStyle(.white)
+                            Link("View on explorer", destination: url).font(.caps(13)).underline().foregroundStyle(.white)
                         }
                     }
                     .transition(.move(edge: .bottom).combined(with: .opacity))

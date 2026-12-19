@@ -50,13 +50,13 @@ struct RunView: View {
                         HStack(spacing: 6) {
                             Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
                                 .blinking(rec.state == .recording)
-                            Mono("\(title) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
+                            Caps("\(title) · \(rec.state == .recording ? "Recording" : rec.state == .paused ? "Paused" : "Ready")")
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .liquidGlass(in: Slant(inset: 8), tint: .night.opacity(0.35))
                         Spacer()
-                        Mono(rec.gpsLocked ? "GPS locked" : "Finding GPS")
+                        Caps(rec.gpsLocked ? "GPS locked" : "Finding GPS")
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
                             .liquidGlass(in: Slant(inset: 8), tint: .night.opacity(0.35))
@@ -72,13 +72,13 @@ struct RunView: View {
                         .contentTransition(.numericText(value: rec.meters))
                         .animation(.snappy, value: rec.meters)
                     Spacer()
-                    Mono(pool == nil ? "km" : "km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
+                    Caps(pool == nil ? "km" : "km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
                 }
                 .padding(.horizontal, 20)
 
                 if !rec.splits.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack { Mono("Pace per km"); Spacer(); Mono("min / km") }.foregroundStyle(Color.mutedDark)
+                        HStack { Caps("Pace per km"); Spacer(); Caps("min / km") }.foregroundStyle(Color.mutedDark)
                         Chart(Array(rec.paces.enumerated()), id: \.offset) { i, pace in
                             LineMark(x: .value("Km", i + 1), y: .value("Pace", pace)).foregroundStyle(.white)
                             PointMark(x: .value("Km", i + 1), y: .value("Pace", pace))
@@ -104,19 +104,19 @@ struct RunView: View {
                 if let line = pool ?? stepPool {
                     HStack {
                         if let stepPool, pool == nil {
-                            Mono("\((model.steps ?? 0).formatted()) / \(stepPool.goal.formatted()) steps today")
+                            Caps("\((model.steps ?? 0).formatted()) / \(stepPool.goal.formatted()) steps today")
                         } else {
-                            Mono("\(line.stakeText) at risk")
+                            Caps("\(line.stakeText) at risk")
                         }
                         Spacer()
                         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                            Mono("\(clock(Double(line.closesAt) - ctx.date.timeIntervalSince1970, hours: true)) left").foregroundStyle(Color.signal)
+                            Caps("\(clock(Double(line.closesAt) - ctx.date.timeIntervalSince1970, hours: true)) left").foregroundStyle(Color.signal)
                         }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
                 } else {
-                    Mono("Not in a pool today · this walk is just for you")
+                    Caps("Not in a pool today · this walk is just for you")
                         .foregroundStyle(Color.mutedDark)
                         .padding(.horizontal, 20)
                         .padding(.top, 8)
@@ -225,7 +225,7 @@ private struct ProofSheet: View {
                  : ServerMessages.text(for: result.reason ?? ""))
                 .font(.body(16))
             if let tx = result.txHash, let url = URL(string: "\(Config.explorerURL)/tx/\(tx)") {
-                Link("View on explorer", destination: url).font(.mono(13)).underline().foregroundStyle(Color.ink)
+                Link("View on explorer", destination: url).font(.caps(13)).underline().foregroundStyle(Color.ink)
             }
             Spacer()
             Button("Done") { dismiss() }.buttonStyle(SlantButtonStyle())
@@ -251,10 +251,10 @@ private struct WalkSummary: View {
                 Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
                 Stat(value: rec.steps.formatted(), label: "Steps")
             }
-            Mono("Saved to your activities", size: 11).foregroundStyle(.secondary)
+            Caps("Saved to your activities", size: 11).foregroundStyle(.secondary)
             if let stepPool {
                 let steps = model.steps ?? 0
-                Mono("\(stepPool.name) · \(steps.formatted()) / \(stepPool.goal.formatted()) steps today", size: 11)
+                Caps("\(stepPool.name) · \(steps.formatted()) / \(stepPool.goal.formatted()) steps today", size: 11)
                     .foregroundStyle(.secondary)
                 Spacer()
                 if steps >= stepPool.goal {
@@ -279,7 +279,7 @@ private struct Stat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Display(value, size: 38).monospacedDigit()
-            Mono(label, size: 11).foregroundStyle(Color.mutedDark)
+            Caps(label, size: 11).foregroundStyle(Color.mutedDark)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

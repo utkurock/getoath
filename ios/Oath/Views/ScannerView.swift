@@ -27,7 +27,7 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
               session.canAddInput(input) else {
             let label = UILabel()
             label.text = "CAMERA UNAVAILABLE"
-            label.font = UIFont(name: "IBMPlexMono-Regular", size: 12)
+            label.font = UIFont(name: Font.faceName(.regular), size: 12)
             label.textColor = UIColor(white: 0.55, alpha: 1)
             label.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(label)

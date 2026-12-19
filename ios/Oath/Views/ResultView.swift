@@ -23,7 +23,7 @@ struct ResultSummary: View {
                 Topo(seed: 3)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Mono("\(pool.name) · \(pool.asset.rawValue) · closed")
+                        Caps("\(pool.name) · \(pool.asset.rawValue) · closed")
                         Spacer()
                         Button(action: onClose) {
                             Image(systemName: "xmark")
@@ -35,7 +35,7 @@ struct ResultSummary: View {
                     Display(kept ? "Oath kept." : "Day lost.", size: 48, rise: true)
                     CountingNumber(value: shown, decimals: 2, prefix: kept ? "+" : "−", size: 76)
                         .foregroundStyle(kept ? Color.gain : Color.signal)
-                    Mono(kept
+                    Caps(kept
                          ? "\(pool.asset.rawValue) on top of your \(Amount.short(pool.stake))"
                          : "\(pool.asset.rawValue) burned · split between the finishers")
                 }
@@ -47,8 +47,8 @@ struct ResultSummary: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 14) {
-                    Mono("■ \(pool.finished) finished", size: 11)
-                    Mono("□ \(pool.committed - pool.finished) burned", size: 11)
+                    Caps("■ \(pool.finished) finished", size: 11)
+                    Caps("□ \(pool.committed - pool.finished) burned", size: 11)
                 }
                 if kept {
                     Row(label: "Stake returned", value: "\(Amount.format(pool.stakeAmount)) \(pool.asset.rawValue)")
@@ -79,7 +79,7 @@ private struct Row: View {
         HStack {
             Text(label).fontWeight(bold ? .bold : .regular)
             Spacer()
-            Text(value).font(.mono(14)).fontWeight(.bold)
+            Text(value).font(.caps(14)).fontWeight(.bold)
         }
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1) }

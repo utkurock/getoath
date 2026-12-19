@@ -48,7 +48,7 @@ private struct AssetHead: View {
             }
             let entrants = pools.reduce(0) { $0 + $1.committed }
             let pot = pools.reduce(Decimal(0)) { $0 + Amount.decimal($1.pot) }
-            Mono("\(pools.count) pools · \(entrants) in · \(Amount.short(pot)) \(asset.rawValue) in pots", size: 11)
+            Caps("\(pools.count) pools · \(entrants) in · \(Amount.short(pot)) \(asset.rawValue) in pots", size: 11)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
@@ -70,7 +70,7 @@ private struct PoolCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
                 Display(pool.badge, size: 56)
-                Mono(pool.isSteps ? "Steps" : "Km", size: 11)
+                Caps(pool.isSteps ? "Steps" : "Km", size: 11)
             }
             .foregroundStyle(committed ? Color.white : Color.paper)
             .padding(14)
@@ -81,10 +81,10 @@ private struct PoolCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
-                    Mono(tomorrow ? "Stake · tomorrow" : "Stake", size: 10).foregroundStyle(.secondary)
+                    Caps(tomorrow ? "Stake · tomorrow" : "Stake", size: 10).foregroundStyle(.secondary)
                     Spacer()
                     if committed {
-                        Mono(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 10)
+                        Caps(entry?.state == .finished || entry?.state == .paid ? "Finished" : "You're in", size: 10)
                             .foregroundStyle(Color.paper)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -95,7 +95,7 @@ private struct PoolCard: View {
                     Display(Amount.short(pool.stake), size: 48)
                     Display(pool.asset.rawValue, size: 22)
                 }
-                Mono("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)", size: 10)
+                Caps("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)", size: 10)
                     .foregroundStyle(.secondary)
             }
             .padding(.leading, 4)
@@ -148,11 +148,11 @@ struct PoolDetailView: View {
                         HStack {
                             BackChip(dark: true) { dismiss() }
                             Spacer()
-                            Mono("Closes 23:59")
+                            Caps("Closes 23:59")
                         }
                         Display("\(pool.badge)\n\(pool.name.replacingOccurrences(of: pool.badge, with: "").trimmingCharacters(in: .whitespaces))", size: 70, rise: true)
                             .padding(.top, 8)
-                        Mono("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)")
+                        Caps("\(pool.committed) in · pot \(Amount.short(pool.pot)) \(pool.asset.rawValue)")
                     }
                     .foregroundStyle(.white)
                     .padding(24)
@@ -164,13 +164,13 @@ struct PoolDetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Mono("Your stake", size: 11)
+                            Caps("Your stake", size: 11)
                             Display(pool.stakeText, size: 54)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
-                            Mono("Balance", size: 11)
-                            Mono(model.balances?.of(pool.asset).map { "\(Amount.format($0)) \(pool.asset.rawValue)" } ?? "—").bold()
+                            Caps("Balance", size: 11)
+                            Caps(model.balances?.of(pool.asset).map { "\(Amount.format($0)) \(pool.asset.rawValue)" } ?? "—").bold()
                         }
                     }
                     HStack(spacing: 10) {
@@ -189,7 +189,7 @@ struct PoolDetailView: View {
                         )
                         .rise(0.3)
                     }
-                    Mono("Verified by this phone · fee \(pool.feeBps / 100)%", size: 10).foregroundStyle(.secondary)
+                    Caps("Verified by this phone · fee \(pool.feeBps / 100)%", size: 10).foregroundStyle(.secondary)
                     if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal) }
                 }
                 .padding(24)
@@ -233,7 +233,7 @@ struct PoolDetailView: View {
                     .disabled(busy || !enough)
                     .opacity(enough ? 1 : 0.4)
             }
-            Mono(!model.linked && !model.isIn(pool) && pool.status == .open
+            Caps(!model.linked && !model.isIn(pool) && pool.status == .open
                  ? (model.linkError.map { "\($0) Try again in Wallet." } ?? "Registering this iPhone with your account")
                  : model.otherPoolSameDay(as: pool) != nil && !model.isIn(pool)
                  ? "One pool a day"
@@ -273,7 +273,7 @@ private struct OutcomeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Mono(label, size: 10)
+            Caps(label, size: 10)
             Display(title, size: 38)
             Spacer(minLength: 0)
             Text(text)

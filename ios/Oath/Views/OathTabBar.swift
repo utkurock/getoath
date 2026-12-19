@@ -27,7 +27,7 @@ struct OathTabBar: View {
                             .frame(height: 22)
                         if selected {
                             Text(item.rawValue.uppercased())
-                                .font(.mono(10, .medium))
+                                .font(.caps(10, .medium))
                                 .tracking(1.4)
                                 .transition(.opacity.combined(with: .scale(scale: 0.8)))
                         }

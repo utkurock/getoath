@@ -10,7 +10,7 @@ struct TodayView: View {
                 HStack {
                     Display("Oath", size: 34)
                     Spacer()
-                    Mono(model.balances.map { "\(Amount.format($0.xlm)) XLM" } ?? "—", size: 14)
+                    Caps(model.balances.map { "\(Amount.format($0.xlm)) XLM" } ?? "—", size: 14)
                         .contentTransition(.numericText())
                         .animation(.snappy, value: model.balances)
                         .bold()
@@ -39,7 +39,7 @@ struct TodayView: View {
                 let kept = model.entries.filter { $0.result == .kept }.count
                 let burned = model.entries.filter { $0.result == .burned }.count
                 if kept + burned > 0 {
-                    Mono("\(kept) kept · \(burned) burned").foregroundStyle(.secondary)
+                    Caps("\(kept) kept · \(burned) burned").foregroundStyle(.secondary)
                 }
 
             }
@@ -82,12 +82,12 @@ private struct OathCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Mono(pool.name).foregroundStyle(Color.mutedDark)
+                Caps(pool.name).foregroundStyle(Color.mutedDark)
                 Spacer()
                 HStack(spacing: 6) {
                     Rectangle().fill(Color.signal).frame(width: 12, height: 9).clipShape(Slant(inset: 3))
                         .blinking(model.recorder.state == .recording)
-                    Mono(done ? "Kept" : model.recorder.state == .recording ? "Live" : "Ready")
+                    Caps(done ? "Kept" : model.recorder.state == .recording ? "Live" : "Ready")
                 }
                 .foregroundStyle(Color.signal)
             }
@@ -98,10 +98,10 @@ private struct OathCard: View {
                     Display(pool.isSteps ? Int(value).formatted() : String(format: "%.2f", value / 1000), size: 72)
                         .contentTransition(.numericText(value: value))
                         .animation(.snappy, value: value)
-                    Mono(pool.isSteps ? "steps of \(pool.goal.formatted())" : "km of \(String(format: "%.2f", Double(pool.goal) / 1000))")
+                    Caps(pool.isSteps ? "steps of \(pool.goal.formatted())" : "km of \(String(format: "%.2f", Double(pool.goal) / 1000))")
                     if pool.isSteps && !done {
                         // Steps count from the commit, so say when that was.
-                        Mono("since you committed · \(model.stepsStart.formatted(date: .omitted, time: .shortened))", size: 10)
+                        Caps("since you committed · \(model.stepsStart.formatted(date: .omitted, time: .shortened))", size: 10)
                             .foregroundStyle(Color.mutedDark)
                     }
                 }
@@ -110,7 +110,7 @@ private struct OathCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Countdown(until: pool.closesAt)
-                Mono(done ? "Left · stake coming back" : "Left · \(pool.stakeText) at risk")
+                Caps(done ? "Left · stake coming back" : "Left · \(pool.stakeText) at risk")
                     .foregroundStyle(Color.mutedDark)
             }
 
@@ -151,14 +151,14 @@ private struct EmptyOath: View {
             Color.slab
             Topo(seed: 6)
             VStack(alignment: .leading, spacing: 14) {
-                Mono("Today's oath").foregroundStyle(Color.mutedDark)
+                Caps("Today's oath").foregroundStyle(Color.mutedDark)
                 Display("Nothing on\nthe line.", size: 56, rise: true)
                 if let steps = model.steps {
                     VStack(alignment: .leading, spacing: 2) {
                         Display(steps.formatted(), size: 44)
                             .contentTransition(.numericText(value: Double(steps)))
                             .animation(.snappy, value: steps)
-                        Mono("Steps since 00:00 UTC", size: 11).foregroundStyle(Color.mutedDark)
+                        Caps("Steps since 00:00 UTC", size: 11).foregroundStyle(Color.mutedDark)
                     }
                 }
                 Button("See today's pools") { tab = .pools }
@@ -193,12 +193,12 @@ private struct PoolPulse: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Display("\(pool.finished)/\(pool.committed)", size: 40)
-                    Mono("Finished", size: 11).foregroundStyle(.secondary)
+                    Caps("Finished", size: 11).foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     Display("+\(Amount.format(share))", size: 40).foregroundStyle(Color.signal)
-                    Mono(entry.state == .committed ? "If you finish" : "Your share", size: 11).foregroundStyle(.secondary)
+                    Caps(entry.state == .committed ? "If you finish" : "Your share", size: 11).foregroundStyle(.secondary)
                 }
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 16), spacing: 4) {
@@ -211,7 +211,7 @@ private struct PoolPulse: View {
                 }
             }
             if pool.committed > shown {
-                Mono("+\(pool.committed - shown) more", size: 10).foregroundStyle(.secondary)
+                Caps("+\(pool.committed - shown) more", size: 10).foregroundStyle(.secondary)
             }
         }
     }
@@ -229,7 +229,7 @@ private struct UpNext: View {
     var body: some View {
         if !pools.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Mono("Up next", size: 11).foregroundStyle(.secondary)
+                Caps("Up next", size: 11).foregroundStyle(.secondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(pools) { pool in
@@ -258,9 +258,9 @@ private struct UpNext: View {
                 .font(.display(18))
             Spacer(minLength: 0)
             HStack {
-                Mono(pool.stakeText, size: 11)
+                Caps(pool.stakeText, size: 11)
                 Spacer()
-                if tomorrow { Mono("Tmrw", size: 10).foregroundStyle(.secondary) }
+                if tomorrow { Caps("Tmrw", size: 10).foregroundStyle(.secondary) }
             }
         }
         .padding(14)

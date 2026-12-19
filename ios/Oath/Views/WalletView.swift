@@ -21,7 +21,7 @@ struct WalletView: View {
 
                 if let error = model.linkError {
                     VStack(alignment: .leading, spacing: 10) {
-                        Mono("This iPhone isn't set up yet", size: 10).foregroundStyle(Color.signal)
+                        Caps("This iPhone isn't set up yet", size: 10).foregroundStyle(Color.signal)
                         Text(error).font(.body(14))
                         Button(busy ? "…" : "Try again") { run { await model.retryLink() } }
                             .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white, height: 48))
@@ -66,9 +66,9 @@ struct WalletView: View {
             Topo(seed: 7, opacity: 0.1)
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Mono("Balance", size: 11).foregroundStyle(Color.mutedDark)
+                    Caps("Balance", size: 11).foregroundStyle(Color.mutedDark)
                     Spacer()
-                    Mono("Testnet", size: 10)
+                    Caps("Testnet", size: 10)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(Color.signal, in: Slant(inset: 4))
@@ -77,13 +77,13 @@ struct WalletView: View {
                     Display(model.balances.map { Amount.format($0.xlm) } ?? "—", size: 56)
                         .contentTransition(.numericText())
                         .animation(.snappy, value: model.balances)
-                    Mono("XLM", size: 12).foregroundStyle(Color.mutedDark)
+                    Caps("XLM", size: 12).foregroundStyle(Color.mutedDark)
                 }
                 if let usdc = model.balances?.usdc {
                     VStack(alignment: .leading, spacing: 0) {
                         Display(Amount.format(usdc), size: 32)
                             .contentTransition(.numericText())
-                        Mono("USDC", size: 12).foregroundStyle(Color.mutedDark)
+                        Caps("USDC", size: 12).foregroundStyle(Color.mutedDark)
                     }
                 }
                 if let address = model.address {
@@ -92,7 +92,7 @@ struct WalletView: View {
                         message = "Address copied."
                     } label: {
                         HStack(spacing: 8) {
-                            Mono("\(address.prefix(6))…\(address.suffix(6))", size: 13)
+                            Caps("\(address.prefix(6))…\(address.suffix(6))", size: 13)
                             Image(systemName: "doc.on.doc").font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundStyle(.white)
@@ -151,7 +151,7 @@ struct WalletView: View {
         VStack(spacing: 4) {
             Display("\(sign)\(Amount.format(value, decimals: value == value.rounded(0) ? 0 : 2))", size: 26)
                 .foregroundStyle(color)
-            Mono(label, size: 10).foregroundStyle(.secondary)
+            Caps(label, size: 10).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -166,7 +166,7 @@ struct WalletView: View {
                 .background(Color.signal, in: Slant(inset: 7))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Steps are off").font(.body(15, .semibold))
-                Mono("Motion & Fitness · Apple Health", size: 10).foregroundStyle(.secondary)
+                Caps("Motion & Fitness · Apple Health", size: 10).foregroundStyle(.secondary)
             }
             Spacer()
             Button("Allow") {
@@ -245,7 +245,7 @@ struct ConnectWebView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
-                        Mono("Connect web")
+                        Caps("Connect web")
                         Spacer()
                         Button { dismiss() } label: {
                             Image(systemName: "xmark")
@@ -268,7 +268,7 @@ struct ConnectWebView: View {
                                     withAnimation(.snappy) { copied = true }
                                 } label: {
                                     HStack(spacing: 8) {
-                                        Mono(copied ? "Address copied" : "\(address.prefix(6))…\(address.suffix(6))", size: 12)
+                                        Caps(copied ? "Address copied" : "\(address.prefix(6))…\(address.suffix(6))", size: 12)
                                         Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 11, weight: .semibold))
                                     }
                                     .foregroundStyle(.white)
@@ -300,7 +300,7 @@ struct ConnectWebView: View {
 
     private func step<Extra: View>(_ number: String, _ text: String, last: Bool = false, @ViewBuilder extra: () -> Extra) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            Mono(number, size: 12).foregroundStyle(Color.signal)
+            Caps(number, size: 12).foregroundStyle(Color.signal)
             VStack(alignment: .leading, spacing: 8) {
                 Text(text).font(.body(16, .semibold)).fixedSize(horizontal: false, vertical: true)
                 extra()
@@ -324,7 +324,7 @@ struct PairConfirmView: View {
             Display("Connect\nthe web?", size: 64, rise: true)
             Text("getoath.run will show this account's pools and today's steps, live.")
                 .font(.body(15))
-            Mono(state ?? "Only the totals · your route stays here", size: 10)
+            Caps(state ?? "Only the totals · your route stays here", size: 10)
                 .foregroundStyle(state == nil ? Color.mutedDark : Color.signal)
             Spacer()
             Button(busy ? "Connecting…" : "Connect") {
@@ -380,7 +380,7 @@ private struct ActivityRow: View {
                 .background(item.kind == .payout ? Color.gain : Color.paper2, in: Slant(inset: 7))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).font(.body(15, .semibold))
-                Mono([item.detail, item.date.formatted(.dateTime.month(.abbreviated).day().hour().minute())]
+                Caps([item.detail, item.date.formatted(.dateTime.month(.abbreviated).day().hour().minute())]
                     .compactMap { $0 }.joined(separator: " · "), size: 10)
                     .foregroundStyle(.secondary)
             }
@@ -445,7 +445,7 @@ private struct WalletOptions: View {
             row("Remove wallet", icon: "trash.fill", danger: true) {
                 withAnimation(.snappy) { confirmRemove = true }
             }
-            Mono("Appearance", size: 10)
+            Caps("Appearance", size: 10)
                 .foregroundStyle(.secondary)
                 .padding(.top, 20)
                 .padding(.bottom, 8)
@@ -488,7 +488,7 @@ private struct SecretKeyPanel: View {
                 .font(.body(15))
                 .fixedSize(horizontal: false, vertical: true)
             Text(seed)
-                .font(.mono(14))
+                .font(.caps(14))
                 .textSelection(.enabled)
                 .privacySensitive()
                 .padding(14)

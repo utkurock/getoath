@@ -42,7 +42,7 @@ struct OnboardingView: View {
                     HStack {
                         Display("Oath", size: 34)
                         Spacer()
-                        Mono("On Stellar")
+                        Caps("On Stellar")
                     }
                     Spacer()
                     Display("Run it\nor\nburn it.", size: 92, rise: true)
@@ -84,7 +84,7 @@ struct OnboardingView: View {
                         BackChip { step = 1 }
                     }
                     Spacer()
-                    Mono("Step 02 / 03")
+                    Caps("Step 02 / 03")
                 }
                 Display("No data.\nNo pool.", size: 72, rise: true)
 
@@ -132,7 +132,7 @@ private struct StepBar: View {
             ForEach(Array(["Wallet", "Data", "First pool"].enumerated()), id: \.offset) { index, label in
                 VStack(alignment: .leading, spacing: 8) {
                     Rectangle().fill(index < step ? Color.ink : Color.line).frame(height: 4)
-                    Mono(String(format: "%02d %@", index + 1, label), size: 11)
+                    Caps(String(format: "%02d %@", index + 1, label), size: 11)
                         .foregroundStyle(index < step ? Color.ink : Color.mutedDark)
                 }
             }
@@ -157,7 +157,7 @@ private struct PermissionRow: View {
                 Text(detail).font(.body(15)).foregroundStyle(.secondary)
             }
             Spacer()
-            Mono("Required", size: 11).bold()
+            Caps("Required", size: 11).bold()
         }
         .padding(.vertical, 14)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(Color.line).frame(height: 1) } }
@@ -195,7 +195,7 @@ private struct ImportKeySheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Display("Import\nkey", size: 56, rise: true)
             SecureField("S…", text: $seed)
-                .font(.mono(15))
+                .font(.caps(15))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($focused)
@@ -203,7 +203,7 @@ private struct ImportKeySheet: View {
                 .frame(minHeight: 52)
                 .background(Color.surface)
                 .overlay(Rectangle().stroke(focused ? Color.signal : Color.ink, lineWidth: 2))
-            Mono(error ?? "Testnet only · stays on this phone", size: 10)
+            Caps(error ?? "Testnet only · stays on this phone", size: 10)
                 .foregroundStyle(error == nil ? Color.mutedDark : Color.signal)
             Spacer(minLength: 8)
             Button(busy ? "Importing…" : "Import") {
