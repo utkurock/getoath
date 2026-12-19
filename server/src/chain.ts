@@ -144,11 +144,17 @@ export class Chain {
     const tx = rpc.assembleTransaction(raw, sim).build();
     tx.sign(signer);
 
-    const sent = await this.server.sendTransaction(tx);
+    // A busy RPC answers TRY_AGAIN_LATER without taking the transaction, so the same signed one can go again.
+    let sent = await this.server.sendTransaction(tx);
+    for (let wait = 1000; sent.status === "TRY_AGAIN_LATER" && wait <= 16_000; wait *= 2) {
+      await new Promise((r) => setTimeout(r, wait));
+      sent = await this.server.sendTransaction(tx);
+    }
     if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
       throw new Error(`${method}: send ${sent.status}`);
     }
-    const res = await this.server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
+    // Poll past the transaction's 60-second time bound, so NOT_FOUND means it can no longer land.
+    const res = await this.server.pollTransaction(sent.hash, { attempts: 70, sleepStrategy: () => 1000 });
     if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
       throw new Error(`${method}: ${res.status} ${sent.hash}`);
     }
