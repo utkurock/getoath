@@ -60,6 +60,19 @@ async function start() {
 }
 void start();
 
-serve({ fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd, faucet }).fetch, port: cfg.port }, (info) =>
-  console.log(`oath api on :${info.port}`),
+const server = serve(
+  { fetch: createApp({ db, markets, verifier, webOrigins: cfg.webOrigins, appAttest: cfg.appAttest, demo: crowd, faucet }).fetch, port: cfg.port },
+  (info) => console.log(`oath api on :${info.port}`),
 );
+
+// A redeploy stops the old process with SIGTERM: finish open requests, close the database and exit cleanly.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    console.log(`oath api: ${signal}, shutting down`);
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5_000).unref();
+  });
+}
