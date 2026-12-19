@@ -126,9 +126,16 @@ struct RunView: View {
                     Text("Location is off.").font(.body(13)).padding(.horizontal, 20)
                 }
                 if let error { Text(error).font(.body(13)).foregroundStyle(Color.signal).padding(.horizontal, 20) }
+
+                if rec.startedAt == nil {
+                    ActivityHistory()
+                        .padding(.horizontal, 20)
+                        .padding(.top, 18)
+                }
             }
             .padding(.bottom, 20)
         }
+        .task { await model.loadWorkouts() }
         .safeAreaInset(edge: .bottom) { controls(pool) }
         .animation(.spring(duration: 0.4, bounce: 0.3), value: rec.state)
         .sensoryFeedback(.impact(weight: .medium), trigger: rec.state)
@@ -185,6 +192,7 @@ struct RunView: View {
         let rec = model.recorder
         rec.pause()
         guard let pool else {
+            model.saveWalk()
             walkDone = true
             return
         }
@@ -243,6 +251,7 @@ private struct WalkSummary: View {
                 Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
                 Stat(value: rec.steps.formatted(), label: "Steps")
             }
+            Mono("Saved to your activities", size: 11).foregroundStyle(.secondary)
             if let stepPool {
                 let steps = model.steps ?? 0
                 Mono("\(stepPool.name) · \(steps.formatted()) / \(stepPool.goal.formatted()) steps today", size: 11)

@@ -45,6 +45,21 @@ final class ActivityRecorder: NSObject {
         allSplits.filter { $0.meters > 50 }.map { $0.seconds / $0.meters * 1000 }
     }
 
+    /// The recording so far as a walk to keep, or nil when nothing was recorded.
+    func snapshot() -> SavedWalk? {
+        guard let startedAt, meters > 0 || steps > 0 else { return nil }
+        return SavedWalk(
+            id: UUID(),
+            startedAt: startedAt,
+            endedAt: Date(),
+            meters: meters,
+            seconds: movingSeconds,
+            steps: steps,
+            splits: allSplits.map { SavedWalk.Split(meters: $0.meters, seconds: $0.seconds) },
+            route: route.map { SavedWalk.Point(lat: $0.latitude, lon: $0.longitude) }
+        )
+    }
+
     func requestPermission() {
         location.requestWhenInUseAuthorization()
     }

@@ -33,9 +33,14 @@ final class AppModel {
     @ObservationIgnored private var linking = false
 
     let recorder = ActivityRecorder()
+    @ObservationIgnored private let walkStore = WalkStore()
+    /// Walks recorded here, and Apple Health workouts from the last 90 days.
+    private(set) var savedWalks: [SavedWalk] = []
+    private(set) var healthWorkouts: [Activity] = []
     @ObservationIgnored private let api = API()
 
     init() {
+        savedWalks = walkStore.walks
         keyPair = AccountKey.load()
         onboarded = UserDefaults.standard.bool(forKey: "onboarded") && AccountKey.load() != nil
     }
@@ -53,6 +58,23 @@ final class AppModel {
     /// Result cards the user closed, by pool id.
     private(set) var dismissedResults = Set(UserDefaults.standard.array(forKey: "dismissedResults") as? [Int] ?? []) {
         didSet { UserDefaults.standard.set(Array(dismissedResults), forKey: "dismissedResults") }
+    }
+
+    /// Every walk, run and hike, newest first.
+    var activities: [Activity] {
+        (savedWalks.map(Activity.init) + healthWorkouts).sorted { $0.startedAt > $1.startedAt }
+    }
+
+    /// Keeps the current recording in the history.
+    func saveWalk() {
+        guard let walk = recorder.snapshot() else { return }
+        walkStore.add(walk)
+        savedWalks = walkStore.walks
+    }
+
+    func loadWorkouts() async {
+        let since = Date().addingTimeInterval(-90 * 86_400)
+        healthWorkouts = await Health.shared.workouts(since: since).map(Activity.init)
     }
 
     /// Stakes, payouts and burns from pools, merged with plain transfers, newest first.
@@ -315,7 +337,10 @@ final class AppModel {
             cyclingSeconds: vehicle.cycling
         )
         let result = try await submit(proof)
-        if result.accepted { recorder.reset() }
+        if result.accepted {
+            saveWalk()
+            recorder.reset()
+        }
         await refresh()
         return result
     }
