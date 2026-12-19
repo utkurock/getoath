@@ -14,6 +14,8 @@ final class ActivityRecorder: NSObject {
     private(set) var meters: Double = 0
     private(set) var movingSeconds: Double = 0
     private(set) var steps = 0
+    /// The pedometer's own distance, which counts indoors and before GPS locks.
+    private(set) var pedometerMeters: Double = 0
     private(set) var splits: [(meters: Double, seconds: Double)] = []
     private(set) var route: [CLLocationCoordinate2D] = []
     private(set) var gpsLocked = false
@@ -25,6 +27,9 @@ final class ActivityRecorder: NSObject {
     @ObservationIgnored private var last: CLLocation?
     @ObservationIgnored private var splitMeters: Double = 0
     @ObservationIgnored private var splitSeconds: Double = 0
+    /// Time recorded in earlier stretches, and when the current one began.
+    @ObservationIgnored private var recordedSeconds: Double = 0
+    @ObservationIgnored private var resumedAt: Date?
 
     override init() {
         super.init()
@@ -40,6 +45,15 @@ final class ActivityRecorder: NSObject {
         splitMeters > 0 ? splits + [(splitMeters, splitSeconds)] : splits
     }
 
+    /// Distance to show and keep for a walk: GPS once it has a fix, the pedometer until then.
+    /// Distance pools prove with GPS `meters` alone, which the splits add up to.
+    var distance: Double { max(meters, pedometerMeters) }
+
+    /// Clock time spent recording, pauses left out. It runs from Start, moving or not.
+    func elapsed(at now: Date = Date()) -> Double {
+        recordedSeconds + (resumedAt.map { now.timeIntervalSince($0) } ?? 0)
+    }
+
     /// Seconds per kilometer for each split.
     var paces: [Double] {
         allSplits.filter { $0.meters > 50 }.map { $0.seconds / $0.meters * 1000 }
@@ -47,13 +61,13 @@ final class ActivityRecorder: NSObject {
 
     /// The recording so far as a walk to keep, or nil when nothing was recorded.
     func snapshot() -> SavedWalk? {
-        guard let startedAt, meters > 0 || steps > 0 else { return nil }
+        guard let startedAt, distance > 0 || steps > 0 || elapsed() >= 10 else { return nil }
         return SavedWalk(
             id: UUID(),
             startedAt: startedAt,
             endedAt: Date(),
-            meters: meters,
-            seconds: movingSeconds,
+            meters: distance,
+            seconds: elapsed(),
             steps: steps,
             splits: allSplits.map { SavedWalk.Split(meters: $0.meters, seconds: $0.seconds) },
             route: route.map { SavedWalk.Point(lat: $0.latitude, lon: $0.longitude) }
@@ -71,8 +85,13 @@ final class ActivityRecorder: NSObject {
             startedAt = Date()
             if CMPedometer.isStepCountingAvailable() {
                 pedometer.startUpdates(from: startedAt!) { [weak self] data, _ in
-                    guard let count = data?.numberOfSteps.intValue else { return }
-                    Task { @MainActor in self?.steps = count }
+                    guard let data else { return }
+                    let count = data.numberOfSteps.intValue
+                    let meters = data.distance?.doubleValue ?? 0
+                    Task { @MainActor in
+                        self?.steps = count
+                        self?.pedometerMeters = meters
+                    }
                 }
             }
         }
@@ -80,10 +99,13 @@ final class ActivityRecorder: NSObject {
         location.allowsBackgroundLocationUpdates = true
         location.showsBackgroundLocationIndicator = true
         location.startUpdatingLocation()
+        resumedAt = Date()
         state = .recording
     }
 
     func pause() {
+        if let resumedAt { recordedSeconds += Date().timeIntervalSince(resumedAt) }
+        resumedAt = nil
         location.stopUpdatingLocation()
         state = .paused
     }
@@ -95,6 +117,9 @@ final class ActivityRecorder: NSObject {
         meters = 0
         movingSeconds = 0
         steps = 0
+        pedometerMeters = 0
+        recordedSeconds = 0
+        resumedAt = nil
         splits = []
         route = []
         splitMeters = 0

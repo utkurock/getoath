@@ -67,10 +67,11 @@ struct RunView: View {
                 }
 
                 HStack(alignment: .lastTextBaseline) {
-                    Display(String(format: "%.2f", rec.meters / 1000), size: 110)
+                    let shownMeters = pool == nil ? rec.distance : rec.meters
+                    Display(String(format: "%.2f", shownMeters / 1000), size: 110)
                         .monospacedDigit()
-                        .contentTransition(.numericText(value: rec.meters))
-                        .animation(.snappy, value: rec.meters)
+                        .contentTransition(.numericText(value: shownMeters))
+                        .animation(.snappy, value: shownMeters)
                     Spacer()
                     Caps(pool == nil ? "km" : "km\nof \(String(format: "%.2f", goal / 1000))").multilineTextAlignment(.trailing)
                 }
@@ -92,7 +93,9 @@ struct RunView: View {
                 }
 
                 HStack {
-                    Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
+                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                        Stat(value: clock(rec.elapsed(at: ctx.date), hours: false), label: "Time")
+                    }
                     if pool != nil {
                         Stat(value: String(format: "%.2f", max(goal - rec.meters, 0) / 1000), label: "Km to go")
                     } else {
@@ -135,7 +138,6 @@ struct RunView: View {
             }
             .padding(.bottom, 20)
         }
-        .task { await model.loadWorkouts() }
         .safeAreaInset(edge: .bottom) { controls(pool) }
         .animation(.spring(duration: 0.4, bounce: 0.3), value: rec.state)
         .sensoryFeedback(.impact(weight: .medium), trigger: rec.state)
@@ -258,8 +260,8 @@ private struct WalkSummary: View {
         VStack(alignment: .leading, spacing: 16) {
             Display("Walk\ndone.", size: 64, rise: true)
             HStack {
-                Stat(value: String(format: "%.2f", rec.meters / 1000), label: "Km")
-                Stat(value: clock(rec.movingSeconds, hours: false), label: "Time")
+                Stat(value: String(format: "%.2f", rec.distance / 1000), label: "Km")
+                Stat(value: clock(rec.elapsed(), hours: false), label: "Time")
                 Stat(value: rec.steps.formatted(), label: "Steps")
             }
             Caps("Saved to your activities", size: 11).foregroundStyle(.secondary)
