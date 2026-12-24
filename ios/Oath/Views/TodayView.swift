@@ -117,7 +117,8 @@ private struct OathCard: View {
             if !done {
                 if pool.isSteps {
                     let toGo = pool.goal - (model.steps ?? 0)
-                    Button(toGo > 0 ? "\(toGo.formatted()) steps to go" : "Prove steps") { proving = true }
+                    // The proof goes on its own once the goal is reached; the button shows it and stays as a way to send one.
+                    Button(toGo > 0 ? "\(toGo.formatted()) steps to go" : model.provingSteps ? "Proving…" : "Prove steps") { proving = true }
                         .buttonStyle(SlantButtonStyle(background: .white, foreground: .night))
                         .disabled(toGo > 0)
                         .opacity(toGo > 0 ? 0.55 : 1)
@@ -133,6 +134,7 @@ private struct OathCard: View {
         .background(Color.slab, in: SlantBottom(drop: 24))
         .onAppear { animateProgress() }
         .onChange(of: value) { animateProgress() }
+        .sensoryFeedback(.success, trigger: done) { was, now in !was && now }
         .fullScreenCover(isPresented: $proving) { ProveSheet(pool: pool) }
     }
 

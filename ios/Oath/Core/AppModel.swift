@@ -28,6 +28,12 @@ final class AppModel {
     @ObservationIgnored private var liveStart: Date?
     @ObservationIgnored private var readSteps = 0
     @ObservationIgnored private var liveSteps = 0
+    /// A step proof is on its way to the server.
+    private(set) var provingSteps = false
+    @ObservationIgnored private var stepProof: Task<ProofResult, Error>?
+    /// Step pools whose proof the server turned down: no automatic one goes again, Prove steps still sends one.
+    @ObservationIgnored private var turnedDown: Set<Int> = []
+    @ObservationIgnored private var nextAutoProof = Date.distantPast
     /// Why registering this iPhone with the account failed; nil while it works or has not been tried.
     private(set) var linkError: String?
     @ObservationIgnored private var linking = false
@@ -193,6 +199,7 @@ final class AppModel {
                 guard let self, self.liveStart == start else { return }
                 self.liveSteps = count
                 self.steps = max(self.readSteps, count)
+                self.proveWhenDone()
             }
         }
         guard let read = await health.walking(since: start), liveStart == start else { return }
@@ -202,6 +209,17 @@ final class AppModel {
             await postProgress(pool: pool, meters: 0, steps: steps)
             postedSteps = steps
         }
+        proveWhenDone()
+    }
+
+    /// Sends the proof of today's step pool once the count reaches the goal, so no stake burns over a
+    /// tap that was forgotten. It runs while OATH is open. A proof that fails to arrive goes again
+    /// after a pause; one the server turns down does not, and Prove steps is still there.
+    private func proveWhenDone() {
+        guard let pool = stepEntry?.pool, linked, let steps, steps >= pool.goal,
+              stepProof == nil, !turnedDown.contains(pool.id), Date() >= nextAutoProof else { return }
+        nextAutoProof = Date().addingTimeInterval(20)
+        Task { _ = try? await submitSteps(for: pool) }
     }
 
     // MARK: Wallet
@@ -248,6 +266,7 @@ final class AppModel {
         balances = nil
         steps = nil
         postedSteps = nil
+        turnedDown = []
         linkError = nil
         onboarded = false
     }
@@ -359,8 +378,23 @@ final class AppModel {
         return result
     }
 
-    /// Proves a step pool from today's Apple Health totals.
+    /// Proves a step pool from today's Apple Health totals. One proof goes at a time: asking while one
+    /// is on its way (from the Prove screen, or the automatic proof) gets that one's answer.
     func submitSteps(for pool: Pool) async throws -> ProofResult {
+        if let stepProof { return try await stepProof.value }
+        let proof = Task { try await sendSteps(for: pool) }
+        stepProof = proof
+        provingSteps = true
+        defer {
+            stepProof = nil
+            provingSteps = false
+        }
+        let result = try await proof.value
+        if !result.accepted { turnedDown.insert(pool.id) }
+        return result
+    }
+
+    private func sendSteps(for pool: Pool) async throws -> ProofResult {
         guard let address else { throw OathError.server("no_activity") }
         let since = stepsStart(for: pool)
         let health = Health.shared

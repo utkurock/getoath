@@ -277,7 +277,7 @@ private struct WalkSummary: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if steps >= stepPool.goal {
-                    Button("Prove steps") { proving = stepPool }
+                    Button(model.provingSteps ? "Proving…" : "Prove steps") { proving = stepPool }
                         .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
                 }
             } else {
