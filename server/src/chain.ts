@@ -73,10 +73,15 @@ function toContractError(message: string): ContractError {
   return new ContractError(match ? Number(match[1]) : null, message.split("\n")[0] ?? message);
 }
 
+/**
+ * The last call of each signer. Shared by every contract: an account has one line of sequence
+ * numbers, whichever contract it calls.
+ */
+const queues = new Map<string, Promise<unknown>>();
+
 export class Chain {
   readonly server: rpc.Server;
   private readonly contract: Contract;
-  private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(
     rpcUrl: string,
@@ -98,10 +103,10 @@ export class Chain {
   /** Submits a contract call. Calls from the same signer run one at a time to keep sequence numbers in order. */
   invoke(signer: Keypair, method: string, ...args: xdr.ScVal[]): Promise<{ hash: string; value: unknown }> {
     const key = signer.publicKey();
-    const run = (this.queues.get(key) ?? Promise.resolve())
+    const run = (queues.get(key) ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => this.submit(signer, method, args));
-    this.queues.set(key, run);
+    queues.set(key, run);
     return run;
   }
 
