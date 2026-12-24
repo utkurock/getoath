@@ -16,11 +16,12 @@ import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto"
 import { resolve } from "node:path";
 import { Asset, Keypair } from "@stellar/stellar-sdk";
 import { createApp } from "../src/app.js";
-import { Chain, ContractError, Kind, arg } from "../src/chain.js";
+import { Chain, Kind, arg } from "../src/chain.js";
 import { openDb } from "../src/db.js";
 import { syncEvents } from "../src/indexer.js";
 import { settlePools } from "../src/keeper.js";
 import type { Market } from "../src/markets.js";
+import { getPool } from "../src/pools.js";
 import { PASSPHRASE, RPC_URL, deployPool, fund, poolWasm, server } from "./testnet.js";
 
 const LIVE_CONTRACT = "CAYVFWUYRVWTOQNZYRVNU3AGAECD67CUUMKSLY6MZAIYJ2II5R6L25OC";
@@ -173,16 +174,12 @@ async function main() {
   step(5, "The pool closes, the proof window ends, the keeper settles");
   const settlesAt = closesAt + PROOF_WINDOW;
   await waitUntil(settlesAt + 5, "settling");
+  // The ledger clock can trail this one by a few seconds; the keeper then leaves the pool for its next pass.
   for (;;) {
     await syncEvents(db, markets[0]!);
-    try {
-      await settlePools(db, markets, verifier);
-      break;
-    } catch (err) {
-      // The ledger clock can trail this one by a few seconds.
-      if (!(err instanceof ContractError && err.code === 9)) throw err;
-      await sleep(5);
-    }
+    await settlePools(db, markets, verifier);
+    if (getPool(db, poolId)?.swept) break;
+    await sleep(5);
   }
 
   const { events } = await chain.events({ startLedger });

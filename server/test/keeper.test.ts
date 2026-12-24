@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { EVENT_PAGE, Kind } from "../src/chain.js";
+import { ContractError, EVENT_PAGE, Kind } from "../src/chain.js";
 import { openDb } from "../src/db.js";
 import { catchUp } from "../src/indexer.js";
-import { ensurePools } from "../src/keeper.js";
+import { ensurePools, settlePools } from "../src/keeper.js";
 import type { Market } from "../src/markets.js";
 
 const DAY = 86_400;
@@ -235,4 +235,89 @@ test("events of the USDC contract land under its pool ids, with a cursor of thei
   assert.ok(db.prepare("select 1 from pools where id = 1000000002").get());
   const cursors = db.prepare("select key, value from meta").all().map((r) => ({ ...r }));
   assert.deepEqual(cursors, [{ key: "events_cursor_usdc", value: "u1" }]);
+});
+
+/**
+ * Two settled pools on a chain that pays 15 XLM a claim: finishers 0 and 1 are in pool 1, finisher 2
+ * in pool 2. `fail` names the error a call answers, if any.
+ */
+function settled(fail: (method: string, finisher: number) => Error | undefined = () => undefined) {
+  const db = openDb(":memory:");
+  const closesAt = at(0, 0) + DAY - 60;
+  const users = [0, 1, 2].map(() => Keypair.random().publicKey());
+  const calls: string[] = [];
+  const swept = new Set<number>();
+  const chain = {
+    invoke: async (_signer: Keypair, method: string, ...args: xdr.ScVal[]) => {
+      const [pool, user] = args.map((a) => scValToNative(a)) as [number, string | undefined];
+      const err = fail(method, user ? users.indexOf(user) : -1);
+      if (err) throw err;
+      calls.push(user ? `${method} ${pool} ${users.indexOf(user)}` : `${method} ${pool}`);
+      if (method === "sweep") swept.add(pool);
+      return { hash: "tx", value: 150_000_000n };
+    },
+    pool: async (id: number) => ({
+      name: "5K Steps",
+      kind: Kind.Steps,
+      goal: 5_000,
+      stake: 100_000_000n,
+      opens_at: BigInt(at(0, 0)),
+      closes_at: BigInt(closesAt),
+      settles_at: BigInt(closesAt + 1800),
+      fee_bps: 1000,
+      committed: 3,
+      finished: 2,
+      swept: swept.has(id),
+    }),
+  };
+  for (const id of [1, 2]) {
+    db.prepare(`insert into pools values (?, '5K Steps', ?, 5000, '100000000', ?, ?, ?, 1000, 3, 2, 0)`).run(
+      id,
+      Kind.Steps,
+      at(0, 0),
+      closesAt,
+      closesAt + 1800,
+    );
+  }
+  const add = db.prepare("insert into entries values (?, ?, 'finished', null, 100, 100)");
+  for (const [pool, user] of [[1, 0], [1, 1], [2, 2]] as const) add.run(pool, users[user]!);
+  /** Every entry as "pool finisher state paid". */
+  const entries = () =>
+    (db.prepare("select pool_id, address, state, paid from entries order by pool_id, rowid").all() as {
+      pool_id: number;
+      address: string;
+      state: string;
+      paid: string | null;
+    }[]).map((e) => `${e.pool_id} ${users.indexOf(e.address)} ${e.state} ${e.paid}`);
+  const settle = () => settlePools(db, xlm(chain), Keypair.random(), at(1, 1));
+  return { calls, entries, settle };
+}
+
+test("a finisher who cannot be paid holds up nobody else", async (t) => {
+  t.mock.method(console, "error", () => undefined);
+  let broken = true;
+  const s = settled((_method, finisher) => (broken && finisher === 0 ? new Error("claim: FAILED") : undefined));
+
+  await s.settle();
+  assert.deepEqual(s.calls, ["claim 1 1", "sweep 1", "claim 2 2", "sweep 2"]);
+  assert.deepEqual(s.entries(), ["1 0 finished null", "1 1 paid 150000000", "2 2 paid 150000000"]);
+
+  // The next pass tries only the one left, and pays it once it can.
+  broken = false;
+  s.calls.length = 0;
+  await s.settle();
+  assert.deepEqual(s.calls, ["claim 1 0"]);
+  assert.deepEqual(s.entries(), ["1 0 paid 150000000", "1 1 paid 150000000", "2 2 paid 150000000"]);
+});
+
+test("a pool the ledger has not settled yet waits for the next pass", async () => {
+  let tried = 0;
+  const s = settled(() => {
+    tried++;
+    return new ContractError(9, "NotSettled");
+  });
+  await s.settle();
+  // One call a pool is enough to know.
+  assert.equal(tried, 2);
+  assert.deepEqual(s.entries(), ["1 0 finished null", "1 1 finished null", "2 2 finished null"]);
 });

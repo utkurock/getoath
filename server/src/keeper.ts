@@ -105,34 +105,50 @@ export async function settlePools(db: Db, markets: Market[], payer: Keypair, t =
   for (const pool of pools) {
     const found = locate(markets, pool.id);
     if (!found) continue;
-    const { market, chainId } = found;
-    const finishers = db
-      .prepare("select address from entries where pool_id = ? and state = 'finished'")
-      .all(pool.id) as { address: string }[];
-    for (const { address } of finishers) {
-      try {
-        const { value } = await market.chain.invoke(payer, "claim", arg.u32(chainId), arg.address(address));
-        db.prepare("update entries set state = 'paid', paid = ?, updated_at = ? where pool_id = ? and address = ?").run(
-          String(value),
-          now(),
-          pool.id,
-          address,
-        );
-      } catch (err) {
-        // Already paid on-chain (e.g. the user claimed first); the indexer will catch up.
-        if (!(err instanceof ContractError && err.code === 10)) throw err;
-      }
+    try {
+      await settlePool(db, found.market, found.chainId, pool, payer);
+    } catch (err) {
+      // 9: the ledger's clock trails ours by a few seconds and has not reached the settlement; the next pass will.
+      if (err instanceof ContractError && err.code === 9) continue;
+      // A pool that fails is tried again on the next pass and does not hold up the ones after it.
+      console.error(`keeper: pool ${pool.id}:`, err instanceof Error ? err.message : err);
     }
-    if (!pool.swept) {
-      try {
-        await market.chain.invoke(payer, "sweep", arg.u32(chainId));
-      } catch (err) {
-        if (!(err instanceof ContractError && err.code === 11)) throw err;
-      }
-    }
-    await refreshPool(db, market, chainId);
-    console.log(`keeper: settled pool ${pool.id}`);
   }
+}
+
+async function settlePool(db: Db, market: Market, chainId: number, pool: PoolRow, payer: Keypair): Promise<void> {
+  const finishers = db
+    .prepare("select address from entries where pool_id = ? and state = 'finished'")
+    .all(pool.id) as { address: string }[];
+  let unpaid = 0;
+  for (const { address } of finishers) {
+    try {
+      const { value } = await market.chain.invoke(payer, "claim", arg.u32(chainId), arg.address(address));
+      db.prepare("update entries set state = 'paid', paid = ?, updated_at = ? where pool_id = ? and address = ?").run(
+        String(value),
+        now(),
+        pool.id,
+        address,
+      );
+    } catch (err) {
+      const code = err instanceof ContractError ? err.code : undefined;
+      if (code === 9) throw err;
+      // Already paid on-chain (e.g. the user claimed first); the indexer will catch up.
+      if (code === 10) continue;
+      // Anything else is this finisher's alone: the others are still paid, and this one is tried again next pass.
+      unpaid++;
+      console.error(`keeper: pool ${pool.id}: paying ${address}:`, err instanceof Error ? err.message : err);
+    }
+  }
+  if (!pool.swept) {
+    try {
+      await market.chain.invoke(payer, "sweep", arg.u32(chainId));
+    } catch (err) {
+      if (!(err instanceof ContractError && err.code === 11)) throw err;
+    }
+  }
+  await refreshPool(db, market, chainId);
+  if (unpaid === 0) console.log(`keeper: settled pool ${pool.id}`);
 }
 
 /**
