@@ -295,7 +295,22 @@ final class AppModel {
               let secret = items.first(where: { $0.name == "secret" })?.value
         else { throw OathError.invalidPairingCode }
         if !linked { try await linkDevice() }
-        try await api.confirmPairing(address: address, id: id, secret: secret)
+        try await fromThisPhone { try await api.confirmPairing(address: address, id: id, secret: secret) }
+    }
+
+    /// What the server answers when the keys it holds for the account are not this iPhone's: the app
+    /// was reinstalled, or the account was set up on another phone since.
+    private static let notThisPhone: Set<String> = ["device_not_linked", "bad_signature", "assertion_invalid", "attestation_required"]
+
+    /// Sends a request signed by this iPhone. If the server turns its keys down, the account key
+    /// registers this iPhone again and the request goes once more.
+    private func fromThisPhone<T>(_ request: () async throws -> T) async throws -> T {
+        do {
+            return try await request()
+        } catch OathError.server(let code) where Self.notThisPhone.contains(code) {
+            try await linkDevice()
+            return try await request()
+        }
     }
 
     // MARK: Pools
@@ -371,7 +386,7 @@ final class AppModel {
     private func submit(_ proof: ActivityProof) async throws -> ProofResult {
         for attempt in 0..<6 {
             do {
-                return try await api.submitProof(proof)
+                return try await fromThisPhone { try await api.submitProof(proof) }
             } catch OathError.server("commit_pending") where attempt < 5 {
                 try await Task.sleep(for: .seconds(5))
             }

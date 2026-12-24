@@ -38,9 +38,15 @@ enum AppAttest {
     /// Assertion over `payload`, or nil when this phone has no attested key.
     static func assertion(for payload: String) async throws -> String? {
         guard isSupported, let keyId else { return nil }
-        return try await DCAppAttestService.shared
-            .generateAssertion(keyId, clientDataHash: hash(payload))
-            .base64EncodedString()
+        do {
+            return try await DCAppAttestService.shared
+                .generateAssertion(keyId, clientDataHash: hash(payload))
+                .base64EncodedString()
+        } catch {
+            // The key does not outlive a reinstall, though its id in the Keychain does. The server says
+            // the same of a key it does not know, and the answer is the same: register this iPhone again.
+            throw OathError.server("assertion_invalid")
+        }
     }
 
     static func reset() { Keychain.delete(item) }
