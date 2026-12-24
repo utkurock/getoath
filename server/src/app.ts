@@ -435,6 +435,8 @@ export function createApp({ db, markets, verifier, webOrigins, appAttest, attest
     if (accepted) return c.json({ accepted: true, txHash: accepted.tx_hash });
 
     const entry = await market.chain.entry(chainId, address);
+    // Attested already, though the answer never reached the phone or this database: the finish stands.
+    if (entry === EntryState.Finished || entry === EntryState.Paid) return c.json({ accepted: true });
     if (entry !== EntryState.Committed) return fail(409, "not_committed");
     const indexed = db
       .prepare("select committed_at from entries where pool_id = ? and address = ?")

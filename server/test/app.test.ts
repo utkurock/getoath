@@ -192,6 +192,29 @@ test("proofs need a committed entry, a valid signature and a fresh nonce", async
   assert.equal((await s.signed("/proofs", { ...short, nonce: "n0000000000000004" })).status, 409);
 });
 
+test("a proof for a finish already attested on-chain is accepted without attesting again", async () => {
+  const s = setup();
+  await link(s);
+  const start = now() - 3600;
+  const proof = {
+    poolId: 1,
+    nonce: "n0000000000000005",
+    startedAt: start,
+    endedAt: start + 3500,
+    meters: 10_050,
+    steps: 9_500,
+    splits: Array.from({ length: 10 }, () => ({ meters: 1005, seconds: 340 })),
+    motion: { automotiveSeconds: 0, cyclingSeconds: 0 },
+  };
+  // The attest landed, but the phone never got the answer and no accepted proof was recorded.
+  for (const [i, state] of [EntryState.Finished, EntryState.Paid].entries()) {
+    s.setEntry(state);
+    const res = await s.signed("/proofs", { ...proof, nonce: `n000000000000001${i}` });
+    assert.deepEqual(await res.json(), { accepted: true });
+  }
+  assert.deepEqual(s.calls, ["set_linked"]);
+});
+
 test("proofs wait until the commit is indexed", async () => {
   const s = setup();
   await link(s);
