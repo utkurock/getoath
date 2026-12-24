@@ -23,6 +23,8 @@ export function LinkPhone() {
 
   if (!address) return null;
   if (demo) return <p className="notice">The demo account's phone is simulated. Connect your own wallet to link an iPhone.</p>;
+  // A session is still being checked: no new code until the answer says whether one is needed.
+  if (session && !live.data && !live.error && !pairAgain) return null;
   if (session && live.data && !pairAgain) {
     return (
       <section className="panel" style={{ maxWidth: 620 }}>
