@@ -12,6 +12,15 @@ struct ScannerView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: ScannerController, context: Context) {}
+
+    /// Whether OATH may use the camera. The first time it asks; afterwards it answers what was chosen.
+    static func cameraAllowed() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: return true
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .video)
+        default: return false
+        }
+    }
 }
 
 final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {

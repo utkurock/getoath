@@ -135,10 +135,51 @@ struct BackChip: View {
 struct ScanSheet: View {
     let onCode: (String) -> Void
     @Environment(\.dismiss) private var dismiss
+    /// Whether OATH may use the camera; nil until the system's question is answered.
+    @State private var cameraAllowed: Bool?
 
     var body: some View {
         ZStack {
             Color.night.ignoresSafeArea()
+            if cameraAllowed == true { viewfinder }
+
+            VStack(alignment: .leading) {
+                HStack {
+                    Caps("Connect web")
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 16, weight: .bold))
+                            .glassChip(dark: true)
+                    }
+                    .accessibilityLabel("Close")
+                }
+                Spacer()
+                if cameraAllowed == false {
+                    // Turned down once, the system does not ask again: only Settings can turn it back on.
+                    Display("Camera\nis off.", size: 56, rise: true)
+                    Text("OATH needs the camera to scan the code on the web. Turn it on in Settings.")
+                        .font(.body(15))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .buttonStyle(SlantButtonStyle(background: .signal, foreground: .white))
+                    .padding(.top, 10)
+                } else {
+                    Display("Scan the\ncode.", size: 56, rise: true)
+                    Caps("getoath.run/app · Link iPhone", size: 11).foregroundStyle(Color.mutedDark)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(24)
+        }
+        .task { cameraAllowed = await ScannerView.cameraAllowed() }
+    }
+
+    /// The camera, dimmed outside a framed square.
+    private var viewfinder: some View {
+        ZStack {
             ScannerView(onCode: onCode).ignoresSafeArea()
             GeometryReader { geo in
                 let side = min(geo.size.width - 80, 300)
@@ -159,24 +200,6 @@ struct ScanSheet: View {
             }
             .ignoresSafeArea()
             .allowsHitTesting(false)
-
-            VStack(alignment: .leading) {
-                HStack {
-                    Caps("Connect web")
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .bold))
-                            .glassChip(dark: true)
-                    }
-                    .accessibilityLabel("Close")
-                }
-                Spacer()
-                Display("Scan the\ncode.", size: 56, rise: true)
-                Caps("getoath.run/app · Link iPhone", size: 11).foregroundStyle(Color.mutedDark)
-            }
-            .foregroundStyle(.white)
-            .padding(24)
         }
     }
 }
